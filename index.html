@@ -66,6 +66,19 @@
       box-shadow: 4px 4px 0 #c95127;
     }
 
+    /* Random layout atmosphere shifts */
+    .compound-viewport.layout-circle-pit {
+      background: radial-gradient(circle at 50% 62%, #2c2419 0%, #172118 55%, #0e120e 100%);
+    }
+
+    .compound-viewport.layout-scattered-chaos {
+      background: linear-gradient(135deg, #1b151a 0%, #15221a 52%, #261d14 100%);
+    }
+
+    .compound-viewport.layout-staircase {
+      background: linear-gradient(180deg, #10161c 0%, #1c241d 48%, #282217 100%);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -337,6 +350,23 @@
       color: var(--cream-muted);
     }
 
+    .status-right-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .layout-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--olive-bright);
+      color: var(--amber-sulfur);
+      padding: 0.32rem 0.65rem;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
     .live-ticker {
       display: flex;
       align-items: center;
@@ -399,6 +429,7 @@
       overflow: hidden;
       border-radius: var(--radius-sm);
       user-select: none;
+      transition: background 0.45s ease;
     }
 
     .compound-stage-inner {
@@ -486,6 +517,25 @@
       65% { transform: translateY(2px) rotate(4deg); }
     }
 
+    .touch-ripple {
+      position: absolute;
+      z-index: 60;
+      pointer-events: none;
+      width: 22px;
+      height: 22px;
+      margin-left: -11px;
+      margin-top: -11px;
+      border-radius: 50%;
+      border: 2px solid var(--amber-sulfur);
+      background: rgba(228, 102, 57, 0.22);
+      animation: rippleOut 0.52s ease-out forwards;
+    }
+
+    @keyframes rippleOut {
+      0% { opacity: 0.95; transform: scale(0.3); }
+      100% { opacity: 0; transform: scale(2.8); }
+    }
+
     /* ==========================================================================
        5. UNHINGED CHARACTER ACTORS, DRAG/YEET & FIGHT / RIOT ANIMATIONS
        ========================================================================== */
@@ -503,7 +553,7 @@
       flex-direction: column;
       align-items: center;
       cursor: grab;
-      transition: left 0.32s cubic-bezier(0.22, 1.35, 0.36, 1), top 0.32s cubic-bezier(0.22, 1.35, 0.36, 1), filter 0.2s ease;
+      transition: left 0.45s cubic-bezier(0.22, 1.35, 0.36, 1), top 0.45s cubic-bezier(0.22, 1.35, 0.36, 1), filter 0.2s ease;
       touch-action: none;
     }
 
@@ -884,6 +934,7 @@
     .chaos-btn--random { background: var(--amber-sulfur); color: var(--ink-dark); }
     .chaos-btn--yeet { background: #73855c; color: var(--ink-dark); }
     .chaos-btn--roast { background: #483526; color: var(--cream-dirty); }
+    .chaos-btn--layout { background: #2b4c3b; color: var(--cream-dirty); }
 
     /* ==========================================================================
        7. GAMES TAB, EXPANDED MODE, 3-SEC COUNTDOWN & SCORE OVERLAY
@@ -1974,7 +2025,7 @@
       <div class="gate-stamp">SECTOR 10 // UNHINGED EDITION</div>
       <h1 id="gate-heading" class="gate-title">COMMITTEE</h1>
       <p class="gate-desc">
-        Expanded game view, relaxing ambient BGM, funny cartoon SFX, 10 drag-and-fling members (including Nafiz), street brawls, and 5 arcade games.
+        Random shifting layouts, touch-anywhere MP3 triggers, drag-and-fling members (including Nafiz), street brawls, and 5 arcade games.
       </p>
       <div class="gate-actions">
         <button id="enter-with-sound" class="btn-primary" type="button">Enter With Audio</button>
@@ -2011,15 +2062,18 @@
       <div class="scene-status-bar">
         <div class="live-ticker">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span id="activity-feed">COMPOUND READY — CLICK OR DRAG &amp; FLING MEMBERS, CLICK PROPS OR MOON</span>
+          <span id="activity-feed">COMPOUND READY — TOUCH CHARACTERS OR ANYWHERE ELSE FOR MP3s &amp; RANDOM LAYOUTS</span>
         </div>
-        <div class="chaos-meter-pill">
-          <span>CHAOS: <strong id="chaos-meter-pct">15%</strong></span>
-          <div class="chaos-meter-bar"><div id="chaos-meter-fill" class="chaos-meter-fill"></div></div>
+        <div class="status-right-group">
+          <div id="layout-indicator" class="layout-pill">LAYOUT: STREET LINE</div>
+          <div class="chaos-meter-pill">
+            <span>CHAOS: <strong id="chaos-meter-pct">15%</strong></span>
+            <div class="chaos-meter-bar"><div id="chaos-meter-fill" class="chaos-meter-fill"></div></div>
+          </div>
         </div>
       </div>
 
-      <div id="compound-viewport" class="compound-viewport">
+      <div id="compound-viewport" class="compound-viewport layout-street-line">
         <div id="brawl-banner" class="brawl-banner" role="alert">COMPOUND BRAWL IN PROGRESS</div>
 
         <div class="compound-stage-inner" id="compound-stage">
@@ -2135,6 +2189,7 @@
       <div class="chaos-deck" aria-label="Chaos and Brawl Controls">
         <div class="chaos-label">SECTOR 10 CONTROLS //</div>
         <div class="chaos-buttons">
+          <button id="btn-shuffle-layout" class="chaos-btn chaos-btn--layout" type="button">Shuffle Layout</button>
           <button id="btn-unleash-chaos" class="chaos-btn chaos-btn--chaos" type="button">Unleash Chaos</button>
           <button id="btn-brawl-pair" class="chaos-btn chaos-btn--fight" type="button">Start Street Fight</button>
           <button id="btn-full-riot" class="chaos-btn chaos-btn--riot" type="button">10-Person Riot</button>
@@ -2397,7 +2452,8 @@
     const COMMITTEE_CONFIG = {
       settings: {
         defaultVolume: 0.75,
-        autonomousIntervalMs: 14000,
+        autonomousIntervalMs: 12000,
+        layoutAutoShiftIntervalMs: 18000,
         dialogueDurationMs: 4200
       },
 
@@ -2659,6 +2715,48 @@
         { id: "mem-24", title: "Memory Slot 24", date: "[EDITABLE DATE]", category: "CHAOS", mediaType: "image", mediaPath: "assets/memories/mem-24.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-24.jpg" }
       ]
     };
+
+    /* ==========================================================================
+       RANDOM LAYOUT PRESETS
+       ========================================================================== */
+    const LAYOUT_PRESETS = [
+      {
+        id: "street-line",
+        label: "STREET LINE",
+        cssClass: "layout-street-line",
+        coords: [
+          { x: 12, y: 82 }, { x: 21, y: 76 }, { x: 30, y: 89 }, { x: 39, y: 78 },
+          { x: 48, y: 91 }, { x: 57, y: 77 }, { x: 66, y: 88 }, { x: 75, y: 79 },
+          { x: 84, y: 92 }, { x: 93, y: 83 }
+        ]
+      },
+      {
+        id: "circle-pit",
+        label: "CIRCLE PIT",
+        cssClass: "layout-circle-pit",
+        coords: [
+          { x: 50, y: 66 }, { x: 33, y: 71 }, { x: 67, y: 71 }, { x: 20, y: 80 },
+          { x: 80, y: 80 }, { x: 14, y: 91 }, { x: 36, y: 92 }, { x: 64, y: 92 },
+          { x: 86, y: 91 }, { x: 50, y: 83 }
+        ]
+      },
+      {
+        id: "staircase",
+        label: "STAIRCASE",
+        cssClass: "layout-staircase",
+        coords: [
+          { x: 11, y: 92 }, { x: 20, y: 88 }, { x: 29, y: 84 }, { x: 38, y: 80 },
+          { x: 47, y: 76 }, { x: 56, y: 72 }, { x: 65, y: 76 }, { x: 74, y: 81 },
+          { x: 83, y: 87 }, { x: 92, y: 92 }
+        ]
+      },
+      {
+        id: "scattered-chaos",
+        label: "RANDOM SCATTER",
+        cssClass: "layout-scattered-chaos",
+        coords: null
+      }
+    ];
 
     /* ==========================================================================
        4-TIER SCORE RANKING FOR মৎসলোভি সাইজিদ, ব্যারেল মাগিকে মারো & আলির গুহা
@@ -3002,7 +3100,7 @@
     }
 
     /* ==========================================================================
-       AUDIO MANAGER (RELAXING AMBIENT BGM + CUSTOM TOUCH SFX + CARTOON SFX)
+       AUDIO MANAGER (RELAXING AMBIENT BGM + MP3 + CARTOON SFX)
        ========================================================================== */
     class CommitteeAudioManager {
       constructor() {
@@ -3179,7 +3277,7 @@
       }
 
       playTouchSound(member, onEnded) {
-        this.playAudioFileWithFallback(member.touchSoundPath, member.synthType, onEnded);
+        this.playAudioFileWithFallback(member.touchSoundPath || member.soundPath, member.synthType, onEnded);
       }
 
       playMemberSound(member, onEnded) {
@@ -3457,7 +3555,7 @@
     }
 
     /* ==========================================================================
-       APP STATE & SCENE INTERACTIONS
+       APP STATE, RANDOM LAYOUT SHUFFLER & TOUCH-ANYWHERE MP3 ENGINE
        ========================================================================== */
     const state = {
       clickStreak: { id: null, count: 0, lastTime: 0 },
@@ -3469,7 +3567,8 @@
       memoryCategory: "ALL",
       brawlTimer: null,
       chaosMeter: 15,
-      roastMode: false
+      roastMode: false,
+      currentLayoutIdx: 0
     };
 
     function bumpChaos(delta) {
@@ -3489,6 +3588,16 @@
       spark.textContent = text;
       container.appendChild(spark);
       setTimeout(() => spark.remove(), 650);
+    }
+
+    function spawnTouchRipple(container, xPx, yPx) {
+      if (!container) return;
+      const ripple = document.createElement("div");
+      ripple.className = "touch-ripple";
+      ripple.style.left = `${xPx}px`;
+      ripple.style.top = `${yPx}px`;
+      container.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 540);
     }
 
     function logActivity(text) {
@@ -3520,6 +3629,52 @@
       return state.roastMode && member.roast ? member.roast : member.dialogue;
     }
 
+    function shuffleCompoundLayout(forcePresetIdx = null) {
+      const vp = document.getElementById("compound-viewport");
+      const indicator = document.getElementById("layout-indicator");
+      if (!vp) return;
+
+      let nextIdx = forcePresetIdx;
+      if (nextIdx === null || nextIdx === undefined) {
+        const candidates = LAYOUT_PRESETS.map((_, idx) => idx).filter((idx) => idx !== state.currentLayoutIdx);
+        nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+      state.currentLayoutIdx = nextIdx;
+      const preset = LAYOUT_PRESETS[nextIdx];
+
+      LAYOUT_PRESETS.forEach((p) => vp.classList.remove(p.cssClass));
+      vp.classList.add(preset.cssClass);
+
+      const shuffledMembers = [...COMMITTEE_CONFIG.members].sort(() => Math.random() - 0.5);
+
+      COMMITTEE_CONFIG.members.forEach((member, idx) => {
+        const actor = document.getElementById(`actor-${member.id}`);
+        if (!actor) return;
+        actor.classList.remove("edge-left", "edge-right");
+
+        let xPct;
+        let yPct;
+        if (preset.coords && preset.coords[idx]) {
+          xPct = preset.coords[idx].x;
+          yPct = preset.coords[idx].y;
+        } else {
+          const slotRank = shuffledMembers.findIndex((m) => m.id === member.id);
+          xPct = 10 + ((slotRank * 9.2 + Math.random() * 5) % 84);
+          yPct = 66 + Math.random() * 28;
+        }
+
+        actor.style.left = `${xPct}%`;
+        actor.style.top = `${yPct}%`;
+        if (xPct <= 20) actor.classList.add("edge-left");
+        if (xPct >= 82) actor.classList.add("edge-right");
+      });
+
+      if (indicator) indicator.textContent = `LAYOUT: ${preset.label}`;
+      bumpChaos(8);
+      audioManager.playFunnySfx("boing");
+      logActivity(`LAYOUT SHIFTED -> ${preset.label}`);
+    }
+
     function attachDragAndFling(actor, member, layer) {
       let dragging = false;
       let moved = false;
@@ -3533,6 +3688,7 @@
       actor.addEventListener("pointerdown", (e) => {
         if (e.target.closest(".char-info-btn")) return;
         e.preventDefault();
+        e.stopPropagation();
         dragging = true;
         moved = false;
         startX = e.clientX;
@@ -3543,9 +3699,10 @@
         vy = 0;
         actor.setPointerCapture(e.pointerId);
         actor.classList.add("is-dragging");
-        if (!audioManager.isMuted) {
-          audioManager.playTouchSound(member);
-        }
+
+        const rect = layer.getBoundingClientRect();
+        spawnTouchRipple(layer, e.clientX - rect.left, e.clientY - rect.top);
+        audioManager.playTouchSound(member);
       });
 
       actor.addEventListener("pointermove", (e) => {
@@ -3678,7 +3835,7 @@
       if (!member || !actor || !bubble) return;
 
       const now = Date.now();
-      if (!options.bypassCooldown && state.cooldowns[memberId] && now - state.cooldowns[memberId] < 320) return;
+      if (!options.bypassCooldown && state.cooldowns[memberId] && now - state.cooldowns[memberId] < 260) return;
       state.cooldowns[memberId] = now;
 
       if (state.clickStreak.id === memberId && now - state.clickStreak.lastTime < 1400) {
@@ -3778,10 +3935,7 @@
           clearInterval(state.brawlTimer);
           actorA.classList.remove("is-brawling-attacker", "is-brawling-victim");
           actorB.classList.remove("is-brawling-attacker", "is-brawling-victim");
-          actorA.style.left = `${mA.position.x}%`;
-          actorA.style.top = `${mA.position.y}%`;
-          actorB.style.left = `${mB.position.x}%`;
-          actorB.style.top = `${mB.position.y}%`;
+          shuffleCompoundLayout();
           if (banner) banner.classList.remove("active");
           logActivity(`${mA.name} vs ${mB.name} brawl ended in mutual chaos.`);
         }
@@ -3811,7 +3965,7 @@
           const actor = document.getElementById(`actor-${m.id}`);
           if (!actor) return;
           const x = 12 + ((idx * 9 + ticks * 17 + Math.random() * 14) % 78);
-          const y = 76 + ((idx * 7 + ticks * 11) % 18);
+          const y = 70 + ((idx * 7 + ticks * 11) % 24);
           actor.style.left = `${x}%`;
           actor.style.top = `${y}%`;
           const att = (ticks + idx) % 2 === 0;
@@ -3829,11 +3983,9 @@
           if (banner) banner.classList.remove("active");
           COMMITTEE_CONFIG.members.forEach((m) => {
             const actor = document.getElementById(`actor-${m.id}`);
-            if (!actor) return;
-            actor.classList.remove("is-brawling-attacker", "is-brawling-victim");
-            actor.style.left = `${m.position.x}%`;
-            actor.style.top = `${m.position.y}%`;
+            if (actor) actor.classList.remove("is-brawling-attacker", "is-brawling-victim");
           });
+          shuffleCompoundLayout();
           const winner = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
           triggerCharacter(winner.id, { bypassCooldown: true });
           logActivity(`Riot over! ${winner.name} claims the rubble.`);
@@ -3856,13 +4008,12 @@
         void actor.offsetWidth;
         actor.classList.add("react-yeet");
         actor.style.left = `${10 + ((idx * 9 + Math.random() * 10) % 82)}%`;
-        actor.style.top = `${62 + ((idx * 5) % 26)}%`;
+        actor.style.top = `${60 + ((idx * 5) % 32)}%`;
         spawnHitSpark(layer, rect.width * (0.1 + idx * 0.085), rect.height * 0.65, "YEET!");
 
         setTimeout(() => {
           actor.classList.remove("react-yeet");
-          actor.style.left = `${m.position.x}%`;
-          actor.style.top = `${m.position.y}%`;
+          shuffleCompoundLayout();
         }, 1600);
       });
     }
@@ -3880,24 +4031,17 @@
 
     function triggerUnleashChaos() {
       bumpChaos(25);
+      shuffleCompoundLayout();
       audioManager.playFunnySfx("airhorn");
-      logActivity("CHAOS UNLEASHED // ALL 10 MEMBERS REACTING");
+      logActivity("CHAOS UNLEASHED // LAYOUT SHIFTED & ALL 10 REACTING");
       const vp = document.getElementById("compound-viewport");
       vp.classList.add("quake-burst");
       setTimeout(() => vp.classList.remove("quake-burst"), 900);
 
       COMMITTEE_CONFIG.members.forEach((m, i) => {
-        const actor = document.getElementById(`actor-${m.id}`);
-        if (!actor) return;
-        actor.style.left = `${10 + Math.random() * 82}%`;
-        actor.style.top = `${75 + Math.random() * 18}%`;
         setTimeout(() => {
           triggerCharacter(m.id, { silent: i > 1, keepOtherBubbles: true, bypassCooldown: true, quietLog: true });
         }, i * 120);
-        setTimeout(() => {
-          actor.style.left = `${m.position.x}%`;
-          actor.style.top = `${m.position.y}%`;
-        }, 3200);
       });
     }
 
@@ -3940,6 +4084,13 @@
         triggerCharacter(a.id, { silent: true, keepOtherBubbles: true, quietLog: true });
         setTimeout(() => triggerCharacter(b.id, { silent: true, keepOtherBubbles: true, quietLog: true }), 600);
       }, COMMITTEE_CONFIG.settings.autonomousIntervalMs);
+
+      setInterval(() => {
+        const sceneOn = document.getElementById("scene-view").classList.contains("active");
+        const modalOn = document.getElementById("dossier-backdrop").classList.contains("open");
+        if (!sceneOn || modalOn || document.hidden) return;
+        shuffleCompoundLayout();
+      }, COMMITTEE_CONFIG.settings.layoutAutoShiftIntervalMs);
     }
 
     function getRemainingMs(endPerf) {
@@ -4814,58 +4965,41 @@
       } else {
         clickedBtn.classList.add("choice-fail");
         document.getElementById("missing-phase").textContent = "FAIL";
-        document.getElementById("missing-prompt").textContent = "তুমি শুয়োর ছানা";
+        document.getElementById("missing-prompt").textContent = "তুমি শুয়োরছানা";
         document.getElementById("missing-outcome").textContent =
-          `তুমি শুয়োর ছানা — Wrong pick (${selectedMember.name}). Missing member was ${missingGame.missingMember.name}.`;
+          `তুমি শুয়োরছানা — You picked ${selectedMember.name}, missing was ${missingGame.missingMember.name}.`;
         audioManager.playFunnySfx("wahWah");
-        logActivity(`মারা দিতে কে গেছে?: তুমি শুয়োর ছানা (Actual missing: ${missingGame.missingMember.name})`);
+        logActivity(`মারা দিতে কে গেছে?: তুমি শুয়োরছানা (Missing: ${missingGame.missingMember.name})`);
       }
     }
 
-    function stopAllActiveGames() {
-      ["rui", "hole", "barrel", "wheel", "missing"].forEach((k) => {
-        cancelCountdown(k, `${k}-countdown`);
-      });
-      ruiGame.running = false;
-      stopRuiTimers();
-      clearRuiArena();
-
-      holeGame.running = false;
-      clearInterval(holeGame.popTimer);
-      clearInterval(holeGame.clockTimer);
-
-      barrelGame.running = false;
-      clearInterval(barrelGame.peekTimer);
-      clearInterval(barrelGame.clockTimer);
-
-      clearTimeout(missingGame.previewTimeout);
-    }
-
     /* ==========================================================================
-       ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER
+       ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER MODAL
        ========================================================================== */
-    function renderMembersRoster() {
+    function renderRoster() {
       const grid = document.getElementById("roster-grid");
       grid.innerHTML = "";
-      COMMITTEE_CONFIG.members.forEach((m, i) => {
+
+      COMMITTEE_CONFIG.members.forEach((m) => {
         const card = document.createElement("article");
         card.className = "roster-card";
 
         const top = document.createElement("div");
         top.className = "roster-top";
+
         const av = document.createElement("div");
         av.className = "roster-avatar";
         av.appendChild(createAvatarVisual(m));
 
-        const unitCode = String(i + 1).padStart(2, "0");
         const info = document.createElement("div");
-        info.innerHTML = `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">UNIT ${unitCode}</div><h3>${m.name}</h3>`;
+        info.innerHTML = `<h3 style="font-family:var(--font-display);font-size:1.25rem;">${m.name}</h3><div style="font-family:var(--font-mono);font-size:0.74rem;color:var(--cream-muted);">${m.nickname}</div>`;
+
         top.appendChild(av);
         top.appendChild(info);
 
-        const q = document.createElement("div");
-        q.className = "roster-dialogue";
-        q.textContent = `"${m.dialogue}"`;
+        const dlg = document.createElement("div");
+        dlg.className = "roster-dialogue";
+        dlg.textContent = `"${m.dialogue}"`;
 
         const actions = document.createElement("div");
         actions.className = "roster-actions";
@@ -4878,23 +5012,97 @@
           triggerCharacter(m.id, { bypassCooldown: true });
         });
 
+        const dossierBtn = document.createElement("button");
+        dossierBtn.type = "button";
+        dossierBtn.textContent = "Dossier";
+        dossierBtn.addEventListener("click", () => openDossier(m.id));
+
         const fightBtn = document.createElement("button");
         fightBtn.type = "button";
         fightBtn.textContent = "Fight";
         fightBtn.addEventListener("click", () => startCharacterFight(m.id));
 
-        const dosBtn = document.createElement("button");
-        dosBtn.type = "button";
-        dosBtn.textContent = "ID";
-        dosBtn.addEventListener("click", () => openDossier(m.id));
-
         actions.appendChild(playBtn);
+        actions.appendChild(dossierBtn);
         actions.appendChild(fightBtn);
-        actions.appendChild(dosBtn);
 
         card.appendChild(top);
-        card.appendChild(q);
+        card.appendChild(dlg);
         card.appendChild(actions);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderMemoryWall() {
+      const filters = document.getElementById("memory-filters");
+      const grid = document.getElementById("memory-grid");
+      const cats = ["ALL", "INCIDENTS", "GATHERINGS", "EVIDENCE", "CHAOS"];
+
+      filters.innerHTML = "";
+      cats.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `filter-chip ${state.memoryCategory === cat ? "active" : ""}`;
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          state.memoryCategory = cat;
+          renderMemoryWall();
+        });
+        filters.appendChild(btn);
+      });
+
+      grid.innerHTML = "";
+      const list = state.memoryCategory === "ALL"
+        ? COMMITTEE_CONFIG.memories
+        : COMMITTEE_CONFIG.memories.filter((item) => item.category === state.memoryCategory);
+
+      list.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "memory-card";
+
+        const mediaBox = document.createElement("div");
+        mediaBox.className = "memory-media";
+
+        const placeholder = document.createElement("div");
+        placeholder.className = "memory-placeholder";
+        placeholder.textContent = `[${item.mediaType.toUpperCase()}] ${item.mediaPath}`;
+
+        if (item.mediaType === "video") {
+          const vid = document.createElement("video");
+          vid.src = item.mediaPath;
+          vid.controls = true;
+          vid.muted = true;
+          vid.addEventListener("error", () => {
+            mediaBox.innerHTML = "";
+            mediaBox.appendChild(placeholder);
+          });
+          mediaBox.appendChild(vid);
+        } else {
+          const img = document.createElement("img");
+          img.src = item.mediaPath;
+          img.alt = item.title;
+          img.addEventListener("error", () => {
+            mediaBox.innerHTML = "";
+            mediaBox.appendChild(placeholder);
+          });
+          mediaBox.appendChild(img);
+        }
+
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">
+            <span>${item.category}</span><span>${item.date}</span>
+          </div>
+          <h3 style="font-family:var(--font-display);font-size:1.1rem;">${item.title}</h3>
+        `;
+        card.appendChild(mediaBox);
+
+        const cap = document.createElement("p");
+        cap.style.fontFamily = "var(--font-mono)";
+        cap.style.fontSize = "0.78rem";
+        cap.style.color = "var(--cream-muted)";
+        cap.textContent = item.caption;
+        card.appendChild(cap);
+
         grid.appendChild(card);
       });
     }
@@ -4902,107 +5110,82 @@
     function renderSoundRoom() {
       const grid = document.getElementById("soundboard-grid");
       grid.innerHTML = "";
-      COMMITTEE_CONFIG.members.forEach((m, i) => {
-        const chCode = String(i + 1).padStart(2, "0");
-        const pad = document.createElement("button");
-        pad.type = "button";
+
+      COMMITTEE_CONFIG.members.forEach((m) => {
+        const pad = document.createElement("div");
         pad.className = "sound-pad";
+
         pad.innerHTML = `
-          <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">CH ${chCode}</div>
-          <div style="font-family:var(--font-display);font-size:1.2rem;font-weight:800;">${m.name}</div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">
+            <span>CHANNEL // ${m.id.toUpperCase()}</span><span>MP3 + TOUCH</span>
+          </div>
+          <div style="font-family:var(--font-display);font-size:1.2rem;">${m.name}</div>
           <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--cream-muted);">"${m.dialogue}"</div>
-          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--olive-bright);">TOUCH SFX: ${m.touchSoundPath}</div>
         `;
-        pad.addEventListener("click", () => {
-          document.querySelectorAll(".sound-pad.is-playing").forEach((el) => el.classList.remove("is-playing"));
+
+        const btnRow = document.createElement("div");
+        btnRow.style.display = "flex";
+        btnRow.style.gap = "0.45rem";
+        btnRow.style.marginTop = "0.3rem";
+
+        const lineBtn = document.createElement("button");
+        lineBtn.type = "button";
+        lineBtn.className = "btn-secondary";
+        lineBtn.style.flex = "1";
+        lineBtn.style.padding = "0.45rem 0.6rem";
+        lineBtn.textContent = "Play Line MP3";
+        lineBtn.addEventListener("click", () => {
+          document.querySelectorAll(".sound-pad.is-playing").forEach((p) => p.classList.remove("is-playing"));
           pad.classList.add("is-playing");
           audioManager.playMemberSound(m, () => pad.classList.remove("is-playing"));
+          logActivity(`Playing ${m.name} line audio`);
         });
+
+        const touchBtn = document.createElement("button");
+        touchBtn.type = "button";
+        touchBtn.className = "btn-secondary";
+        touchBtn.style.flex = "1";
+        touchBtn.style.padding = "0.45rem 0.6rem";
+        touchBtn.textContent = "Touch MP3";
+        touchBtn.addEventListener("click", () => {
+          document.querySelectorAll(".sound-pad.is-playing").forEach((p) => p.classList.remove("is-playing"));
+          pad.classList.add("is-playing");
+          audioManager.playTouchSound(m, () => pad.classList.remove("is-playing"));
+          logActivity(`Playing ${m.name} touch MP3`);
+        });
+
+        btnRow.appendChild(lineBtn);
+        btnRow.appendChild(touchBtn);
+        pad.appendChild(btnRow);
         grid.appendChild(pad);
       });
     }
 
-    function renderMemoryWall() {
-      const filterBar = document.getElementById("memory-filters");
-      const grid = document.getElementById("memory-grid");
-      const cats = ["ALL", ...new Set(COMMITTEE_CONFIG.memories.map((x) => x.category))];
-
-      filterBar.innerHTML = "";
-      cats.forEach((cat) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = `filter-chip ${state.memoryCategory === cat ? "active" : ""}`;
-        chip.textContent = cat;
-        chip.addEventListener("click", () => {
-          state.memoryCategory = cat;
-          renderMemoryWall();
-        });
-        filterBar.appendChild(chip);
-      });
-
-      grid.innerHTML = "";
-      const items = state.memoryCategory === "ALL"
-        ? COMMITTEE_CONFIG.memories
-        : COMMITTEE_CONFIG.memories.filter((x) => x.category === state.memoryCategory);
-
-      items.forEach((item) => {
-        const card = document.createElement("article");
-        card.className = "memory-card";
-
-        const media = document.createElement("div");
-        media.className = "memory-media";
-
-        if (item.mediaType === "image") {
-          const img = document.createElement("img");
-          img.src = item.mediaPath;
-          img.alt = item.title;
-          img.onerror = () => {
-            media.innerHTML = `<div class="memory-placeholder">EMPTY SLOT<br>${item.mediaPath}</div>`;
-          };
-          media.appendChild(img);
-        } else if (item.mediaType === "video") {
-          const vid = document.createElement("video");
-          vid.src = item.mediaPath;
-          vid.controls = true;
-          media.appendChild(vid);
-        } else {
-          media.innerHTML = `<div class="memory-placeholder">PLACEHOLDER SLOT<br>${item.mediaPath}</div>`;
-        }
-
-        card.appendChild(media);
-        card.insertAdjacentHTML("beforeend", `
-          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">
-            <span>${item.category}</span>
-            <span>${item.date}</span>
-          </div>
-          <div style="font-weight:700;">${item.title}</div>
-          <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--cream-muted);">${item.caption}</div>
-        `);
-        grid.appendChild(card);
-      });
-    }
-
-    function renderAboutSection() {
+    function renderAbout() {
       const box = document.getElementById("about-content");
       box.innerHTML = "";
-      COMMITTEE_CONFIG.about.paragraphs.forEach((p) => {
-        const el = document.createElement("p");
-        el.textContent = p;
-        box.appendChild(el);
+      COMMITTEE_CONFIG.about.paragraphs.forEach((pText) => {
+        const p = document.createElement("p");
+        p.textContent = pText;
+        box.appendChild(p);
       });
       const note = document.createElement("div");
-      note.style.cssText = "font-family:var(--font-mono);font-size:0.78rem;color:var(--amber-sulfur);background:var(--bg-panel);padding:0.75rem;border:1px dashed var(--olive-muted);";
+      note.style.fontFamily = "var(--font-mono)";
+      note.style.fontSize = "0.78rem";
+      note.style.color = "var(--amber-sulfur)";
+      note.style.background = "var(--bg-panel)";
+      note.style.padding = "0.75rem";
+      note.style.border = "1px dashed var(--olive-muted)";
       note.textContent = COMMITTEE_CONFIG.about.placeholderNotice;
       box.appendChild(note);
     }
 
     function openDossier(memberId) {
-      const idx = COMMITTEE_CONFIG.members.findIndex((m) => m.id === memberId);
-      const m = COMMITTEE_CONFIG.members[idx];
+      const m = COMMITTEE_CONFIG.members.find((x) => x.id === memberId);
       if (!m) return;
       state.activeModalMember = m;
 
-      document.getElementById("dossier-code").textContent = `FILE // ${String(idx + 1).padStart(2, "0")}`;
+      document.getElementById("dossier-code").textContent = `FILE // ${m.id.toUpperCase()}`;
       document.getElementById("dossier-name").textContent = m.name;
       document.getElementById("dossier-dialogue").textContent = `"${m.dialogue}"`;
       document.getElementById("dossier-nickname").textContent = m.nickname;
@@ -5014,15 +5197,16 @@
       slot.innerHTML = "";
       slot.appendChild(createAvatarVisual(m));
 
-      const statsEl = document.getElementById("dossier-stats");
-      statsEl.innerHTML = "";
+      const statsBox = document.getElementById("dossier-stats");
+      statsBox.innerHTML = "";
       m.stats.forEach((s) => {
-        statsEl.insertAdjacentHTML("beforeend", `
-          <div class="stat-row">
-            <div class="stat-row-head"><span>${s.label}</span><span>${s.value}%</span></div>
-            <div class="stat-track"><div class="stat-fill" style="width:${s.value}%"></div></div>
-          </div>
-        `);
+        const row = document.createElement("div");
+        row.className = "stat-row";
+        row.innerHTML = `
+          <div class="stat-row-head"><span>${s.label}</span><span>${s.value}%</span></div>
+          <div class="stat-track"><div class="stat-fill" style="width:${s.value}%;"></div></div>
+        `;
+        statsBox.appendChild(row);
       });
 
       document.getElementById("dossier-backdrop").classList.add("open");
@@ -5033,96 +5217,115 @@
       state.activeModalMember = null;
     }
 
-    function switchTab(targetId) {
-      if (targetId !== "games-view") {
-        stopAllActiveGames();
-        collapseExpandedGame();
-      }
-      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.target === targetId));
-      document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === targetId));
-    }
+    /* ==========================================================================
+       PROPS, TOUCH-ANYWHERE MP3 ENGINE, TABS & EASTER EGGS
+       ========================================================================== */
+    function bindProps() {
+      const propActions = {
+        "prop-door": () => {
+          const m = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
+          triggerCharacter(m.id, { bypassCooldown: true });
+          logActivity(`HQ door creaked — ${m.name} stepped out.`);
+        },
+        "prop-barrel": () => {
+          triggerCharacter("bipu", { bypassCooldown: true });
+          logActivity("Bipu's barrel rattled loudly.");
+        },
+        "prop-lamp": () => {
+          document.body.classList.toggle("phosphor-mode");
+          audioManager.playFunnySfx("pop");
+          logActivity("Streetlamp toggled phosphor mode.");
+        },
+        "prop-moon": () => {
+          document.body.classList.toggle("protocol-ten");
+          audioManager.playFunnySfx("slideWhistle");
+          logActivity("Moon pulse shifted Sector 10 palette.");
+        },
+        "prop-antenna": () => {
+          triggerUnleashChaos();
+        },
+        "prop-crate": () => {
+          audioManager.playFunnySfx("bonk");
+          logActivity("Crate shifted — fish crate smell detected.");
+        },
+        "prop-clouds-1": () => {
+          shuffleCompoundLayout();
+        },
+        "prop-clouds-2": () => {
+          shuffleCompoundLayout();
+        },
+        "prop-grass": () => {
+          audioManager.playFunnySfx("squeak");
+          logActivity("Grass rustled in Sector 10.");
+        }
+      };
 
-    function bindSceneProps() {
-      const bind = (id, fn) => {
+      Object.entries(propActions).forEach(([id, fn]) => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.addEventListener("click", () => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
           el.classList.remove("prop-triggered");
           void el.offsetWidth;
           el.classList.add("prop-triggered");
+          bumpChaos(4);
           fn();
         });
-      };
-
-      bind("prop-barrel", () => {
-        bumpChaos(12);
-        audioManager.playFunnySfx("bonk");
-        logActivity("BARREL KICKED — Bipu & Sayzid react!");
-        triggerCharacter("bipu", { keepOtherBubbles: true, bypassCooldown: true, quietLog: true });
-        setTimeout(() => triggerCharacter("sayzid", { keepOtherBubbles: true, bypassCooldown: true, quietLog: true }), 220);
-      });
-
-      bind("prop-door", () => {
-        bumpChaos(10);
-        audioManager.playFunnySfx("sproing");
-        logActivity("HQ DOOR BANGED — Billal & Nafiz step out!");
-        triggerCharacter("billal", { keepOtherBubbles: true, bypassCooldown: true, quietLog: true });
-        setTimeout(() => triggerCharacter("nafiz", { keepOtherBubbles: true, bypassCooldown: true, quietLog: true }), 220);
-      });
-
-      bind("prop-lamp", () => {
-        bumpChaos(8);
-        audioManager.playFunnySfx("squeak");
-        document.body.classList.toggle("phosphor-mode");
-        logActivity("STREETLAMP TOGGLED — Phosphor night shift");
-      });
-
-      bind("prop-moon", () => {
-        bumpChaos(15);
-        audioManager.playFunnySfx("slideWhistle");
-        logActivity("MOON TAPPED — Ragib stares upward in silence");
-        triggerCharacter("ragib", { bypassCooldown: true, quietLog: true });
-      });
-
-      bind("prop-antenna", () => {
-        bumpChaos(10);
-        audioManager.playFunnySfx("boing");
-        logActivity("ROOF ANTENNA RATTLED");
-      });
-
-      bind("prop-crate", () => {
-        bumpChaos(10);
-        audioManager.playFunnySfx("bonk");
-        logActivity("CRATE RATTLED — Anam wheezes nearby");
-        triggerCharacter("anam", { bypassCooldown: true, quietLog: true });
       });
     }
 
-    /* ==========================================================================
-       INITIALIZATION
-       ========================================================================== */
-    document.addEventListener("DOMContentLoaded", () => {
-      renderMainScene();
-      renderMembersRoster();
-      renderSoundRoom();
-      renderMemoryWall();
-      renderAboutSection();
-      buildFiveHoles();
-      buildBarrelStations();
-      renderWheelLabels();
-      bindSceneProps();
-      startBlinkingLoop();
-      startAutonomousLife();
+    function bindTouchAnywhereMp3() {
+      const stage = document.getElementById("compound-stage");
+      if (!stage) return;
 
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".character-actor") || e.target.closest(".scene-prop")) return;
+        const rect = stage.getBoundingClientRect();
+        const xPx = e.clientX - rect.left;
+        const yPx = e.clientY - rect.top;
+
+        spawnTouchRipple(stage, xPx, yPx);
+        bumpChaos(3);
+
+        const randomMember = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
+        audioManager.playTouchSound(randomMember);
+        spawnHitSpark(stage, xPx, yPx - 8, `${randomMember.name} ♪`);
+        logActivity(`TOUCH ANYWHERE -> ${randomMember.name} MP3 (${randomMember.dialogue})`);
+
+        if (Math.random() < 0.25) {
+          shuffleCompoundLayout();
+        }
+      });
+    }
+
+    function switchTab(targetId) {
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.target === targetId));
+      document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === targetId));
+      if (targetId !== "games-view") {
+        cancelCountdown("rui", "rui-countdown");
+        cancelCountdown("hole", "hole-countdown");
+        cancelCountdown("barrel", "barrel-countdown");
+        cancelCountdown("wheel", "wheel-countdown");
+        cancelCountdown("missing", "missing-countdown");
+        collapseExpandedGame();
+      }
+      if (targetId === "games-view") {
+        renderWheelLabels();
+      }
+    }
+
+    function bindEvents() {
       document.getElementById("enter-with-sound").addEventListener("click", () => {
         audioManager.unlock(true);
         document.getElementById("entry-gate").classList.add("hidden");
+        shuffleCompoundLayout(0);
         triggerCharacter("ragib", { bypassCooldown: true });
       });
 
       document.getElementById("enter-muted").addEventListener("click", () => {
         audioManager.unlock(false);
         document.getElementById("entry-gate").classList.add("hidden");
+        shuffleCompoundLayout(0);
       });
 
       document.getElementById("toggle-mute-btn").addEventListener("click", () => audioManager.toggleMute());
@@ -5133,20 +5336,25 @@
         tab.addEventListener("click", () => switchTab(tab.dataset.target));
       });
 
+      document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          cancelCountdown("rui", "rui-countdown");
+          cancelCountdown("hole", "hole-countdown");
+          cancelCountdown("barrel", "barrel-countdown");
+          cancelCountdown("wheel", "wheel-countdown");
+          cancelCountdown("missing", "missing-countdown");
+          collapseExpandedGame();
+        });
+      });
+
+      document.getElementById("btn-shuffle-layout").addEventListener("click", () => shuffleCompoundLayout());
       document.getElementById("btn-unleash-chaos").addEventListener("click", triggerUnleashChaos);
       document.getElementById("btn-brawl-pair").addEventListener("click", () => startCharacterFight());
       document.getElementById("btn-full-riot").addEventListener("click", startTenPersonRiot);
       document.getElementById("btn-yeet-all").addEventListener("click", triggerYeetAll);
       document.getElementById("btn-roast-mode").addEventListener("click", toggleRoastMode);
       document.getElementById("btn-random-member").addEventListener("click", triggerRandomMember);
-
-      document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          stopAllActiveGames();
-          collapseExpandedGame();
-          renderWheelLabels();
-        });
-      });
 
       document.getElementById("rui-start-btn").addEventListener("click", startRuiGame);
       document.getElementById("rui-replay-btn").addEventListener("click", startRuiGame);
@@ -5175,26 +5383,27 @@
       });
       document.getElementById("dossier-fight-btn").addEventListener("click", () => {
         if (state.activeModalMember) {
-          const targetId = state.activeModalMember.id;
+          const fighterId = state.activeModalMember.id;
           closeDossier();
-          startCharacterFight(targetId);
+          startCharacterFight(fighterId);
         }
       });
 
       const brand = document.getElementById("brand-title");
-      const bumpTitle = () => {
+      const onBrandTrigger = () => {
         state.titleClicks += 1;
         if (state.titleClicks >= 5) {
           state.titleClicks = 0;
           document.body.classList.toggle("phosphor-mode");
           audioManager.playFunnySfx("boing");
+          logActivity("Phosphor mode toggled.");
         }
       };
-      brand.addEventListener("click", bumpTitle);
+      brand.addEventListener("click", onBrandTrigger);
       brand.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          bumpTitle();
+          onBrandTrigger();
         }
       });
 
@@ -5202,13 +5411,43 @@
         if (e.key === "Escape") closeDossier();
         if (e.key.length === 1) {
           state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-10);
-          if (state.secretBuffer.endsWith("sector10")) {
-            document.body.classList.toggle("protocol-ten");
-            audioManager.playFunnySfx("airhorn");
+          if (state.secretBuffer.endsWith("chaos")) {
+            state.secretBuffer = "";
+            triggerUnleashChaos();
+          } else if (state.secretBuffer.endsWith("fight")) {
+            state.secretBuffer = "";
+            startCharacterFight();
+          } else if (state.secretBuffer.endsWith("riot")) {
+            state.secretBuffer = "";
+            startTenPersonRiot();
+          } else if (state.secretBuffer.endsWith("yeet")) {
+            state.secretBuffer = "";
+            triggerYeetAll();
+          } else if (state.secretBuffer.endsWith("layout")) {
+            state.secretBuffer = "";
+            shuffleCompoundLayout();
           }
         }
       });
-    });
+    }
+
+    function init() {
+      renderMainScene();
+      bindProps();
+      bindTouchAnywhereMp3();
+      buildFiveHoles();
+      buildBarrelStations();
+      renderWheelLabels();
+      renderRoster();
+      renderMemoryWall();
+      renderSoundRoom();
+      renderAbout();
+      bindEvents();
+      startBlinkingLoop();
+      startAutonomousLife();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
   </script>
 </body>
 </html>

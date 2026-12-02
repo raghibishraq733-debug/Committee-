@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>COMMITTEE // Sector 09</title>
+  <title>COMMITTEE // Sector 10</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Hind+Siliguri:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
@@ -55,7 +55,7 @@
       --border-grime: #244d2b;
     }
 
-    body.protocol-nine {
+    body.protocol-ten {
       filter: hue-rotate(155deg) contrast(1.15);
     }
 
@@ -498,7 +498,7 @@
     .character-actor {
       position: absolute;
       transform: translate(-50%, -100%);
-      width: clamp(104px, 10.5vw, 142px);
+      width: clamp(100px, 9.8vw, 134px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1492,15 +1492,16 @@
       border: 4px solid var(--cream-dirty);
       box-shadow: 0 0 22px rgba(0, 0, 0, 0.85), inset 0 0 14px rgba(0, 0, 0, 0.65);
       background: conic-gradient(
-        #343d29 0deg 40deg,
-        #483526 40deg 80deg,
-        #252e22 80deg 120deg,
-        #5e2b1b 120deg 160deg,
-        #38422b 160deg 200deg,
-        #4d3b1e 200deg 240deg,
-        #2b3326 240deg 280deg,
-        #4a2820 280deg 320deg,
-        #3c4630 320deg 360deg
+        #343d29 0deg 36deg,
+        #483526 36deg 72deg,
+        #252e22 72deg 108deg,
+        #5e2b1b 108deg 144deg,
+        #38422b 144deg 180deg,
+        #4d3b1e 180deg 216deg,
+        #2b3326 216deg 252deg,
+        #4a2820 252deg 288deg,
+        #3c4630 288deg 324deg,
+        #523822 324deg 360deg
       );
       transition: transform 2.2s cubic-bezier(0.14, 0.88, 0.22, 1);
       display: flex;
@@ -1518,7 +1519,7 @@
       left: 50%;
       top: 50%;
       font-family: var(--font-mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       font-weight: 700;
       color: var(--cream-dirty);
       text-shadow: 1px 1px 0 #090a08;
@@ -1583,10 +1584,10 @@
       padding: 0.5rem 0.75rem;
     }
 
-    .missing-eight-grid {
+    .missing-nine-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.45rem;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.4rem;
       flex: 1;
       align-content: center;
     }
@@ -1595,21 +1596,21 @@
       background: var(--bg-panel);
       border: 1px solid var(--border-grime);
       border-radius: var(--radius-sm);
-      padding: 0.3rem;
+      padding: 0.28rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.2rem;
+      gap: 0.18rem;
     }
 
     .game-card.is-expanded-game .missing-member-tile {
-      padding: 0.5rem;
+      padding: 0.45rem;
     }
 
     .missing-member-av {
-      width: 42px;
-      height: 42px;
+      width: 38px;
+      height: 38px;
       border-radius: 6px;
       overflow: hidden;
       border: 1px solid #0b0d0a;
@@ -1626,13 +1627,13 @@
     }
 
     .game-card.is-expanded-game .missing-member-av {
-      width: 58px;
-      height: 58px;
+      width: 54px;
+      height: 54px;
     }
 
     .missing-member-name {
       font-family: var(--font-mono);
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 700;
       color: var(--cream-dirty);
       text-align: center;
@@ -1643,32 +1644,32 @@
     }
 
     .game-card.is-expanded-game .missing-member-name {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
 
     .missing-choices-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.4rem;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.38rem;
       flex: 1;
       align-content: center;
     }
 
     .missing-choice-btn {
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       background: var(--bg-elevated);
       border: 1px solid var(--border-grime);
       border-radius: var(--radius-sm);
-      padding: 0.45rem 0.35rem;
+      padding: 0.42rem 0.3rem;
       text-align: center;
       transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
     }
 
     .game-card.is-expanded-game .missing-choice-btn {
-      font-size: 0.92rem;
-      padding: 0.75rem 0.5rem;
+      font-size: 0.9rem;
+      padding: 0.7rem 0.45rem;
     }
 
     .missing-choice-btn:hover:not(:disabled) {
@@ -1951,13 +1952,13 @@
         overflow-y: hidden;
       }
       .compound-stage-inner {
-        width: 1020px;
+        width: 1080px;
       }
       .dossier-grid {
         grid-template-columns: 1fr;
       }
-      .missing-eight-grid {
-        grid-template-columns: repeat(2, 1fr);
+      .missing-nine-grid {
+        grid-template-columns: repeat(3, 1fr);
       }
       .missing-choices-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1970,10 +1971,10 @@
   <!-- INITIAL ENTRY GATE -->
   <div id="entry-gate" role="dialog" aria-modal="true" aria-labelledby="gate-heading">
     <div class="gate-box">
-      <div class="gate-stamp">SECTOR 09 // UNHINGED EDITION</div>
+      <div class="gate-stamp">SECTOR 10 // UNHINGED EDITION</div>
       <h1 id="gate-heading" class="gate-title">COMMITTEE</h1>
       <p class="gate-desc">
-        Expanded game view, relaxing ambient BGM, funny cartoon SFX, 9 drag-and-fling members, street brawls, and 5 arcade games.
+        Expanded game view, relaxing ambient BGM, funny cartoon SFX, 10 drag-and-fling members, street brawls, and 5 arcade games.
       </p>
       <div class="gate-actions">
         <button id="enter-with-sound" class="btn-primary" type="button">Enter With Audio</button>
@@ -1985,7 +1986,7 @@
   <!-- TOP NAVIGATION -->
   <header class="topbar">
     <div id="brand-title" tabindex="0" role="button" title="COMMITTEE">
-      COMMITTEE <span class="brand-tag">09</span>
+      COMMITTEE <span class="brand-tag">10</span>
     </div>
 
     <nav class="nav-tabs" aria-label="Main Sections">
@@ -2075,7 +2076,7 @@
               </g>
 
               <rect x="445" y="218" width="290" height="44" fill="#131512" stroke="#4b573c" stroke-width="2" transform="rotate(-1.2 590 240)" />
-              <text x="590" y="246" text-anchor="middle" fill="#e3ddc8" font-family="monospace" font-weight="bold" font-size="20" letter-spacing="4" transform="rotate(-1.2 590 240)">SECTOR // 09</text>
+              <text x="590" y="246" text-anchor="middle" fill="#e3ddc8" font-family="monospace" font-weight="bold" font-size="20" letter-spacing="4" transform="rotate(-1.2 590 240)">SECTOR // 10</text>
 
               <rect x="375" y="280" width="76" height="64" fill="#141813" stroke="#0f110e" stroke-width="3" />
               <rect x="383" y="288" width="28" height="22" fill="#3a452e" opacity="0.55" />
@@ -2132,11 +2133,11 @@
       </div>
 
       <div class="chaos-deck" aria-label="Chaos and Brawl Controls">
-        <div class="chaos-label">SECTOR 09 CONTROLS //</div>
+        <div class="chaos-label">SECTOR 10 CONTROLS //</div>
         <div class="chaos-buttons">
           <button id="btn-unleash-chaos" class="chaos-btn chaos-btn--chaos" type="button">Unleash Chaos</button>
           <button id="btn-brawl-pair" class="chaos-btn chaos-btn--fight" type="button">Start Street Fight</button>
-          <button id="btn-full-riot" class="chaos-btn chaos-btn--riot" type="button">9-Person Riot</button>
+          <button id="btn-full-riot" class="chaos-btn chaos-btn--riot" type="button">10-Person Riot</button>
           <button id="btn-yeet-all" class="chaos-btn chaos-btn--yeet" type="button">Yeet All</button>
           <button id="btn-roast-mode" class="chaos-btn chaos-btn--roast" type="button">Roast Mode</button>
           <button id="btn-random-member" class="chaos-btn chaos-btn--random" type="button">Random Member</button>
@@ -2147,7 +2148,7 @@
     <!-- 2. GAMES TAB -->
     <section id="games-view" class="view-section" aria-label="Mini Games">
       <div class="section-header">
-        <h2 class="section-title">GAMES // SECTOR 09 ARCADE</h2>
+        <h2 class="section-title">GAMES // SECTOR 10 ARCADE</h2>
         <p class="section-subtitle">Starting any game expands it with a 3-second countdown. Stays expanded &amp; shows your score until you exit expanded view.</p>
       </div>
 
@@ -2261,7 +2262,7 @@
             <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Expanded View</button>
           </div>
           <p class="game-desc">
-            Spin the 9-member wheel. Members shuffle &amp; spin before landing on who gets stuck with the chore.
+            Spin the 10-member wheel. Members shuffle &amp; spin before landing on who gets stuck with the chore.
           </p>
           <div id="wheel-arena" class="game-arena">
             <div class="game-hud">
@@ -2281,7 +2282,7 @@
               <div class="countdown-sub">অভাগা শুয়োর STARTING...</div>
             </div>
           </div>
-          <div id="wheel-outcome" class="outcome-box">Hit spin to shuffle the 9 members and pick today's unlucky worker.</div>
+          <div id="wheel-outcome" class="outcome-box">Hit spin to shuffle the 10 members and pick today's unlucky worker.</div>
           <button id="wheel-spin-btn" class="btn-primary" type="button">Start &amp; Spin অভাগা শুয়োর</button>
         </article>
 
@@ -2292,7 +2293,7 @@
             <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Expanded View</button>
           </div>
           <p class="game-desc">
-            8 of the 9 members appear for 3000 ms (3 seconds), then vanish. Pick who was missing from all 9 names!
+            9 of the 10 members appear for 3000 ms (3 seconds), then vanish. Pick who was missing from all 10 names!
           </p>
           <div id="missing-arena" class="game-arena">
             <div class="game-hud">
@@ -2301,8 +2302,8 @@
               <span id="missing-phase">READY</span>
             </div>
             <div id="missing-stage" class="missing-stage">
-              <div id="missing-prompt" class="missing-prompt">Press Start to inspect 8 members for 3 seconds.</div>
-              <div id="missing-grid" class="missing-eight-grid"></div>
+              <div id="missing-prompt" class="missing-prompt">Press Start to inspect 9 members for 3 seconds.</div>
+              <div id="missing-grid" class="missing-nine-grid"></div>
             </div>
             <div id="missing-countdown" class="arena-countdown-overlay" aria-live="polite">
               <div id="missing-countdown-num" class="countdown-num">3</div>
@@ -2316,9 +2317,9 @@
     </section>
 
     <!-- 3. MEMBERS ROSTER -->
-    <section id="members-view" class="view-section" aria-label="All Nine Members">
+    <section id="members-view" class="view-section" aria-label="All Ten Members">
       <div class="section-header">
-        <h2 class="section-title">THE NINE MEMBERS</h2>
+        <h2 class="section-title">THE TEN MEMBERS</h2>
         <p class="section-subtitle">Click to hear signature lines, open dossiers, or start a street fight with a member.</p>
       </div>
       <div id="roster-grid" class="roster-grid"></div>
@@ -2338,7 +2339,7 @@
     <section id="sound-view" class="view-section" aria-label="Sound Room">
       <div class="section-header">
         <h2 class="section-title">SOUND ROOM</h2>
-        <p class="section-subtitle">9-channel audio board + custom touch SFX &amp; comedy FX triggers.</p>
+        <p class="section-subtitle">10-channel audio board + custom touch SFX &amp; comedy FX triggers.</p>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
         <button id="sfx-airhorn-btn" class="btn-primary" type="button">Airhorn Blast</button>
@@ -2402,10 +2403,10 @@
 
       about: {
         paragraphs: [
-          "COMMITTEE is a closed-circuit digital compound built for nine specific people and nobody else.",
+          "COMMITTEE is a closed-circuit digital compound built for ten specific people and nobody else.",
           "[EDITABLE PLACEHOLDER] Replace this text in COMMITTEE_CONFIG.about with your own dry summary of this group."
         ],
-        placeholderNotice: "ASSET & TEXT GUIDE: Put PNGs in assets/characters/<id>.png, dialogue audio in assets/sounds/<id>.mp3, custom touch SFX in assets/touch-sounds/<id>-touch.mp3, and photos/videos in assets/memories/."
+        placeholderNotice: "ASSET & TEXT GUIDE: Put PNGs in assets/characters/<id>.png (for example assets/characters/nafiz.png), dialogue audio in assets/sounds/<id>.mp3, custom touch SFX in assets/touch-sounds/<id>-touch.mp3, and photos/videos in assets/memories/."
       },
 
       members: [
@@ -2417,7 +2418,7 @@
           imagePath: "assets/characters/ragib.png",
           soundPath: "assets/sounds/ragib.mp3",
           touchSoundPath: "assets/touch-sounds/ragib-touch.mp3",
-          position: { x: 16, y: 82 },
+          position: { x: 12, y: 82 },
           zIndex: 24,
           clickAnim: "react-laugh-float",
           synthType: "boing",
@@ -2439,7 +2440,7 @@
           imagePath: "assets/characters/ali.png",
           soundPath: "assets/sounds/ali.mp3",
           touchSoundPath: "assets/touch-sounds/ali-touch.mp3",
-          position: { x: 28, y: 76 },
+          position: { x: 21, y: 76 },
           zIndex: 22,
           clickAnim: "react-shady-lean",
           synthType: "slideWhistle",
@@ -2461,7 +2462,7 @@
           imagePath: "assets/characters/bipu.png",
           soundPath: "assets/sounds/bipu.mp3",
           touchSoundPath: "assets/touch-sounds/bipu-touch.mp3",
-          position: { x: 38, y: 89 },
+          position: { x: 30, y: 89 },
           zIndex: 28,
           clickAnim: "react-barrel-swell",
           synthType: "bonk",
@@ -2483,7 +2484,7 @@
           imagePath: "assets/characters/nafi.png",
           soundPath: "assets/sounds/nafi.mp3",
           touchSoundPath: "assets/touch-sounds/nafi-touch.mp3",
-          position: { x: 48, y: 78 },
+          position: { x: 39, y: 78 },
           zIndex: 23,
           clickAnim: "react-lunge",
           synthType: "sproing",
@@ -2505,7 +2506,7 @@
           imagePath: "assets/characters/vaste.png",
           soundPath: "assets/sounds/vaste.mp3",
           touchSoundPath: "assets/touch-sounds/vaste-touch.mp3",
-          position: { x: 58, y: 91 },
+          position: { x: 48, y: 91 },
           zIndex: 29,
           clickAnim: "react-tilt",
           synthType: "squeak",
@@ -2527,7 +2528,7 @@
           imagePath: "assets/characters/sayzid.png",
           soundPath: "assets/sounds/sayzid.mp3",
           touchSoundPath: "assets/touch-sounds/sayzid-touch.mp3",
-          position: { x: 68, y: 77 },
+          position: { x: 57, y: 77 },
           zIndex: 22,
           clickAnim: "react-hawker-jump",
           synthType: "pop",
@@ -2549,7 +2550,7 @@
           imagePath: "assets/characters/jahid.png",
           soundPath: "assets/sounds/jahid.mp3",
           touchSoundPath: "assets/touch-sounds/jahid-touch.mp3",
-          position: { x: 78, y: 88 },
+          position: { x: 66, y: 88 },
           zIndex: 27,
           clickAnim: "react-cackle",
           synthType: "boing",
@@ -2567,17 +2568,17 @@
           id: "billal",
           name: "Billal",
           dialogue: "kire shuworer bacchara.",
-          roast: "Billal wakes up already mad at Sector 09.",
+          roast: "Billal wakes up already mad at Sector 10.",
           imagePath: "assets/characters/billal.png",
           soundPath: "assets/sounds/billal.mp3",
           touchSoundPath: "assets/touch-sounds/billal-touch.mp3",
-          position: { x: 87, y: 79 },
+          position: { x: 75, y: 79 },
           zIndex: 24,
           clickAnim: "react-bristle",
           synthType: "bonk",
           nickname: "[EDITABLE PLACEHOLDER] Nickname",
           description: "[EDITABLE PLACEHOLDER] Add Billal's short dossier note here.",
-          personality: "[EDITABLE PLACEHOLDER] Perpetually unimpressed by the other eight.",
+          personality: "[EDITABLE PLACEHOLDER] Perpetually unimpressed by the other nine.",
           ability: "[EDITABLE PLACEHOLDER] Instant room-wide hostility greeting.",
           stats: [
             { label: "[EDITABLE] Hostility Greeting", value: 99 },
@@ -2593,7 +2594,7 @@
           imagePath: "assets/characters/anam.png",
           soundPath: "assets/sounds/anam.mp3",
           touchSoundPath: "assets/touch-sounds/anam-touch.mp3",
-          position: { x: 93, y: 92 },
+          position: { x: 84, y: 92 },
           zIndex: 30,
           clickAnim: "react-wheeze",
           synthType: "squeak",
@@ -2605,6 +2606,28 @@
             { label: "[EDITABLE] Pitch Frequency", value: 98 },
             { label: "[EDITABLE] Restraint", value: 6 },
             { label: "[EDITABLE] Brawl Chaos", value: 90 }
+          ]
+        },
+        {
+          id: "nafiz",
+          name: "Nafiz",
+          dialogue: "Sector 10 e abar ki kando ghotlo?",
+          roast: "Nafiz shows up right after the incident report is already on fire.",
+          imagePath: "assets/characters/nafiz.png",
+          soundPath: "assets/sounds/nafiz.mp3",
+          touchSoundPath: "assets/touch-sounds/nafiz-touch.mp3",
+          position: { x: 93, y: 83 },
+          zIndex: 26,
+          clickAnim: "react-lunge",
+          synthType: "sproing",
+          nickname: "[EDITABLE PLACEHOLDER] Nickname",
+          description: "[EDITABLE PLACEHOLDER] Add Nafiz's short dossier note here.",
+          personality: "[EDITABLE PLACEHOLDER] Tenth-slot wildcard who escalates minor confusion into full drama.",
+          ability: "[EDITABLE PLACEHOLDER] Unlocks Sector 10 chaos on arrival.",
+          stats: [
+            { label: "[EDITABLE] Wildcard Factor", value: 94 },
+            { label: "[EDITABLE] Calmness Under Fire", value: 14 },
+            { label: "[EDITABLE] Brawl Chaos", value: 92 }
           ]
         }
       ],
@@ -2648,7 +2671,7 @@
     }
 
     /* ==========================================================================
-       SVG FALLBACK RIGS FOR ALL 9 MEMBERS
+       SVG FALLBACK RIGS FOR ALL 10 MEMBERS
        ========================================================================== */
     function buildCharacterSVG(memberId) {
       const rigs = {
@@ -2940,6 +2963,38 @@
               </g>
               <path class="char-mouth-closed" d="M58 75 Q70 84 82 73" fill="none" stroke="#0d0f0c" stroke-width="2.8" stroke-linecap="round"/>
               <path class="char-mouth-laugh" opacity="0" d="M56 71 Q70 74 84 70 Q80 87 70 87 Q60 87 56 71 Z" fill="#2b1212" stroke="#0d0f0c" stroke-width="2.2"/>
+            </g>
+          </svg>`,
+
+        nafiz: `
+          <svg class="char-svg" viewBox="0 0 140 175" aria-hidden="true">
+            <g class="char-torso">
+              <path d="M36 95 L104 95 L110 162 L30 162 Z" fill="#3a4c3b" stroke="#0d0f0c" stroke-width="3"/>
+              <line x1="70" y1="95" x2="70" y2="162" stroke="#d4a437" stroke-width="3.5"/>
+            </g>
+            <g class="char-arm-l" style="transform-origin:36px 101px">
+              <path d="M36 101 L20 134" fill="none" stroke="#3a4c3b" stroke-width="12" stroke-linecap="round"/>
+              <path d="M36 101 L20 134" fill="none" stroke="#0d0f0c" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g class="char-arm-r" style="transform-origin:104px 101px">
+              <path d="M104 101 L120 126" fill="none" stroke="#3a4c3b" stroke-width="12" stroke-linecap="round"/>
+              <path d="M104 101 L120 126" fill="none" stroke="#0d0f0c" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g class="char-head">
+              <rect x="44" y="32" width="52" height="58" rx="18" fill="#c89b78" stroke="#0d0f0c" stroke-width="3"/>
+              <path d="M42 48 Q44 20 72 20 Q98 22 98 48 L82 36 L64 42 L48 35 Z" fill="#181715" stroke="#0d0f0c" stroke-width="2.5"/>
+              <g class="char-eyes">
+                <circle cx="58" cy="57" r="6" fill="#f2eee2" stroke="#0d0f0c" stroke-width="2"/>
+                <circle cx="82" cy="57" r="6" fill="#f2eee2" stroke="#0d0f0c" stroke-width="2"/>
+                <circle cx="59" cy="57" r="2.6" fill="#0d0f0c"/>
+                <circle cx="83" cy="57" r="2.6" fill="#0d0f0c"/>
+                <g class="char-eyelids">
+                  <rect x="50" y="50" width="16" height="14" fill="#c89b78" stroke="#0d0f0c" stroke-width="2"/>
+                  <rect x="74" y="50" width="16" height="14" fill="#c89b78" stroke="#0d0f0c" stroke-width="2"/>
+                </g>
+              </g>
+              <path class="char-mouth-closed" d="M58 76 Q70 82 82 75" fill="none" stroke="#0d0f0c" stroke-width="2.8" stroke-linecap="round"/>
+              <path class="char-mouth-laugh" opacity="0" d="M56 72 L84 72 L80 85 L60 85 Z" fill="#2b1212" stroke="#0d0f0c" stroke-width="2.2"/>
             </g>
           </svg>`
       };
@@ -3536,7 +3591,7 @@
         actor.classList.add("react-yeet");
         audioManager.playFunnySfx("slideWhistle");
         spawnHitSpark(layer, rect.width * (flingX / 100), rect.height * ((flingY - 10) / 100), "FLUNG!");
-        logActivity(`FLUNG ${member.name.toUpperCase()} across Sector 09!`);
+        logActivity(`FLUNG ${member.name.toUpperCase()} across Sector 10!`);
 
         setTimeout(() => {
           actor.classList.remove("react-yeet");
@@ -3733,7 +3788,7 @@
       }, 340);
     }
 
-    function startNinePersonRiot() {
+    function startTenPersonRiot() {
       switchTab("scene-view");
       bumpChaos(35);
       const banner = document.getElementById("brawl-banner");
@@ -3741,12 +3796,12 @@
       const layer = document.getElementById("characters-layer");
 
       if (banner) {
-        banner.textContent = "9-PERSON FREE-FOR-ALL RIOT // SECTOR 09";
+        banner.textContent = "10-PERSON FREE-FOR-ALL RIOT // SECTOR 10";
         banner.classList.add("active");
       }
       vp.classList.add("quake-burst");
       audioManager.playFunnySfx("airhorn");
-      logActivity("9-PERSON RIOT ACTIVE — EVERYONE IS SWINGING!");
+      logActivity("10-PERSON RIOT ACTIVE — EVERYONE IS SWINGING!");
 
       clearInterval(state.brawlTimer);
       let ticks = 0;
@@ -3755,7 +3810,7 @@
         COMMITTEE_CONFIG.members.forEach((m, idx) => {
           const actor = document.getElementById(`actor-${m.id}`);
           if (!actor) return;
-          const x = 14 + ((idx * 10 + ticks * 17 + Math.random() * 14) % 74);
+          const x = 12 + ((idx * 9 + ticks * 17 + Math.random() * 14) % 78);
           const y = 76 + ((idx * 7 + ticks * 11) % 18);
           actor.style.left = `${x}%`;
           actor.style.top = `${y}%`;
@@ -3790,7 +3845,7 @@
       switchTab("scene-view");
       bumpChaos(28);
       audioManager.playFunnySfx("slideWhistle");
-      logActivity("YEET ALL — ALL 9 MEMBERS LAUNCHED INTO ORBIT!");
+      logActivity("YEET ALL — ALL 10 MEMBERS LAUNCHED INTO ORBIT!");
       const layer = document.getElementById("characters-layer");
       const rect = layer.getBoundingClientRect();
 
@@ -3800,9 +3855,9 @@
         actor.classList.remove("react-yeet");
         void actor.offsetWidth;
         actor.classList.add("react-yeet");
-        actor.style.left = `${12 + ((idx * 10 + Math.random() * 12) % 78)}%`;
+        actor.style.left = `${10 + ((idx * 9 + Math.random() * 10) % 82)}%`;
         actor.style.top = `${62 + ((idx * 5) % 26)}%`;
-        spawnHitSpark(layer, rect.width * (0.15 + idx * 0.09), rect.height * 0.65, "YEET!");
+        spawnHitSpark(layer, rect.width * (0.1 + idx * 0.085), rect.height * 0.65, "YEET!");
 
         setTimeout(() => {
           actor.classList.remove("react-yeet");
@@ -3826,7 +3881,7 @@
     function triggerUnleashChaos() {
       bumpChaos(25);
       audioManager.playFunnySfx("airhorn");
-      logActivity("CHAOS UNLEASHED // ALL 9 MEMBERS REACTING");
+      logActivity("CHAOS UNLEASHED // ALL 10 MEMBERS REACTING");
       const vp = document.getElementById("compound-viewport");
       vp.classList.add("quake-burst");
       setTimeout(() => vp.classList.remove("quake-burst"), 900);
@@ -3834,11 +3889,11 @@
       COMMITTEE_CONFIG.members.forEach((m, i) => {
         const actor = document.getElementById(`actor-${m.id}`);
         if (!actor) return;
-        actor.style.left = `${12 + Math.random() * 78}%`;
+        actor.style.left = `${10 + Math.random() * 82}%`;
         actor.style.top = `${75 + Math.random() * 18}%`;
         setTimeout(() => {
           triggerCharacter(m.id, { silent: i > 1, keepOtherBubbles: true, bypassCooldown: true, quietLog: true });
-        }, i * 130);
+        }, i * 120);
         setTimeout(() => {
           actor.style.left = `${m.position.x}%`;
           actor.style.top = `${m.position.y}%`;
@@ -4546,7 +4601,7 @@
     }
 
     /* ==========================================================================
-       GAME 4: অভাগা শুয়োর (SPINNING WHEEL WITH ALL 9 MEMBERS)
+       GAME 4: অভাগা শুয়োর (SPINNING WHEEL WITH ALL 10 MEMBERS)
        ========================================================================== */
     const workWheelGame = {
       spinning: false,
@@ -4554,15 +4609,16 @@
       angle: 0,
       wheelOrder: [...COMMITTEE_CONFIG.members],
       tasks: [
-        "scrub the Sector 09 oil drums",
+        "scrub the Sector 10 oil drums",
         "count 400 rui fish at dawn",
         "broker a deal nobody wants",
         "explain marriage rules to Nafi",
         "measure 16 inches with a wet ruler",
         "survive Billal's morning greeting",
         "listen to Anam wheeze for 20 minutes",
-        "fix the tilted SECTOR // 09 sign",
-        "sweep the broken crate splinters"
+        "fix the tilted SECTOR // 10 sign",
+        "sweep the broken crate splinters",
+        "handle Nafiz's late-night Sector 10 alerts"
       ]
     };
 
@@ -4573,7 +4629,7 @@
       const isExpanded = wheel.closest(".game-card")?.classList.contains("is-expanded-game");
       const count = workWheelGame.wheelOrder.length;
       const step = 360 / count;
-      const r = isExpanded ? 92 : 64;
+      const r = isExpanded ? 94 : 65;
 
       workWheelGame.wheelOrder.forEach((m, idx) => {
         const midAngle = idx * step + step / 2 - 90;
@@ -4645,7 +4701,7 @@
     }
 
     /* ==========================================================================
-       GAME 5: মারা দিতে কে গেছে? (8 OF 9 FOR 3000ms -> ALL 9 CHOICES)
+       GAME 5: মারা দিতে কে গেছে? (9 OF 10 FOR 3000ms -> ALL 10 CHOICES)
        ========================================================================== */
     const missingGame = {
       round: 0,
@@ -4664,18 +4720,18 @@
       const missingMember = allMembers[missingIdx];
       missingGame.missingMember = missingMember;
 
-      const presentEight = shuffleArray(allMembers.filter((m) => m.id !== missingMember.id));
+      const presentNine = shuffleArray(allMembers.filter((m) => m.id !== missingMember.id));
 
       document.getElementById("missing-round").textContent = String(missingGame.round);
       document.getElementById("missing-phase").textContent = "WATCH (3s)";
-      document.getElementById("missing-prompt").textContent = "8 of 9 members shown for 3000 ms — memorize who is here!";
-      document.getElementById("missing-outcome").textContent = "Inspecting the 8 members...";
+      document.getElementById("missing-prompt").textContent = "9 of 10 members shown for 3000 ms — memorize who is here!";
+      document.getElementById("missing-outcome").textContent = "Inspecting the 9 members...";
 
       const grid = document.getElementById("missing-grid");
-      grid.className = "missing-eight-grid";
+      grid.className = "missing-nine-grid";
       grid.innerHTML = "";
 
-      presentEight.forEach((m) => {
+      presentNine.forEach((m) => {
         const tile = document.createElement("div");
         tile.className = "missing-member-tile";
 
@@ -4716,7 +4772,7 @@
       audioManager.playFunnySfx("sproing");
       document.getElementById("missing-phase").textContent = "PICK ONE";
       document.getElementById("missing-prompt").textContent = "মারা দিতে কে গেছে? — Who was missing?";
-      document.getElementById("missing-outcome").textContent = "Select one of the 9 member names below.";
+      document.getElementById("missing-outcome").textContent = "Select one of the 10 member names below.";
 
       const grid = document.getElementById("missing-grid");
       grid.className = "missing-choices-grid";
@@ -4801,8 +4857,9 @@
         av.className = "roster-avatar";
         av.appendChild(createAvatarVisual(m));
 
+        const unitCode = String(i + 1).padStart(2, "0");
         const info = document.createElement("div");
-        info.innerHTML = `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">UNIT 0${i + 1}</div><h3>${m.name}</h3>`;
+        info.innerHTML = `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">UNIT ${unitCode}</div><h3>${m.name}</h3>`;
         top.appendChild(av);
         top.appendChild(info);
 
@@ -4846,11 +4903,12 @@
       const grid = document.getElementById("soundboard-grid");
       grid.innerHTML = "";
       COMMITTEE_CONFIG.members.forEach((m, i) => {
+        const chCode = String(i + 1).padStart(2, "0");
         const pad = document.createElement("button");
         pad.type = "button";
         pad.className = "sound-pad";
         pad.innerHTML = `
-          <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">CH 0${i + 1}</div>
+          <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">CH ${chCode}</div>
           <div style="font-family:var(--font-display);font-size:1.2rem;font-weight:800;">${m.name}</div>
           <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--cream-muted);">"${m.dialogue}"</div>
           <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--olive-bright);">TOUCH SFX: ${m.touchSoundPath}</div>
@@ -4934,7 +4992,7 @@
         box.appendChild(p);
       });
       const note = document.createElement("div");
-      note.style.cssText = "background:var(--bg-panel);border-left:3px solid var(--amber-sulfur);padding:0.7rem 0.9rem;font-family:var(--font-mono);font-size:0.8rem;color:var(--cream-muted);";
+      note.style.cssText = "border:1px dashed var(--olive-muted);padding:0.85rem;font-family:var(--font-mono);font-size:0.8rem;color:var(--amber-sulfur);";
       note.textContent = COMMITTEE_CONFIG.about.placeholderNotice;
       box.appendChild(note);
     }
@@ -4945,7 +5003,7 @@
       if (!m) return;
       state.activeModalMember = m;
 
-      document.getElementById("dossier-code").textContent = `FILE // 0${idx + 1}`;
+      document.getElementById("dossier-code").textContent = `SECTOR 10 FILE // ${String(idx + 1).padStart(2, "0")}`;
       document.getElementById("dossier-name").textContent = m.name;
       document.getElementById("dossier-dialogue").textContent = `"${m.dialogue}"`;
       document.getElementById("dossier-nickname").textContent = m.nickname;
@@ -4957,10 +5015,10 @@
       slot.innerHTML = "";
       slot.appendChild(createAvatarVisual(m));
 
-      const stats = document.getElementById("dossier-stats");
-      stats.innerHTML = "";
+      const statsBox = document.getElementById("dossier-stats");
+      statsBox.innerHTML = "";
       m.stats.forEach((st) => {
-        stats.insertAdjacentHTML("beforeend", `
+        statsBox.insertAdjacentHTML("beforeend", `
           <div class="stat-row">
             <div class="stat-row-head"><span>${st.label}</span><span>${st.value}%</span></div>
             <div class="stat-track"><div class="stat-fill" style="width:${st.value}%"></div></div>
@@ -4976,117 +5034,53 @@
       state.activeModalMember = null;
     }
 
+    function bindProps() {
+      const propActions = {
+        "prop-moon": { sfx: "slideWhistle", msg: "The Sector 10 moon shifts slightly." },
+        "prop-antenna": { sfx: "sproing", msg: "Antenna wobbled — static broadcast pinged." },
+        "prop-door": { sfx: "bonk", msg: "Door rattled — nobody answered." },
+        "prop-lamp": { sfx: "pop", msg: "Streetlamp flickered twice." },
+        "prop-barrel": { sfx: "boing", msg: "Barrel rolled a few inches and stopped." },
+        "prop-crate": { sfx: "bonk", msg: "Wooden crate shifted with a hollow thud." },
+        "prop-grass": { sfx: "squeak", msg: "Tall grass rustled in the night breeze." },
+        "prop-clouds-1": { sfx: "slideWhistle", msg: "Low clouds drifted past the compound." },
+        "prop-clouds-2": { sfx: "slideWhistle", msg: "Upper cloud bank shifted lazily." }
+      };
+
+      Object.entries(propActions).forEach(([id, cfg]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("click", () => {
+          bumpChaos(4);
+          el.classList.remove("prop-triggered");
+          void el.offsetWidth;
+          el.classList.add("prop-triggered");
+          audioManager.playFunnySfx(cfg.sfx);
+          logActivity(cfg.msg);
+          setTimeout(() => el.classList.remove("prop-triggered"), 460);
+        });
+      });
+    }
+
     function switchTab(targetId) {
       if (targetId !== "games-view") {
         stopAllActiveGames();
         collapseExpandedGame();
       }
-      document.querySelectorAll(".nav-tab").forEach((t) => {
-        t.classList.toggle("active", t.dataset.target === targetId);
-      });
-      document.querySelectorAll(".view-section").forEach((sec) => {
-        sec.classList.toggle("active", sec.id === targetId);
-      });
-    }
-
-    function initPropsAndEasterEggs() {
-      const brand = document.getElementById("brand-title");
-      brand.addEventListener("click", () => {
-        state.titleClicks += 1;
-        if (state.titleClicks >= 5) {
-          state.titleClicks = 0;
-          document.body.classList.toggle("protocol-nine");
-          audioManager.playFunnySfx("sproing");
-          logActivity("SECRET TRIGGERED: PROTOCOL 09 INVERSION");
-        }
-      });
-
-      const bindProp = (id, fn) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener("click", () => {
-          el.classList.add("prop-triggered");
-          setTimeout(() => el.classList.remove("prop-triggered"), 450);
-          fn();
-        });
-      };
-
-      bindProp("prop-lamp", () => {
-        document.body.classList.toggle("phosphor-mode");
-        audioManager.playFunnySfx("pop");
-        logActivity("LAMP CLICKED: PHOSPHOR MODE TOGGLED");
-      });
-
-      bindProp("prop-barrel", () => {
-        triggerCharacter("bipu", { bypassCooldown: true });
-      });
-
-      bindProp("prop-crate", () => {
-        triggerCharacter("sayzid", { bypassCooldown: true });
-      });
-
-      bindProp("prop-antenna", () => {
-        startCharacterFight();
-      });
-
-      bindProp("prop-moon", () => {
-        bumpChaos(12);
-        audioManager.playFunnySfx("boing");
-        triggerCharacter("ragib", { bypassCooldown: true });
-        logActivity("MOON CLICKED: Ragib stares into the night sky...");
-      });
-
-      bindProp("prop-door", () => {
-        bumpChaos(14);
-        audioManager.playFunnySfx("bonk");
-        startCharacterFight("billal", "nafi");
-        logActivity("HQ DOOR KICKED: Billal & Nafi storm out!");
-      });
-
-      bindProp("prop-clouds-1", () => {
-        bumpChaos(8);
-        audioManager.playFunnySfx("squeak");
-        triggerCharacter("anam", { bypassCooldown: true });
-      });
-
-      bindProp("prop-clouds-2", () => {
-        bumpChaos(8);
-        audioManager.playFunnySfx("slideWhistle");
-        triggerCharacter("ali", { bypassCooldown: true });
-      });
-
-      bindProp("prop-grass", () => {
-        bumpChaos(8);
-        audioManager.playFunnySfx("sproing");
-        triggerCharacter("vaste", { bypassCooldown: true });
-      });
-
-      window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          closeDossier();
-          return;
-        }
-        if (e.key.length === 1) {
-          state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-12);
-          if (state.secretBuffer.includes("committee")) {
-            state.secretBuffer = "";
-            triggerUnleashChaos();
-          } else if (state.secretBuffer.includes("fight")) {
-            state.secretBuffer = "";
-            startCharacterFight();
-          } else if (state.secretBuffer.includes("riot")) {
-            state.secretBuffer = "";
-            startNinePersonRiot();
-          }
-        }
-      });
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.target === targetId));
+      document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === targetId));
+      if (targetId === "games-view") {
+        renderWheelLabels();
+      }
     }
 
     function bindEvents() {
       document.getElementById("enter-with-sound").addEventListener("click", () => {
         audioManager.unlock(true);
         document.getElementById("entry-gate").classList.add("hidden");
+        triggerCharacter("ragib", { bypassCooldown: true });
       });
+
       document.getElementById("enter-muted").addEventListener("click", () => {
         audioManager.unlock(false);
         document.getElementById("entry-gate").classList.add("hidden");
@@ -5102,29 +5096,27 @@
 
       document.getElementById("btn-unleash-chaos").addEventListener("click", triggerUnleashChaos);
       document.getElementById("btn-brawl-pair").addEventListener("click", () => startCharacterFight());
-      document.getElementById("btn-full-riot").addEventListener("click", startNinePersonRiot);
+      document.getElementById("btn-full-riot").addEventListener("click", startTenPersonRiot);
       document.getElementById("btn-yeet-all").addEventListener("click", triggerYeetAll);
       document.getElementById("btn-roast-mode").addEventListener("click", toggleRoastMode);
       document.getElementById("btn-random-member").addEventListener("click", triggerRandomMember);
+
+      document.getElementById("rui-start-btn").addEventListener("click", startRuiGame);
+      document.getElementById("rui-replay-btn").addEventListener("click", startRuiGame);
+      document.getElementById("hole-start-btn").addEventListener("click", startHoleGame);
+      document.getElementById("hole-replay-btn").addEventListener("click", startHoleGame);
+      document.getElementById("barrel-start-btn").addEventListener("click", startBarrelGame);
+      document.getElementById("barrel-replay-btn").addEventListener("click", startBarrelGame);
+      document.getElementById("wheel-spin-btn").addEventListener("click", spinWorkWheel);
+      document.getElementById("missing-start-btn").addEventListener("click", startMissingMemberRound);
 
       document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
         btn.addEventListener("click", () => {
           stopAllActiveGames();
           collapseExpandedGame();
+          renderWheelLabels();
         });
       });
-
-      document.getElementById("rui-start-btn").addEventListener("click", startRuiGame);
-      document.getElementById("rui-replay-btn").addEventListener("click", startRuiGame);
-
-      document.getElementById("hole-start-btn").addEventListener("click", startHoleGame);
-      document.getElementById("hole-replay-btn").addEventListener("click", startHoleGame);
-
-      document.getElementById("barrel-start-btn").addEventListener("click", startBarrelGame);
-      document.getElementById("barrel-replay-btn").addEventListener("click", startBarrelGame);
-
-      document.getElementById("wheel-spin-btn").addEventListener("click", spinWorkWheel);
-      document.getElementById("missing-start-btn").addEventListener("click", startMissingMemberRound);
 
       document.getElementById("sfx-airhorn-btn").addEventListener("click", () => audioManager.playFunnySfx("airhorn"));
       document.getElementById("sfx-boing-btn").addEventListener("click", () => audioManager.playFunnySfx("boing"));
@@ -5132,7 +5124,7 @@
       document.getElementById("sfx-wahwah-btn").addEventListener("click", () => audioManager.playFunnySfx("wahWah"));
       document.getElementById("sfx-riot-btn").addEventListener("click", () => {
         audioManager.playFunnySfx("airhorn");
-        startNinePersonRiot();
+        setTimeout(() => audioManager.playFunnySfx("bonk"), 180);
       });
 
       document.getElementById("dossier-close-btn").addEventListener("click", closeDossier);
@@ -5147,9 +5139,31 @@
       });
       document.getElementById("dossier-fight-btn").addEventListener("click", () => {
         if (state.activeModalMember) {
-          const chosenId = state.activeModalMember.id;
+          const id = state.activeModalMember.id;
           closeDossier();
-          startCharacterFight(chosenId);
+          startCharacterFight(id);
+        }
+      });
+
+      const brand = document.getElementById("brand-title");
+      brand.addEventListener("click", () => {
+        state.titleClicks += 1;
+        if (state.titleClicks >= 5) {
+          state.titleClicks = 0;
+          document.body.classList.toggle("phosphor-mode");
+          audioManager.playFunnySfx("sproing");
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeDossier();
+        if (e.key.length === 1) {
+          state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-10);
+          if (state.secretBuffer.endsWith("sector10")) {
+            document.body.classList.toggle("protocol-ten");
+            audioManager.playFunnySfx("airhorn");
+            logActivity("SECRET PROTOCOL TEN TOGGLED.");
+          }
         }
       });
     }
@@ -5163,8 +5177,8 @@
       renderSoundRoom();
       renderMemoryWall();
       renderAboutSection();
+      bindProps();
       bindEvents();
-      initPropsAndEasterEggs();
       startBlinkingLoop();
       startAutonomousLife();
     });

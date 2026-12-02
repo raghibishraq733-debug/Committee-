@@ -2062,7 +2062,7 @@
       <div class="scene-status-bar">
         <div class="live-ticker">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span id="activity-feed">COMPOUND READY — TOUCH CHARACTERS OR ANYWHERE ELSE FOR MP3s &amp; RANDOM LAYOUTS</span>
+          <span id="activity-feed">COMPOUND READY — TAP CHARACTERS FOR DIALOGUE + MP3, OR TOUCH ANYWHERE ELSE</span>
         </div>
         <div class="status-right-group">
           <div id="layout-indicator" class="layout-pill">LAYOUT: STREET LINE</div>
@@ -3689,6 +3689,7 @@
         if (e.target.closest(".char-info-btn")) return;
         e.preventDefault();
         e.stopPropagation();
+        if (!audioManager.unlocked) audioManager.unlock(true);
         dragging = true;
         moved = false;
         startX = e.clientX;
@@ -3702,14 +3703,18 @@
 
         const rect = layer.getBoundingClientRect();
         spawnTouchRipple(layer, e.clientX - rect.left, e.clientY - rect.top);
-        audioManager.playTouchSound(member);
       });
 
       actor.addEventListener("pointermove", (e) => {
         if (!dragging) return;
         const dxTotal = Math.abs(e.clientX - startX);
         const dyTotal = Math.abs(e.clientY - startY);
-        if (dxTotal > 6 || dyTotal > 6) moved = true;
+        if (dxTotal > 7 || dyTotal > 7) {
+          if (!moved) {
+            moved = true;
+            audioManager.playTouchSound(member);
+          }
+        }
 
         vx = e.clientX - lastX;
         vy = e.clientY - lastY;
@@ -3730,7 +3735,7 @@
 
         if (!moved) {
           bumpChaos(6);
-          triggerCharacter(member.id, { skipAudio: true });
+          triggerCharacter(member.id, { bypassCooldown: true });
           return;
         }
 
@@ -3819,8 +3824,7 @@
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             bumpChaos(6);
-            audioManager.playTouchSound(member);
-            triggerCharacter(member.id, { skipAudio: true });
+            triggerCharacter(member.id, { bypassCooldown: true });
           }
         });
 
@@ -3835,7 +3839,7 @@
       if (!member || !actor || !bubble) return;
 
       const now = Date.now();
-      if (!options.bypassCooldown && state.cooldowns[memberId] && now - state.cooldowns[memberId] < 260) return;
+      if (!options.bypassCooldown && state.cooldowns[memberId] && now - state.cooldowns[memberId] < 220) return;
       state.cooldowns[memberId] = now;
 
       if (state.clickStreak.id === memberId && now - state.clickStreak.lastTime < 1400) {
@@ -4957,29 +4961,50 @@
         missingGame.score += 10;
         document.getElementById("missing-score").textContent = String(missingGame.score);
         document.getElementById("missing-phase").textContent = "PASS";
-        document.getElementById("missing-prompt").textContent = "তুমি ব্রাহ্মণ";
-        document.getElementById("missing-outcome").textContent =
-          `তুমি ব্রাহ্মণ — Missing member was ${missingGame.missingMember.name}.`;
+        document.getElementById("missing-prompt").textContent = "তুমি একজন অসাধারণ ব্যক্তি";
+        document.getElementById("missing-outcome").textContent = `তুমি একজন অসাধারণ ব্যক্তি — ${missingGame.missingMember.name} was missing! (+10 pts)`;
         audioManager.playFunnySfx("boing");
-        logActivity(`মারা দিতে কে গেছে?: তুমি ব্রাহ্মণ (Missing: ${missingGame.missingMember.name})`);
+        logActivity(`মারা দিতে কে গেছে?: তুমি একজন অসাধারণ ব্যক্তি (${missingGame.missingMember.name})`);
       } else {
         clickedBtn.classList.add("choice-fail");
         document.getElementById("missing-phase").textContent = "FAIL";
-        document.getElementById("missing-prompt").textContent = "তুমি শুয়োরছানা";
-        document.getElementById("missing-outcome").textContent =
-          `তুমি শুয়োরছানা — You picked ${selectedMember.name}, missing was ${missingGame.missingMember.name}.`;
+        document.getElementById("missing-prompt").textContent = `WRONG! Missing was ${missingGame.missingMember.name}`;
+        document.getElementById("missing-outcome").textContent = `Picked ${selectedMember.name}, but ${missingGame.missingMember.name} was missing.`;
         audioManager.playFunnySfx("wahWah");
-        logActivity(`মারা দিতে কে গেছে?: তুমি শুয়োরছানা (Missing: ${missingGame.missingMember.name})`);
+        logActivity(`মারা দিতে কে গেছে?: Wrong — ${missingGame.missingMember.name} was missing.`);
       }
     }
 
+    function initGamesTab() {
+      buildFiveHoles();
+      buildBarrelStations();
+      renderWheelLabels();
+
+      document.getElementById("rui-start-btn").addEventListener("click", startRuiGame);
+      document.getElementById("rui-replay-btn").addEventListener("click", startRuiGame);
+
+      document.getElementById("hole-start-btn").addEventListener("click", startHoleGame);
+      document.getElementById("hole-replay-btn").addEventListener("click", startHoleGame);
+
+      document.getElementById("barrel-start-btn").addEventListener("click", startBarrelGame);
+      document.getElementById("barrel-replay-btn").addEventListener("click", startBarrelGame);
+
+      document.getElementById("wheel-spin-btn").addEventListener("click", spinWorkWheel);
+      document.getElementById("missing-start-btn").addEventListener("click", startMissingMemberRound);
+
+      document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          collapseExpandedGame();
+        });
+      });
+    }
+
     /* ==========================================================================
-       ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER MODAL
+       ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER
        ========================================================================== */
     function renderRoster() {
       const grid = document.getElementById("roster-grid");
       grid.innerHTML = "";
-
       COMMITTEE_CONFIG.members.forEach((m) => {
         const card = document.createElement("article");
         card.className = "roster-card";
@@ -4992,69 +5017,68 @@
         av.appendChild(createAvatarVisual(m));
 
         const info = document.createElement("div");
-        info.innerHTML = `<h3 style="font-family:var(--font-display);font-size:1.25rem;">${m.name}</h3><div style="font-family:var(--font-mono);font-size:0.74rem;color:var(--cream-muted);">${m.nickname}</div>`;
+        info.innerHTML = `<h3 style="font-family:var(--font-display);font-size:1.15rem;">${m.name}</h3><div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--amber-sulfur);">${m.nickname}</div>`;
 
         top.appendChild(av);
         top.appendChild(info);
 
-        const dlg = document.createElement("div");
-        dlg.className = "roster-dialogue";
-        dlg.textContent = `"${m.dialogue}"`;
+        const q = document.createElement("div");
+        q.className = "roster-dialogue";
+        q.textContent = `"${getMemberLine(m)}"`;
 
         const actions = document.createElement("div");
         actions.className = "roster-actions";
 
-        const playBtn = document.createElement("button");
-        playBtn.type = "button";
-        playBtn.textContent = "Speak";
-        playBtn.addEventListener("click", () => {
+        const speakBtn = document.createElement("button");
+        speakBtn.type = "button";
+        speakBtn.textContent = "Speak";
+        speakBtn.addEventListener("click", () => {
           switchTab("scene-view");
           triggerCharacter(m.id, { bypassCooldown: true });
         });
-
-        const dossierBtn = document.createElement("button");
-        dossierBtn.type = "button";
-        dossierBtn.textContent = "Dossier";
-        dossierBtn.addEventListener("click", () => openDossier(m.id));
 
         const fightBtn = document.createElement("button");
         fightBtn.type = "button";
         fightBtn.textContent = "Fight";
         fightBtn.addEventListener("click", () => startCharacterFight(m.id));
 
-        actions.appendChild(playBtn);
-        actions.appendChild(dossierBtn);
+        const idBtn = document.createElement("button");
+        idBtn.type = "button";
+        idBtn.textContent = "Dossier";
+        idBtn.addEventListener("click", () => openDossier(m.id));
+
+        actions.appendChild(speakBtn);
         actions.appendChild(fightBtn);
+        actions.appendChild(idBtn);
 
         card.appendChild(top);
-        card.appendChild(dlg);
+        card.appendChild(q);
         card.appendChild(actions);
         grid.appendChild(card);
       });
     }
 
     function renderMemoryWall() {
-      const filters = document.getElementById("memory-filters");
-      const grid = document.getElementById("memory-grid");
+      const filtersEl = document.getElementById("memory-filters");
+      const gridEl = document.getElementById("memory-grid");
       const cats = ["ALL", "INCIDENTS", "GATHERINGS", "EVIDENCE", "CHAOS"];
-
-      filters.innerHTML = "";
-      cats.forEach((cat) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `filter-chip ${state.memoryCategory === cat ? "active" : ""}`;
-        btn.textContent = cat;
-        btn.addEventListener("click", () => {
-          state.memoryCategory = cat;
+      filtersEl.innerHTML = "";
+      cats.forEach((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `filter-chip ${state.memoryCategory === c ? "active" : ""}`;
+        b.textContent = c;
+        b.addEventListener("click", () => {
+          state.memoryCategory = c;
           renderMemoryWall();
         });
-        filters.appendChild(btn);
+        filtersEl.appendChild(b);
       });
 
-      grid.innerHTML = "";
+      gridEl.innerHTML = "";
       const list = state.memoryCategory === "ALL"
         ? COMMITTEE_CONFIG.memories
-        : COMMITTEE_CONFIG.memories.filter((item) => item.category === state.memoryCategory);
+        : COMMITTEE_CONFIG.memories.filter((x) => x.category === state.memoryCategory);
 
       list.forEach((item) => {
         const card = document.createElement("article");
@@ -5063,121 +5087,85 @@
         const mediaBox = document.createElement("div");
         mediaBox.className = "memory-media";
 
-        const placeholder = document.createElement("div");
-        placeholder.className = "memory-placeholder";
-        placeholder.textContent = `[${item.mediaType.toUpperCase()}] ${item.mediaPath}`;
+        const ph = document.createElement("div");
+        ph.className = "memory-placeholder";
+        ph.textContent = `[SLOT: ${item.mediaPath}]`;
 
         if (item.mediaType === "video") {
           const vid = document.createElement("video");
           vid.src = item.mediaPath;
           vid.controls = true;
-          vid.muted = true;
+          vid.preload = "metadata";
           vid.addEventListener("error", () => {
-            mediaBox.innerHTML = "";
-            mediaBox.appendChild(placeholder);
-          });
+            vid.replaceWith(ph);
+          }, { once: true });
           mediaBox.appendChild(vid);
         } else {
           const img = document.createElement("img");
           img.src = item.mediaPath;
           img.alt = item.title;
           img.addEventListener("error", () => {
-            mediaBox.innerHTML = "";
-            mediaBox.appendChild(placeholder);
-          });
+            img.replaceWith(ph);
+          }, { once: true });
           mediaBox.appendChild(img);
         }
 
-        card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">
-            <span>${item.category}</span><span>${item.date}</span>
-          </div>
-          <h3 style="font-family:var(--font-display);font-size:1.1rem;">${item.title}</h3>
-        `;
-        card.appendChild(mediaBox);
-
-        const cap = document.createElement("p");
+        const cap = document.createElement("div");
         cap.style.fontFamily = "var(--font-mono)";
         cap.style.fontSize = "0.78rem";
-        cap.style.color = "var(--cream-muted)";
-        cap.textContent = item.caption;
-        card.appendChild(cap);
+        cap.textContent = `${item.title} — ${item.caption}`;
 
-        grid.appendChild(card);
+        card.appendChild(mediaBox);
+        card.appendChild(cap);
+        gridEl.appendChild(card);
       });
     }
 
     function renderSoundRoom() {
       const grid = document.getElementById("soundboard-grid");
       grid.innerHTML = "";
-
       COMMITTEE_CONFIG.members.forEach((m) => {
-        const pad = document.createElement("div");
+        const pad = document.createElement("button");
+        pad.type = "button";
         pad.className = "sound-pad";
-
         pad.innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">
-            <span>CHANNEL // ${m.id.toUpperCase()}</span><span>MP3 + TOUCH</span>
-          </div>
-          <div style="font-family:var(--font-display);font-size:1.2rem;">${m.name}</div>
-          <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--cream-muted);">"${m.dialogue}"</div>
+          <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">CHANNEL // ${m.id.toUpperCase()}</div>
+          <div style="font-family:var(--font-display);font-size:1.15rem;">${m.name}</div>
+          <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--cream-muted);">"${m.dialogue}"</div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--olive-bright);">MP3: ${m.soundPath}</div>
         `;
-
-        const btnRow = document.createElement("div");
-        btnRow.style.display = "flex";
-        btnRow.style.gap = "0.45rem";
-        btnRow.style.marginTop = "0.3rem";
-
-        const lineBtn = document.createElement("button");
-        lineBtn.type = "button";
-        lineBtn.className = "btn-secondary";
-        lineBtn.style.flex = "1";
-        lineBtn.style.padding = "0.45rem 0.6rem";
-        lineBtn.textContent = "Play Line MP3";
-        lineBtn.addEventListener("click", () => {
+        pad.addEventListener("click", () => {
           document.querySelectorAll(".sound-pad.is-playing").forEach((p) => p.classList.remove("is-playing"));
           pad.classList.add("is-playing");
           audioManager.playMemberSound(m, () => pad.classList.remove("is-playing"));
-          logActivity(`Playing ${m.name} line audio`);
+          logActivity(`Sound Room played ${m.name}`);
         });
-
-        const touchBtn = document.createElement("button");
-        touchBtn.type = "button";
-        touchBtn.className = "btn-secondary";
-        touchBtn.style.flex = "1";
-        touchBtn.style.padding = "0.45rem 0.6rem";
-        touchBtn.textContent = "Touch MP3";
-        touchBtn.addEventListener("click", () => {
-          document.querySelectorAll(".sound-pad.is-playing").forEach((p) => p.classList.remove("is-playing"));
-          pad.classList.add("is-playing");
-          audioManager.playTouchSound(m, () => pad.classList.remove("is-playing"));
-          logActivity(`Playing ${m.name} touch MP3`);
-        });
-
-        btnRow.appendChild(lineBtn);
-        btnRow.appendChild(touchBtn);
-        pad.appendChild(btnRow);
         grid.appendChild(pad);
       });
+
+      document.getElementById("sfx-airhorn-btn").addEventListener("click", () => audioManager.playFunnySfx("airhorn"));
+      document.getElementById("sfx-boing-btn").addEventListener("click", () => audioManager.playFunnySfx("boing"));
+      document.getElementById("sfx-bonk-btn").addEventListener("click", () => audioManager.playFunnySfx("bonk"));
+      document.getElementById("sfx-wahwah-btn").addEventListener("click", () => audioManager.playFunnySfx("wahWah"));
+      document.getElementById("sfx-riot-btn").addEventListener("click", () => startTenPersonRiot());
     }
 
     function renderAbout() {
       const box = document.getElementById("about-content");
       box.innerHTML = "";
-      COMMITTEE_CONFIG.about.paragraphs.forEach((pText) => {
-        const p = document.createElement("p");
-        p.textContent = pText;
-        box.appendChild(p);
+      COMMITTEE_CONFIG.about.paragraphs.forEach((p) => {
+        const el = document.createElement("p");
+        el.textContent = p;
+        box.appendChild(el);
       });
-      const note = document.createElement("div");
-      note.style.fontFamily = "var(--font-mono)";
-      note.style.fontSize = "0.78rem";
-      note.style.color = "var(--amber-sulfur)";
-      note.style.background = "var(--bg-panel)";
-      note.style.padding = "0.75rem";
-      note.style.border = "1px dashed var(--olive-muted)";
-      note.textContent = COMMITTEE_CONFIG.about.placeholderNotice;
-      box.appendChild(note);
+      const notice = document.createElement("div");
+      notice.style.fontFamily = "var(--font-mono)";
+      notice.style.fontSize = "0.78rem";
+      notice.style.color = "var(--amber-sulfur)";
+      notice.style.border = "1px dashed var(--olive-muted)";
+      notice.style.padding = "0.75rem";
+      notice.textContent = COMMITTEE_CONFIG.about.placeholderNotice;
+      box.appendChild(notice);
     }
 
     function openDossier(memberId) {
@@ -5187,7 +5175,7 @@
 
       document.getElementById("dossier-code").textContent = `FILE // ${m.id.toUpperCase()}`;
       document.getElementById("dossier-name").textContent = m.name;
-      document.getElementById("dossier-dialogue").textContent = `"${m.dialogue}"`;
+      document.getElementById("dossier-dialogue").textContent = `"${getMemberLine(m)}"`;
       document.getElementById("dossier-nickname").textContent = m.nickname;
       document.getElementById("dossier-desc").textContent = m.description;
       document.getElementById("dossier-personality").textContent = m.personality;
@@ -5218,86 +5206,8 @@
     }
 
     /* ==========================================================================
-       PROPS, TOUCH-ANYWHERE MP3 ENGINE, TABS & EASTER EGGS
+       NAVIGATION, PROPS & TOUCH-ANYWHERE MP3 ENGINE
        ========================================================================== */
-    function bindProps() {
-      const propActions = {
-        "prop-door": () => {
-          const m = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
-          triggerCharacter(m.id, { bypassCooldown: true });
-          logActivity(`HQ door creaked — ${m.name} stepped out.`);
-        },
-        "prop-barrel": () => {
-          triggerCharacter("bipu", { bypassCooldown: true });
-          logActivity("Bipu's barrel rattled loudly.");
-        },
-        "prop-lamp": () => {
-          document.body.classList.toggle("phosphor-mode");
-          audioManager.playFunnySfx("pop");
-          logActivity("Streetlamp toggled phosphor mode.");
-        },
-        "prop-moon": () => {
-          document.body.classList.toggle("protocol-ten");
-          audioManager.playFunnySfx("slideWhistle");
-          logActivity("Moon pulse shifted Sector 10 palette.");
-        },
-        "prop-antenna": () => {
-          triggerUnleashChaos();
-        },
-        "prop-crate": () => {
-          audioManager.playFunnySfx("bonk");
-          logActivity("Crate shifted — fish crate smell detected.");
-        },
-        "prop-clouds-1": () => {
-          shuffleCompoundLayout();
-        },
-        "prop-clouds-2": () => {
-          shuffleCompoundLayout();
-        },
-        "prop-grass": () => {
-          audioManager.playFunnySfx("squeak");
-          logActivity("Grass rustled in Sector 10.");
-        }
-      };
-
-      Object.entries(propActions).forEach(([id, fn]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener("click", (e) => {
-          e.stopPropagation();
-          el.classList.remove("prop-triggered");
-          void el.offsetWidth;
-          el.classList.add("prop-triggered");
-          bumpChaos(4);
-          fn();
-        });
-      });
-    }
-
-    function bindTouchAnywhereMp3() {
-      const stage = document.getElementById("compound-stage");
-      if (!stage) return;
-
-      stage.addEventListener("pointerdown", (e) => {
-        if (e.target.closest(".character-actor") || e.target.closest(".scene-prop")) return;
-        const rect = stage.getBoundingClientRect();
-        const xPx = e.clientX - rect.left;
-        const yPx = e.clientY - rect.top;
-
-        spawnTouchRipple(stage, xPx, yPx);
-        bumpChaos(3);
-
-        const randomMember = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
-        audioManager.playTouchSound(randomMember);
-        spawnHitSpark(stage, xPx, yPx - 8, `${randomMember.name} ♪`);
-        logActivity(`TOUCH ANYWHERE -> ${randomMember.name} MP3 (${randomMember.dialogue})`);
-
-        if (Math.random() < 0.25) {
-          shuffleCompoundLayout();
-        }
-      });
-    }
-
     function switchTab(targetId) {
       document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.target === targetId));
       document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === targetId));
@@ -5307,14 +5217,63 @@
         cancelCountdown("barrel", "barrel-countdown");
         cancelCountdown("wheel", "wheel-countdown");
         cancelCountdown("missing", "missing-countdown");
-        collapseExpandedGame();
       }
-      if (targetId === "games-view") {
-        renderWheelLabels();
-      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function bindEvents() {
+    function bindProps() {
+      const map = [
+        { id: "prop-door", text: "SECTOR 10 DOOR — Bangs loudly.", sfx: "bonk" },
+        { id: "prop-barrel", text: "DRUM RATTLES — Hollow echo.", sfx: "boing" },
+        { id: "prop-crate", text: "CRATE CREAKS — Old wood.", sfx: "squeak" },
+        { id: "prop-lamp", text: "LAMP HUMS — High voltage buzz.", sfx: "slideWhistle" },
+        { id: "prop-antenna", text: "ANTENNA — Static chirp.", sfx: "sproing" },
+        { id: "prop-moon", text: "MOON GLOWS — Cold night.", sfx: "boing" },
+        { id: "prop-clouds-1", text: "CLOUDS DRIFT — Slow wind.", sfx: "slideWhistle" },
+        { id: "prop-clouds-2", text: "CLOUDS DRIFT — High haze.", sfx: "slideWhistle" },
+        { id: "prop-grass", text: "WEEDS RUSTLE — Something moved.", sfx: "squeak" }
+      ];
+      map.forEach((p) => {
+        const el = document.getElementById(p.id);
+        if (!el) return;
+        el.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          if (!audioManager.unlocked) audioManager.unlock(true);
+          bumpChaos(4);
+          el.classList.remove("prop-triggered");
+          void el.offsetWidth;
+          el.classList.add("prop-triggered");
+          audioManager.playFunnySfx(p.sfx);
+          logActivity(p.text);
+        });
+      });
+    }
+
+    function bindTouchAnywhereMp3() {
+      const vp = document.getElementById("compound-viewport");
+      const stage = document.getElementById("compound-stage");
+      if (!vp || !stage) return;
+
+      vp.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".character-actor") || e.target.closest(".scene-prop") || e.target.closest(".brawl-banner")) {
+          return;
+        }
+        if (!audioManager.unlocked) audioManager.unlock(true);
+
+        const rect = stage.getBoundingClientRect();
+        const xPx = e.clientX - rect.left;
+        const yPx = e.clientY - rect.top;
+        spawnTouchRipple(stage, xPx, yPx);
+        bumpChaos(3);
+
+        const m = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
+        audioManager.playTouchSound(m);
+        spawnHitSpark(stage, xPx, yPx - 8, `${m.name.toUpperCase()} MP3!`);
+        logActivity(`TOUCH MP3 -> ${m.name} (${m.touchSoundPath || m.soundPath})`);
+      });
+    }
+
+    function bindGlobalEvents() {
       document.getElementById("enter-with-sound").addEventListener("click", () => {
         audioManager.unlock(true);
         document.getElementById("entry-gate").classList.add("hidden");
@@ -5326,27 +5285,16 @@
         audioManager.unlock(false);
         document.getElementById("entry-gate").classList.add("hidden");
         shuffleCompoundLayout(0);
+        triggerCharacter("ragib", { silent: true, bypassCooldown: true });
+      });
+
+      document.querySelectorAll(".nav-tab").forEach((t) => {
+        t.addEventListener("click", () => switchTab(t.dataset.target));
       });
 
       document.getElementById("toggle-mute-btn").addEventListener("click", () => audioManager.toggleMute());
       document.getElementById("toggle-music-btn").addEventListener("click", () => audioManager.toggleMusic());
       document.getElementById("volume-control").addEventListener("input", (e) => audioManager.setVolume(e.target.value));
-
-      document.querySelectorAll(".nav-tab").forEach((tab) => {
-        tab.addEventListener("click", () => switchTab(tab.dataset.target));
-      });
-
-      document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          cancelCountdown("rui", "rui-countdown");
-          cancelCountdown("hole", "hole-countdown");
-          cancelCountdown("barrel", "barrel-countdown");
-          cancelCountdown("wheel", "wheel-countdown");
-          cancelCountdown("missing", "missing-countdown");
-          collapseExpandedGame();
-        });
-      });
 
       document.getElementById("btn-shuffle-layout").addEventListener("click", () => shuffleCompoundLayout());
       document.getElementById("btn-unleash-chaos").addEventListener("click", triggerUnleashChaos);
@@ -5355,21 +5303,6 @@
       document.getElementById("btn-yeet-all").addEventListener("click", triggerYeetAll);
       document.getElementById("btn-roast-mode").addEventListener("click", toggleRoastMode);
       document.getElementById("btn-random-member").addEventListener("click", triggerRandomMember);
-
-      document.getElementById("rui-start-btn").addEventListener("click", startRuiGame);
-      document.getElementById("rui-replay-btn").addEventListener("click", startRuiGame);
-      document.getElementById("hole-start-btn").addEventListener("click", startHoleGame);
-      document.getElementById("hole-replay-btn").addEventListener("click", startHoleGame);
-      document.getElementById("barrel-start-btn").addEventListener("click", startBarrelGame);
-      document.getElementById("barrel-replay-btn").addEventListener("click", startBarrelGame);
-      document.getElementById("wheel-spin-btn").addEventListener("click", spinWorkWheel);
-      document.getElementById("missing-start-btn").addEventListener("click", startMissingMemberRound);
-
-      document.getElementById("sfx-airhorn-btn").addEventListener("click", () => audioManager.playFunnySfx("airhorn"));
-      document.getElementById("sfx-boing-btn").addEventListener("click", () => audioManager.playFunnySfx("boing"));
-      document.getElementById("sfx-bonk-btn").addEventListener("click", () => audioManager.playFunnySfx("bonk"));
-      document.getElementById("sfx-wahwah-btn").addEventListener("click", () => audioManager.playFunnySfx("wahWah"));
-      document.getElementById("sfx-riot-btn").addEventListener("click", startTenPersonRiot);
 
       document.getElementById("dossier-close-btn").addEventListener("click", closeDossier);
       document.getElementById("dossier-backdrop").addEventListener("click", (e) => {
@@ -5383,71 +5316,56 @@
       });
       document.getElementById("dossier-fight-btn").addEventListener("click", () => {
         if (state.activeModalMember) {
-          const fighterId = state.activeModalMember.id;
+          const id = state.activeModalMember.id;
           closeDossier();
-          startCharacterFight(fighterId);
+          startCharacterFight(id);
         }
       });
 
       const brand = document.getElementById("brand-title");
-      const onBrandTrigger = () => {
+      const onBrandTap = () => {
         state.titleClicks += 1;
         if (state.titleClicks >= 5) {
           state.titleClicks = 0;
           document.body.classList.toggle("phosphor-mode");
-          audioManager.playFunnySfx("boing");
-          logActivity("Phosphor mode toggled.");
+          audioManager.playFunnySfx("sproing");
+          logActivity("PHOSPHOR MODE TOGGLED");
         }
       };
-      brand.addEventListener("click", onBrandTrigger);
+      brand.addEventListener("click", onBrandTap);
       brand.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onBrandTrigger();
-        }
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onBrandTap(); }
       });
 
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeDossier();
-        if (e.key.length === 1) {
-          state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-10);
-          if (state.secretBuffer.endsWith("chaos")) {
-            state.secretBuffer = "";
-            triggerUnleashChaos();
-          } else if (state.secretBuffer.endsWith("fight")) {
-            state.secretBuffer = "";
-            startCharacterFight();
-          } else if (state.secretBuffer.endsWith("riot")) {
-            state.secretBuffer = "";
-            startTenPersonRiot();
-          } else if (state.secretBuffer.endsWith("yeet")) {
-            state.secretBuffer = "";
-            triggerYeetAll();
-          } else if (state.secretBuffer.endsWith("layout")) {
-            state.secretBuffer = "";
-            shuffleCompoundLayout();
-          }
+        if (e.key === "Escape") {
+          closeDossier();
+          collapseExpandedGame();
+          return;
+        }
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-6);
+        if (state.secretBuffer === "ten10") {
+          document.body.classList.toggle("protocol-ten");
+          audioManager.playFunnySfx("airhorn");
+          logActivity("PROTOCOL TEN TOGGLED");
         }
       });
     }
 
-    function init() {
+    document.addEventListener("DOMContentLoaded", () => {
       renderMainScene();
-      bindProps();
-      bindTouchAnywhereMp3();
-      buildFiveHoles();
-      buildBarrelStations();
-      renderWheelLabels();
       renderRoster();
       renderMemoryWall();
       renderSoundRoom();
       renderAbout();
-      bindEvents();
+      initGamesTab();
+      bindProps();
+      bindTouchAnywhereMp3();
+      bindGlobalEvents();
       startBlinkingLoop();
       startAutonomousLife();
-    }
-
-    document.addEventListener("DOMContentLoaded", init);
+    });
   </script>
 </body>
 </html>

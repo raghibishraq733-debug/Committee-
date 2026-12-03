@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COMMITTEE // Sector 10</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Hind+Siliguri:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
@@ -2015,6 +2016,66 @@
         grid-template-columns: repeat(2, 1fr);
       }
     }
+
+    /* MULTIPLAYER LOBBY */
+    .mp-panel {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 1.2rem;
+      background: var(--bg-charcoal);
+      border: 2px solid var(--border-grime);
+      box-shadow: var(--shadow-hard);
+    }
+    .mp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .mp-field {
+      width: 100%;
+      margin-top: .4rem;
+      padding: .75rem;
+      color: var(--cream-dirty);
+      background: var(--bg-void);
+      border: 1px solid var(--border-grime);
+      font: inherit;
+    }
+    .mp-code {
+      margin: 1rem 0;
+      padding: .8rem;
+      text-align: center;
+      font: 800 clamp(1.8rem, 7vw, 2.7rem) var(--font-mono);
+      letter-spacing: .18em;
+      color: var(--amber-sulfur);
+      background: var(--bg-void);
+      border: 1px dashed var(--rust-orange);
+      overflow-wrap: anywhere;
+    }
+    .mp-player {
+      display: flex;
+      justify-content: space-between;
+      gap: .8rem;
+      padding: .65rem .75rem;
+      margin-top: .5rem;
+      background: var(--bg-panel);
+      border-left: 3px solid var(--olive-bright);
+      font-family: var(--font-mono);
+    }
+    .mp-status {
+      min-height: 1.5rem;
+      margin-top: .9rem;
+      color: var(--amber-sulfur);
+      font: .82rem var(--font-mono);
+      overflow-wrap: anywhere;
+    }
+    .mp-hidden { display: none !important; }
+    .mp-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+    .mp-actions button { flex: 1 1 160px; }
+    @media (max-width: 600px) {
+      .mp-panel { padding: .85rem; }
+    }
+
   </style>
 </head>
 <body>
@@ -2043,6 +2104,7 @@
     <nav class="nav-tabs" aria-label="Main Sections">
       <button class="nav-tab active" data-target="scene-view" type="button">Main Scene</button>
       <button class="nav-tab" data-target="games-view" type="button">Games</button>
+      <button class="nav-tab" data-target="multiplayer-view" type="button">Multiplayer</button>
       <button class="nav-tab" data-target="members-view" type="button">Members</button>
       <button class="nav-tab" data-target="memory-view" type="button">Memory Wall</button>
       <button class="nav-tab" data-target="sound-view" type="button">Sound Room</button>
@@ -2414,6 +2476,52 @@
       </div>
       <div id="about-content" class="about-dossier"></div>
     </section>
+
+    <!-- MULTIPLAYER LOBBY -->
+    <section id="multiplayer-view" class="view-section" aria-label="Multiplayer Lobby">
+      <div class="section-header">
+        <h2 class="section-title">MULTIPLAYER // THE GANG ONLINE</h2>
+        <p class="section-subtitle">Create a room, share its code, and bring the Committee together.</p>
+      </div>
+
+      <div class="mp-panel">
+        <div id="mp-lobby">
+          <label for="mp-nickname">YOUR NICKNAME</label>
+          <input id="mp-nickname" class="mp-field" maxlength="20" autocomplete="nickname"
+                 placeholder="Enter your name" />
+          <div class="mp-grid">
+            <div>
+              <h3 style="color:var(--amber-sulfur);font-family:var(--font-display);">HOST A ROOM</h3>
+              <p style="color:var(--cream-muted);margin:.35rem 0 .7rem;">Create a private room and invite the others.</p>
+              <button id="mp-create" class="btn-primary" type="button">CREATE ROOM</button>
+            </div>
+            <div>
+              <h3 style="color:var(--amber-sulfur);font-family:var(--font-display);">JOIN A ROOM</h3>
+              <p style="color:var(--cream-muted);margin:.35rem 0 .7rem;">Enter the six-character code from your host.</p>
+              <input id="mp-room-code" class="mp-field" maxlength="6" autocapitalize="characters"
+                     placeholder="ROOM CODE" />
+              <button id="mp-join" class="btn-secondary" type="button" style="margin-top:.6rem;">JOIN ROOM</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mp-room" class="mp-hidden">
+          <div style="font: .78rem var(--font-mono);color:var(--cream-muted);text-align:center;">SHARE THIS ROOM CODE</div>
+          <div id="mp-display-code" class="mp-code"></div>
+          <div class="mp-actions">
+            <button id="mp-copy" class="btn-secondary" type="button">COPY CODE</button>
+            <button id="mp-leave" class="btn-secondary" type="button">LEAVE ROOM</button>
+          </div>
+          <h3 style="margin-top:1.2rem;color:var(--amber-sulfur);font-family:var(--font-display);">PLAYERS IN THE ROOM</h3>
+          <div id="mp-players" aria-live="polite"></div>
+          <p style="color:var(--cream-muted);font:.78rem var(--font-mono);margin-top:.8rem;">
+            The lobby is ready. Multiplayer game modes can be added here next.
+          </p>
+        </div>
+        <div id="mp-status" class="mp-status" role="status" aria-live="polite">Connect to enter the lobby.</div>
+      </div>
+    </section>
+
   </main>
 
   <!-- DOSSIER MODAL -->
@@ -5367,5 +5475,194 @@
       startAutonomousLife();
     });
   </script>
+
+<script>
+(() => {
+  "use strict";
+
+  // Use the same Supabase project and Publishable key used in multiplayer.html.
+  const SUPABASE_URL = "https://ckfnspddxqikaytagbbo.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE";
+
+  const statusEl = document.getElementById("mp-status");
+  const lobbyEl = document.getElementById("mp-lobby");
+  const roomEl = document.getElementById("mp-room");
+  if (!statusEl || !window.supabase) return;
+
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  let user = null;
+  let room = null;
+  let roomChannel = null;
+
+  const setStatus = (message) => { statusEl.textContent = message; };
+  const nickname = () => document.getElementById("mp-nickname").value.trim();
+  const setBusy = (busy) => {
+    document.getElementById("mp-create").disabled = busy;
+    document.getElementById("mp-join").disabled = busy;
+  };
+  const makeCode = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    return Array.from({length: 6}, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  };
+
+  async function ensureUser() {
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (sessionData.session?.user) {
+      user = sessionData.session.user;
+      return;
+    }
+    const { data, error } = await client.auth.signInAnonymously();
+    if (error) throw error;
+    user = data.user;
+  }
+
+  function validateNickname() {
+    const name = nickname();
+    if (!name) throw new Error("Enter your nickname first.");
+    if (name.length > 20) throw new Error("Nickname must be 20 characters or fewer.");
+    return name;
+  }
+
+  async function showRoom(roomData) {
+    room = roomData;
+    document.getElementById("mp-display-code").textContent = room.room_code;
+    lobbyEl.classList.add("mp-hidden");
+    roomEl.classList.remove("mp-hidden");
+    await refreshPlayers();
+    subscribeToRoom();
+    setStatus("Connected to room " + room.room_code + ".");
+  }
+
+  async function createRoom() {
+    const name = validateNickname();
+    setBusy(true);
+    try {
+      setStatus("Creating room…");
+      let created = null;
+      for (let attempt = 0; attempt < 4 && !created; attempt++) {
+        const code = makeCode();
+        const { data, error } = await client.from("game_rooms")
+          .insert({ room_code: code, host_id: user.id, status: "waiting" })
+          .select("id, room_code, host_id, status")
+          .single();
+        if (!error) created = data;
+        else if (error.code !== "23505") throw error;
+      }
+      if (!created) throw new Error("Could not generate a unique room code. Try again.");
+      const { error: playerError } = await client.from("room_players").insert({
+        room_id: created.id, user_id: user.id, nickname: name
+      });
+      if (playerError) throw playerError;
+      await showRoom(created);
+    } catch (error) {
+      setStatus("Could not create room: " + error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function joinRoom() {
+    const name = validateNickname();
+    const code = document.getElementById("mp-room-code").value.trim().toUpperCase();
+    if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error("Enter a valid six-character room code.");
+    setBusy(true);
+    try {
+      setStatus("Looking for room…");
+      const { data: found, error: findError } = await client.from("game_rooms")
+        .select("id, room_code, host_id, status")
+        .eq("room_code", code)
+        .eq("status", "waiting")
+        .maybeSingle();
+      if (findError) throw findError;
+      if (!found) throw new Error("Room not found or no longer accepting players.");
+      const { error: playerError } = await client.from("room_players").insert({
+        room_id: found.id, user_id: user.id, nickname: name
+      });
+      if (playerError) throw playerError;
+      await showRoom(found);
+    } catch (error) {
+      setStatus("Could not join room: " + error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshPlayers() {
+    if (!room) return;
+    const { data, error } = await client.from("room_players")
+      .select("user_id, nickname")
+      .eq("room_id", room.id);
+    if (error) {
+      setStatus("Could not load players: " + error.message);
+      return;
+    }
+    const list = document.getElementById("mp-players");
+    list.replaceChildren();
+    (data || []).forEach((player) => {
+      const row = document.createElement("div");
+      row.className = "mp-player";
+      const name = document.createElement("span");
+      name.textContent = player.nickname;
+      const role = document.createElement("span");
+      role.textContent = player.user_id === room.host_id ? "HOST" : "PLAYER";
+      role.style.color = "var(--amber-sulfur)";
+      row.append(name, role);
+      list.appendChild(row);
+    });
+  }
+
+  function subscribeToRoom() {
+    if (roomChannel) client.removeChannel(roomChannel);
+    roomChannel = client.channel("committee-room-" + room.id)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "room_players",
+        filter: "room_id=eq." + room.id
+      }, refreshPlayers)
+      .subscribe((state) => {
+        if (state === "CHANNEL_ERROR") setStatus("Realtime connection failed. Check Supabase Realtime and policies.");
+      });
+  }
+
+  async function leaveRoom() {
+    if (!room || !user) return;
+    try {
+      if (roomChannel) {
+        await client.removeChannel(roomChannel);
+        roomChannel = null;
+      }
+      const { error } = await client.from("room_players").delete()
+        .eq("room_id", room.id).eq("user_id", user.id);
+      if (error) throw error;
+      room = null;
+      roomEl.classList.add("mp-hidden");
+      lobbyEl.classList.remove("mp-hidden");
+      setStatus("You left the room.");
+    } catch (error) {
+      setStatus("Could not leave room: " + error.message);
+    }
+  }
+
+  document.getElementById("mp-create").addEventListener("click", () => {
+    createRoom().catch(error => setStatus(error.message));
+  });
+  document.getElementById("mp-join").addEventListener("click", () => {
+    joinRoom().catch(error => setStatus(error.message));
+  });
+  document.getElementById("mp-leave").addEventListener("click", leaveRoom);
+  document.getElementById("mp-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(room.room_code);
+      setStatus("Room code copied.");
+    } catch {
+      setStatus("Copy failed. Select the code and copy it manually.");
+    }
+  });
+
+  ensureUser().then(() => setStatus("Connected. Create a room or join with a code."))
+    .catch(error => setStatus("Supabase sign-in failed: " + error.message));
+})();
+</script>
+
 </body>
 </html>

@@ -38,7 +38,6 @@
       --shadow-hard: 4px 4px 0px #090a08;
       --shadow-deep: 0 18px 40px rgba(0, 0, 0, 0.65);
       --radius-sm: 4px;
-      --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     body.phosphor-mode {
@@ -804,7 +803,7 @@
     }
 
     /* ==========================================================================
-       6. GAMES TAB, EXPANDED MODE, 3-SEC COUNTDOWN & SCORE OVERLAY
+       6. GAMES TAB, HORIZONTAL FULL-SCREEN MODE, 3-SEC COUNTDOWN & SCORE
        ========================================================================== */
     .games-grid {
       display: grid;
@@ -831,11 +830,25 @@
       scroll-margin-top: 76px;
     }
 
-    .game-card.is-expanded-game {
-      min-height: calc(100vh - 105px);
+    .game-card.is-expanded-game,
+    .game-card:fullscreen,
+    .shooter-box:fullscreen,
+    .shooter-box.is-horizontal-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      min-height: 100vh !important;
+      z-index: 8600 !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
       border-color: var(--amber-sulfur);
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
-      padding: 1.25rem;
+      background: var(--bg-charcoal);
+      padding: 0.85rem 1.1rem;
+      display: flex;
+      flex-direction: column;
     }
 
     .game-card-head {
@@ -852,7 +865,7 @@
     }
 
     .game-card.is-expanded-game h2 {
-      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-size: clamp(1.25rem, 2.6vw, 1.85rem);
     }
 
     .game-exit-expand-btn {
@@ -874,7 +887,8 @@
       color: var(--ink-dark);
     }
 
-    .game-card.is-expanded-game .game-exit-expand-btn {
+    .game-card.is-expanded-game .game-exit-expand-btn,
+    .game-card:fullscreen .game-exit-expand-btn {
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
@@ -896,9 +910,11 @@
       transition: height 0.2s ease;
     }
 
-    .game-card.is-expanded-game .game-arena {
-      height: clamp(420px, 58vh, 640px);
+    .game-card.is-expanded-game .game-arena,
+    .game-card:fullscreen .game-arena {
+      height: auto;
       flex: 1 1 auto;
+      min-height: 0;
     }
 
     .game-hud {
@@ -1470,144 +1486,6 @@
       font-size: 1rem;
     }
 
-    .missing-stage {
-      position: relative;
-      height: calc(100% - 34px);
-      padding: 0.65rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.5rem;
-      overflow-y: auto;
-    }
-
-    .missing-prompt {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--amber-sulfur);
-      text-align: center;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-grime);
-      padding: 0.35rem 0.55rem;
-      border-radius: var(--radius-sm);
-    }
-
-    .game-card.is-expanded-game .missing-prompt {
-      font-size: 0.95rem;
-      padding: 0.5rem 0.75rem;
-    }
-
-    .missing-nine-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 0.4rem;
-      flex: 1;
-      align-content: center;
-    }
-
-    .missing-member-tile {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-grime);
-      border-radius: var(--radius-sm);
-      padding: 0.28rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.18rem;
-    }
-
-    .game-card.is-expanded-game .missing-member-tile {
-      padding: 0.45rem;
-    }
-
-    .missing-member-av {
-      width: 38px;
-      height: 38px;
-      border-radius: 6px;
-      overflow: hidden;
-      border: 1px solid #0b0d0a;
-      background: #141713;
-      pointer-events: none;
-      flex-shrink: 0;
-    }
-
-    .missing-member-av img.custom-char-img,
-    .missing-member-av .char-svg {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .game-card.is-expanded-game .missing-member-av {
-      width: 54px;
-      height: 54px;
-    }
-
-    .missing-member-name {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      font-weight: 700;
-      color: var(--cream-dirty);
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-
-    .game-card.is-expanded-game .missing-member-name {
-      font-size: 0.82rem;
-    }
-
-    .missing-choices-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 0.38rem;
-      flex: 1;
-      align-content: center;
-    }
-
-    .missing-choice-btn {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-grime);
-      border-radius: var(--radius-sm);
-      padding: 0.42rem 0.3rem;
-      text-align: center;
-      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
-    }
-
-    .game-card.is-expanded-game .missing-choice-btn {
-      font-size: 0.9rem;
-      padding: 0.7rem 0.45rem;
-    }
-
-    .missing-choice-btn:hover:not(:disabled) {
-      border-color: var(--amber-sulfur);
-      background: #333b2e;
-      transform: translateY(-1px);
-    }
-
-    .missing-choice-btn:disabled {
-      opacity: 0.65;
-      cursor: default;
-    }
-
-    .missing-choice-btn.choice-pass {
-      background: #2b4c2e;
-      border-color: #6ee787;
-      color: #e8ffec;
-    }
-
-    .missing-choice-btn.choice-fail {
-      background: #5c1b1b;
-      border-color: #ff6b6b;
-      color: #ffe5e5;
-    }
-
     .outcome-box {
       background: var(--bg-panel);
       border-left: 3px solid var(--rust-orange);
@@ -1618,7 +1496,7 @@
     }
 
     /* ==========================================================================
-       7. ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER MODAL
+       7. MEMORY WALL, ABOUT & DOSSIER MODAL
        ========================================================================== */
     .section-header {
       border-bottom: 2px solid var(--border-grime);
@@ -1638,13 +1516,13 @@
       color: var(--cream-muted);
     }
 
-    .roster-grid, .soundboard-grid, .memory-grid {
+    .memory-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 1rem;
     }
 
-    .roster-card, .sound-pad, .memory-card {
+    .memory-card {
       background: var(--bg-charcoal);
       border: 2px solid var(--border-grime);
       box-shadow: var(--shadow-hard);
@@ -1652,64 +1530,6 @@
       display: flex;
       flex-direction: column;
       gap: 0.65rem;
-    }
-
-    .roster-top {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .roster-avatar {
-      width: 68px;
-      height: 82px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-grime);
-      padding: 4px;
-      flex-shrink: 0;
-    }
-
-    .roster-avatar img.custom-char-img,
-    .roster-avatar .char-svg {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .roster-dialogue {
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      background: var(--bg-panel);
-      border-left: 3px solid var(--rust-orange);
-      padding: 0.5rem 0.65rem;
-    }
-
-    .roster-actions {
-      display: flex;
-      gap: 0.45rem;
-      margin-top: auto;
-    }
-
-    .roster-actions button {
-      flex: 1;
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      padding: 0.48rem;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-grime);
-    }
-
-    .roster-actions button:hover {
-      background: var(--rust-orange);
-      color: var(--ink-dark);
-      font-weight: 700;
-    }
-
-    .sound-pad { text-align: left; }
-    .sound-pad.is-playing {
-      border-color: var(--rust-glow);
-      background: #2b211a;
     }
 
     .filter-bar {
@@ -1870,16 +1690,10 @@
       .dossier-grid {
         grid-template-columns: 1fr;
       }
-      .missing-nine-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-      .missing-choices-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
     }
 
     /* ==========================================================================
-       8. MULTIPLAYER LOBBY, MEMBERS COLUMN & SQUAD SHOOTER ARENA
+       8. MULTIPLAYER LOBBY, CHARACTER PICK & SQUAD SHOOTER ARENA
        ========================================================================== */
     .mp-layout {
       display: grid;
@@ -2054,7 +1868,6 @@
     .mp-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; }
     .mp-actions button { flex: 1 1 150px; }
 
-    /* SHOOTER ARENA */
     .shooter-box {
       margin-top: 1.2rem;
       padding: 0.9rem;
@@ -2106,12 +1919,21 @@
     .shooter-canvas-wrap {
       position: relative;
       width: 100%;
-      height: clamp(340px, 52vh, 520px);
+      aspect-ratio: 16 / 9;
+      max-height: 520px;
       background: #0b0e0b;
       border: 2px solid #2b3326;
       border-radius: var(--radius-sm);
       overflow: hidden;
       touch-action: none;
+    }
+
+    .shooter-box.is-horizontal-fullscreen .shooter-canvas-wrap,
+    .shooter-box:fullscreen .shooter-canvas-wrap {
+      flex: 1 1 auto;
+      aspect-ratio: auto;
+      max-height: none;
+      height: 100%;
     }
 
     #shooter-canvas {
@@ -2146,7 +1968,6 @@
       opacity: 1;
     }
 
-    /* PHONE TOUCH HUD (MOVE LEFT + 360 SHOOT RIGHT) */
     .phone-hud {
       display: none;
       position: absolute;
@@ -2214,7 +2035,6 @@
       pointer-events: none;
     }
 
-    /* FINAL GRAND WINNER SHOWCASE */
     .mp-win-showcase {
       margin-top: 0.85rem;
       padding: 1rem;
@@ -2331,7 +2151,7 @@
       <div class="gate-stamp">SECTOR 10 // SQUAD SHOOTER EDITION</div>
       <h1 id="gate-heading" class="gate-title">COMMITTEE</h1>
       <p class="gate-desc">
-        Looping custom BGM (assets/bgm/committee-bgm.mp3), drag-and-fling members on Main Scene, 5 arcade games, and exclusive character squad battles.
+        Looping custom BGM (assets/bgm/committee-bgm.mp3), drag-and-fling members on Main Scene, horizontal full-screen games with cover obstacles, and squad battles.
       </p>
       <div class="gate-actions">
         <button id="enter-with-sound" class="btn-primary" type="button">Enter With Audio</button>
@@ -2350,9 +2170,7 @@
       <button class="nav-tab active" data-target="scene-view" type="button">Main Scene</button>
       <button class="nav-tab" data-target="games-view" type="button">Games</button>
       <button class="nav-tab" data-target="multiplayer-view" type="button">Multiplayer</button>
-      <button class="nav-tab" data-target="members-view" type="button">Members</button>
       <button class="nav-tab" data-target="memory-view" type="button">Memory Wall</button>
-      <button class="nav-tab" data-target="sound-view" type="button">Sound Room</button>
       <button class="nav-tab" data-target="about-view" type="button">About</button>
     </nav>
 
@@ -2495,7 +2313,7 @@
     <section id="games-view" class="view-section" aria-label="Mini Games">
       <div class="section-header">
         <h2 class="section-title">GAMES // SECTOR 10 ARCADE</h2>
-        <p class="section-subtitle">Starting any game expands it with a 3-second countdown. Stays expanded &amp; shows your score until you exit expanded view.</p>
+        <p class="section-subtitle">Starting any game enters horizontal full-screen mode with a 3-second countdown.</p>
       </div>
 
       <div id="games-grid" class="games-grid">
@@ -2503,7 +2321,7 @@
         <article id="game-card-rui" class="game-card">
           <div class="game-card-head">
             <h2>মৎসলোভি সাইজিদ (30s)</h2>
-            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Expanded View</button>
+            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Full Screen</button>
           </div>
           <p class="game-desc">
             <strong>30s</strong> high-arc round (+10% speed)! Catch fish for points, dodge 🐷/🌿/🛢️/🐘, and NEVER touch any of the 10 member faces (including Nafiz — instant Game Over).
@@ -2525,7 +2343,7 @@
               <div id="rui-big-detail" class="big-score-detail"></div>
               <div class="overlay-actions-row">
                 <button id="rui-replay-btn" class="btn-primary" type="button">Play Again</button>
-                <button class="btn-secondary" type="button" data-exit-expand>Exit Expanded View</button>
+                <button class="btn-secondary" type="button" data-exit-expand>Exit Full Screen</button>
               </div>
             </div>
           </div>
@@ -2537,7 +2355,7 @@
         <article id="game-card-hole" class="game-card">
           <div class="game-card-head">
             <h2>আলির গুহা (15s)</h2>
-            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Expanded View</button>
+            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Full Screen</button>
           </div>
           <p class="game-desc">
             <strong>15s</strong> sprint! Hit popping members (including Nafiz) for points; red DECOY fakes cost points!
@@ -2559,7 +2377,7 @@
               <div id="hole-big-detail" class="big-score-detail"></div>
               <div class="overlay-actions-row">
                 <button id="hole-replay-btn" class="btn-primary" type="button">Play Again</button>
-                <button class="btn-secondary" type="button" data-exit-expand>Exit Expanded View</button>
+                <button class="btn-secondary" type="button" data-exit-expand>Exit Full Screen</button>
               </div>
             </div>
           </div>
@@ -2571,7 +2389,7 @@
         <article id="game-card-barrel" class="game-card">
           <div class="game-card-head">
             <h2>ব্যারেল মাগিকে মারো (15s)</h2>
-            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Expanded View</button>
+            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Full Screen</button>
           </div>
           <p class="game-desc">
             <strong>15s</strong> sprint! Shoot peeking targets (including Nafiz) for points. DO NOT shoot peeking Pigs (🐷 -20 pts).
@@ -2593,7 +2411,7 @@
               <div id="barrel-big-detail" class="big-score-detail"></div>
               <div class="overlay-actions-row">
                 <button id="barrel-replay-btn" class="btn-primary" type="button">Play Again</button>
-                <button class="btn-secondary" type="button" data-exit-expand>Exit Expanded View</button>
+                <button class="btn-secondary" type="button" data-exit-expand>Exit Full Screen</button>
               </div>
             </div>
           </div>
@@ -2605,7 +2423,7 @@
         <article id="game-card-wheel" class="game-card">
           <div class="game-card-head">
             <h2>অভাগা শুয়োর</h2>
-            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Expanded View</button>
+            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Full Screen</button>
           </div>
           <p class="game-desc">
             Spin the 10-member wheel (including Nafiz). Members shuffle &amp; spin before landing on who gets stuck with the chore.
@@ -2631,47 +2449,10 @@
           <div id="wheel-outcome" class="outcome-box">Hit spin to shuffle all 10 members (including Nafiz) and pick today's unlucky worker.</div>
           <button id="wheel-spin-btn" class="btn-primary" type="button">Start &amp; Spin অভাগা শুয়োর</button>
         </article>
-
-        <!-- GAME 5: মারা দিতে কে গেছে? -->
-        <article id="game-card-missing" class="game-card">
-          <div class="game-card-head">
-            <h2>মারা দিতে কে গেছে?</h2>
-            <button class="game-exit-expand-btn" type="button" data-exit-expand>Exit Expanded View</button>
-          </div>
-          <p class="game-desc">
-            9 of the 10 members (including Nafiz in the 10-member roster) appear for 3000 ms (3 seconds), then vanish. Pick who was missing from all 10 names!
-          </p>
-          <div id="missing-arena" class="game-arena">
-            <div class="game-hud">
-              <span>ROUND: <strong id="missing-round">0</strong></span>
-              <span>SCORE: <strong id="missing-score">0</strong></span>
-              <span id="missing-phase">READY</span>
-            </div>
-            <div id="missing-stage" class="missing-stage">
-              <div id="missing-prompt" class="missing-prompt">Press Start to inspect 9 of 10 members (including Nafiz) for 3 seconds.</div>
-              <div id="missing-grid" class="missing-nine-grid"></div>
-            </div>
-            <div id="missing-countdown" class="arena-countdown-overlay" aria-live="polite">
-              <div id="missing-countdown-num" class="countdown-num">3</div>
-              <div class="countdown-sub">মারা দিতে কে গেছে? STARTING...</div>
-            </div>
-          </div>
-          <div id="missing-outcome" class="outcome-box">Watch closely for 3000 ms, then pick the missing member from all 10.</div>
-          <button id="missing-start-btn" class="btn-primary" type="button">Start মারা দিতে কে গেছে?</button>
-        </article>
       </div>
     </section>
 
-    <!-- 3. MEMBERS ROSTER -->
-    <section id="members-view" class="view-section" aria-label="All Ten Members">
-      <div class="section-header">
-        <h2 class="section-title">THE TEN MEMBERS</h2>
-        <p class="section-subtitle">Click to hear signature lines or open dossiers.</p>
-      </div>
-      <div id="roster-grid" class="roster-grid"></div>
-    </section>
-
-    <!-- 4. MEMORY WALL -->
+    <!-- 3. MEMORY WALL -->
     <section id="memory-view" class="view-section" aria-label="Memory Wall">
       <div class="section-header">
         <h2 class="section-title">MEMORY WALL</h2>
@@ -2681,22 +2462,7 @@
       <div id="memory-grid" class="memory-grid"></div>
     </section>
 
-    <!-- 5. SOUND ROOM -->
-    <section id="sound-view" class="view-section" aria-label="Sound Room">
-      <div class="section-header">
-        <h2 class="section-title">SOUND ROOM</h2>
-        <p class="section-subtitle">10-channel audio board + comedy FX triggers.</p>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
-        <button id="sfx-airhorn-btn" class="btn-primary" type="button">Airhorn Blast</button>
-        <button id="sfx-boing-btn" class="btn-secondary" type="button">Funny Boing</button>
-        <button id="sfx-bonk-btn" class="btn-secondary" type="button">Cartoon Bonk</button>
-        <button id="sfx-wahwah-btn" class="btn-secondary" type="button">Sad Wah-Wah</button>
-      </div>
-      <div id="soundboard-grid" class="soundboard-grid"></div>
-    </section>
-
-    <!-- 6. ABOUT -->
+    <!-- 4. ABOUT -->
     <section id="about-view" class="view-section" aria-label="About Committee">
       <div class="section-header">
         <h2 class="section-title">ABOUT // COMMITTEE</h2>
@@ -2705,22 +2471,20 @@
       <div id="about-content" class="about-dossier"></div>
     </section>
 
-    <!-- 7. MULTIPLAYER LOBBY + MEMBERS COLUMN + SQUAD SHOOTER -->
+    <!-- 5. MULTIPLAYER LOBBY + CHARACTER PICK + SQUAD SHOOTER -->
     <section id="multiplayer-view" class="view-section" aria-label="Multiplayer Lobby">
       <div class="section-header">
         <h2 class="section-title">MULTIPLAYER // SQUAD SHOOTER</h2>
-        <p class="section-subtitle">Pick 1 unique character each, auto-match 5v5/4v4/3v3/2v2/1v1, shoot for 3 DMG per bullet (100 HP), and fight through phases to 1 winner.</p>
+        <p class="section-subtitle">Pick 1 unique character each, auto-match 5v5/4v4/3v3/2v2/1v1, use cover obstacles, and fight through phases to 1 winner.</p>
       </div>
 
       <div class="mp-layout">
-        <!-- MEMBERS COLUMN WITH EXCLUSIVE SELECTION -->
         <aside class="mp-members-col" aria-label="Characters Column">
           <div class="mp-col-title">MEMBERS // PICK ONE</div>
           <div class="mp-col-sub">One character per player. Taken characters lock for others.</div>
           <div id="mp-character-column" class="mp-char-list"></div>
         </aside>
 
-        <!-- ROOM + SHOOTER PANEL -->
         <div class="mp-panel">
           <div id="mp-lobby">
             <label for="mp-nickname">YOUR NICKNAME</label>
@@ -2729,7 +2493,7 @@
             <div class="mp-grid">
               <div>
                 <h3 style="color:var(--amber-sulfur);font-family:var(--font-display);">HOST A ROOM</h3>
-                <p style="color:var(--cream-muted);margin:.35rem 0 .7rem;">Create a private room and invite your squad.</p>
+                <p style="color:var(--cream-muted);margin:.35rem 0 .7rem;">Create a private room and share the code.</p>
                 <button id="mp-create" class="btn-primary" type="button">CREATE ROOM</button>
               </div>
               <div>
@@ -2747,7 +2511,8 @@
             <div id="mp-display-code" class="mp-code"></div>
             <div class="mp-actions">
               <button id="mp-copy" class="btn-secondary" type="button">COPY CODE</button>
-              <button id="mp-start-match" class="btn-primary" type="button">START SHOOTER MATCH</button>
+              <button id="mp-start-match" class="btn-primary" type="button">START HORIZONTAL MATCH</button>
+              <button id="mp-exit-shooter-fs" class="btn-secondary" type="button">EXIT FULL SCREEN</button>
               <button id="mp-leave" class="btn-secondary" type="button">LEAVE ROOM</button>
             </div>
 
@@ -2766,7 +2531,7 @@
 
               <div id="shooter-canvas-wrap" class="shooter-canvas-wrap">
                 <div id="shooter-banner-toast" class="shooter-banner-toast">PHASE RESET // ALL HP RESTORED TO 100</div>
-                <canvas id="shooter-canvas" width="900" height="460"></canvas>
+                <canvas id="shooter-canvas" width="960" height="540"></canvas>
 
                 <!-- MOBILE HUD: LEFT MOVE + RIGHT 360 SHOOT -->
                 <div id="phone-hud" class="phone-hud active" aria-label="Mobile Controls">
@@ -2782,7 +2547,7 @@
               </div>
 
               <div style="margin-top:0.5rem;font-family:var(--font-mono);font-size:0.74rem;color:var(--cream-muted);">
-                Desktop: WASD / Arrows to move, Mouse to aim &amp; Left-Click / Space to shoot (3 DMG/bullet, 100 HP). Phone: Left stick moves, Right stick aims &amp; shoots 360°.
+                Use cover obstacles to block shots. Desktop: WASD / Arrows to move, Mouse to aim &amp; Click/Space to shoot (3 DMG/bullet, 100 HP). Phone: Left stick moves, Right stick aims &amp; shoots 360°.
               </div>
             </div>
 
@@ -3065,33 +2830,29 @@
         }
       ],
 
-      memories: [
-        { id: "mem-01", title: "Memory Slot 01", date: "[EDITABLE DATE]", category: "INCIDENTS", mediaType: "image", mediaPath: "assets/memories/mem-01.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-01.jpg" },
-        { id: "mem-02", title: "Memory Slot 02", date: "[EDITABLE DATE]", category: "GATHERINGS", mediaType: "image", mediaPath: "assets/memories/mem-02.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-02.jpg" },
-        { id: "mem-03", title: "Memory Slot 03", date: "[EDITABLE DATE]", category: "EVIDENCE", mediaType: "image", mediaPath: "assets/memories/mem-03.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-03.jpg" },
-        { id: "mem-04", title: "Memory Slot 04", date: "[EDITABLE DATE]", category: "CHAOS", mediaType: "image", mediaPath: "assets/memories/mem-04.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-04.jpg" },
-        { id: "mem-05", title: "Memory Slot 05", date: "[EDITABLE DATE]", category: "INCIDENTS", mediaType: "image", mediaPath: "assets/memories/mem-05.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-05.jpg" },
-        { id: "mem-06", title: "Memory Slot 06", date: "[EDITABLE DATE]", category: "GATHERINGS", mediaType: "image", mediaPath: "assets/memories/mem-06.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-06.jpg" },
-        { id: "mem-07", title: "Memory Slot 07", date: "[EDITABLE DATE]", category: "EVIDENCE", mediaType: "image", mediaPath: "assets/memories/mem-07.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-07.jpg" },
-        { id: "mem-08", title: "Memory Slot 08", date: "[EDITABLE DATE]", category: "CHAOS", mediaType: "image", mediaPath: "assets/memories/mem-08.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-08.jpg" },
-        { id: "mem-09", title: "Memory Slot 09", date: "[EDITABLE DATE]", category: "INCIDENTS", mediaType: "image", mediaPath: "assets/memories/mem-09.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-09.jpg" },
-        { id: "mem-10", title: "Memory Slot 10", date: "[EDITABLE DATE]", category: "GATHERINGS", mediaType: "image", mediaPath: "assets/memories/mem-10.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-10.jpg" },
-        { id: "mem-11", title: "Memory Slot 11", date: "[EDITABLE DATE]", category: "EVIDENCE", mediaType: "image", mediaPath: "assets/memories/mem-11.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-11.jpg" },
-        { id: "mem-12", title: "Memory Slot 12", date: "[EDITABLE DATE]", category: "CHAOS", mediaType: "image", mediaPath: "assets/memories/mem-12.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-12.jpg" },
-        { id: "mem-13", title: "Memory Slot 13", date: "[EDITABLE DATE]", category: "INCIDENTS", mediaType: "image", mediaPath: "assets/memories/mem-13.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-13.jpg" },
-        { id: "mem-14", title: "Memory Slot 14", date: "[EDITABLE DATE]", category: "GATHERINGS", mediaType: "image", mediaPath: "assets/memories/mem-14.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-14.jpg" },
-        { id: "mem-15", title: "Memory Slot 15", date: "[EDITABLE DATE]", category: "EVIDENCE", mediaType: "image", mediaPath: "assets/memories/mem-15.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-15.jpg" },
-        { id: "mem-16", title: "Memory Slot 16", date: "[EDITABLE DATE]", category: "CHAOS", mediaType: "image", mediaPath: "assets/memories/mem-16.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-16.jpg" },
-        { id: "mem-17", title: "Memory Slot 17", date: "[EDITABLE DATE]", category: "INCIDENTS", mediaType: "image", mediaPath: "assets/memories/mem-17.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-17.jpg" },
-        { id: "mem-18", title: "Memory Slot 18", date: "[EDITABLE DATE]", category: "GATHERINGS", mediaType: "image", mediaPath: "assets/memories/mem-18.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-18.jpg" },
-        { id: "mem-19", title: "Memory Slot 19", date: "[EDITABLE DATE]", category: "EVIDENCE", mediaType: "image", mediaPath: "assets/memories/mem-19.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-19.jpg" },
-        { id: "mem-20", title: "Memory Slot 20", date: "[EDITABLE DATE]", category: "CHAOS", mediaType: "image", mediaPath: "assets/memories/mem-20.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-20.jpg" },
-        { id: "mem-21", title: "Memory Slot 21", date: "[EDITABLE DATE]", category: "INCIDENTS", mediaType: "image", mediaPath: "assets/memories/mem-21.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-21.jpg" },
-        { id: "mem-22", title: "Memory Slot 22", date: "[EDITABLE DATE]", category: "GATHERINGS", mediaType: "image", mediaPath: "assets/memories/mem-22.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-22.jpg" },
-        { id: "mem-23", title: "Memory Slot 23", date: "[EDITABLE DATE]", category: "EVIDENCE", mediaType: "image", mediaPath: "assets/memories/mem-23.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-23.jpg" },
-        { id: "mem-24", title: "Memory Slot 24", date: "[EDITABLE DATE]", category: "CHAOS", mediaType: "image", mediaPath: "assets/memories/mem-24.jpg", caption: "[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-24.jpg" }
-      ]
+      memories: Array.from({ length: 24 }, (_, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+        const cats = ["INCIDENTS", "GATHERINGS", "EVIDENCE", "CHAOS"];
+        return {
+          id: `mem-${num}`,
+          title: `Memory Slot ${num}`,
+          date: "[EDITABLE DATE]",
+          category: cats[idx % cats.length],
+          mediaType: "image",
+          mediaPath: `assets/memories/mem-${num}.jpg`,
+          caption: `[EDITABLE PLACEHOLDER] Drop photo in assets/memories/mem-${num}.jpg`
+        };
+      })
     };
+
+    function resolveAssetUrl(relPath) {
+      if (!relPath) return "";
+      try {
+        return new URL(relPath, document.baseURI).href;
+      } catch (_) {
+        return relPath;
+      }
+    }
 
     function getScoreTierMessage(score, thresholds = { brahmin: 180, kshatriya: 100, shudra: 40 }) {
       if (score >= thresholds.brahmin) return "আপনি ব্রাহ্মণ";
@@ -3175,8 +2936,12 @@
 
       toggleMusic() {
         this.musicEnabled = !this.musicEnabled;
-        if (this.musicEnabled && !this.isMuted) this.startMusic();
-        else this.stopMusic();
+        if (this.musicEnabled && !this.isMuted) {
+          this.bgmUsingFallback = false;
+          this.startMusic();
+        } else {
+          this.stopMusic();
+        }
         this.updateControlsUI();
       }
 
@@ -3247,26 +3012,41 @@
         if (this.isMuted || !this.musicEnabled) return;
         if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
 
-        const bgmPath = COMMITTEE_CONFIG.settings.bgmLoopPath;
-        if (!bgmPath) {
+        const bgmUrl = resolveAssetUrl(COMMITTEE_CONFIG.settings.bgmLoopPath);
+        if (!bgmUrl) {
           this.startSynthMusicFallback();
           return;
         }
 
         if (!this.bgmAudio) {
-          this.bgmAudio = new Audio(bgmPath);
+          this.bgmAudio = new Audio(bgmUrl);
           this.bgmAudio.loop = true;
+          this.bgmAudio.preload = "auto";
+          this.bgmAudio.addEventListener("canplaythrough", () => {
+            if (!this.isMuted && this.musicEnabled && this.bgmAudio.paused) {
+              this.bgmAudio.play().catch(() => {});
+            }
+          });
           this.bgmAudio.addEventListener("error", () => {
             this.bgmUsingFallback = true;
             this.startSynthMusicFallback();
           });
+        } else if (this.bgmAudio.src !== bgmUrl) {
+          this.bgmAudio.src = bgmUrl;
+          this.bgmUsingFallback = false;
         }
 
         this.bgmAudio.volume = Math.min(1, this.volume * 0.75);
         if (!this.bgmUsingFallback) {
-          this.bgmAudio.play().catch(() => {
-            this.startSynthMusicFallback();
-          });
+          const playPromise = this.bgmAudio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              // Retry on next gesture if browser blocked autoplay; keep BGM ready
+              if (this.bgmAudio.readyState === 0) {
+                this.startSynthMusicFallback();
+              }
+            });
+          }
         } else {
           this.startSynthMusicFallback();
         }
@@ -3293,13 +3073,14 @@
           return;
         }
         if (!this.unlocked) this.unlock(true);
-        if (!filePath) {
+        const url = resolveAssetUrl(filePath);
+        if (!url) {
           this.playFunnySfx(fallbackSynth);
           if (onEnded) setTimeout(onEnded, 450);
           return;
         }
 
-        const audio = new Audio(filePath);
+        const audio = new Audio(url);
         audio.volume = this.volume;
         this.activeSfxAudio = audio;
 
@@ -3488,20 +3269,6 @@
           return;
         }
 
-        if (type === "airhorn") {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(587.33, now);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          osc.start(now);
-          osc.stop(now + 0.5);
-          return;
-        }
-
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = "triangle";
@@ -3519,42 +3286,60 @@
     const audioManager = new CommitteeAudioManager();
 
     /* ==========================================================================
-       EXPANDED VIEW & 3-SECOND COUNTDOWN CONTROLLER
+       HORIZONTAL FULL-SCREEN & 3-SECOND COUNTDOWN CONTROLLER
        ========================================================================== */
     const countdownTimers = {};
 
-    function expandGameCard(cardId) {
-      const grid = document.getElementById("games-grid");
-      const targetCard = document.getElementById(cardId);
-      if (!grid || !targetCard) return;
+    async function enterHorizontalFullScreen(targetEl, isGameCard = false) {
+      if (isGameCard && targetEl) {
+        const grid = document.getElementById("games-grid");
+        if (grid) grid.classList.add("has-expanded-game");
+        document.querySelectorAll(".game-card").forEach((card) => {
+          if (card === targetEl) {
+            card.classList.remove("is-hidden-by-expand");
+            card.classList.add("is-expanded-game");
+          } else {
+            card.classList.add("is-hidden-by-expand");
+            card.classList.remove("is-expanded-game");
+          }
+        });
+      } else if (targetEl) {
+        targetEl.classList.add("is-horizontal-fullscreen");
+      }
 
-      grid.classList.add("has-expanded-game");
-      document.querySelectorAll(".game-card").forEach((card) => {
-        if (card === targetCard) {
-          card.classList.remove("is-hidden-by-expand");
-          card.classList.add("is-expanded-game");
-        } else {
-          card.classList.add("is-hidden-by-expand");
-          card.classList.remove("is-expanded-game");
+      try {
+        if (targetEl && targetEl.requestFullscreen && document.fullscreenElement !== targetEl) {
+          await targetEl.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
         }
-      });
+      } catch (_) {}
 
-      requestAnimationFrame(() => {
-        const rect = targetCard.getBoundingClientRect();
-        const topbarHeight = 68;
-        if (rect.top < topbarHeight || rect.top > window.innerHeight * 0.45) {
-          const targetY = window.scrollY + rect.top - topbarHeight - 8;
-          window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          await screen.orientation.lock("landscape").catch(() => {});
         }
-      });
+      } catch (_) {}
     }
 
-    function collapseExpandedGame() {
+    async function exitHorizontalFullScreen() {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+
+      try {
+        if (screen.orientation && typeof screen.orientation.unlock === "function") {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+
       const grid = document.getElementById("games-grid");
       if (grid) grid.classList.remove("has-expanded-game");
       document.querySelectorAll(".game-card").forEach((card) => {
         card.classList.remove("is-hidden-by-expand", "is-expanded-game");
       });
+      const shooterBox = document.getElementById("shooter-box");
+      if (shooterBox) shooterBox.classList.remove("is-horizontal-fullscreen");
     }
 
     function runThreeSecondCountdown(key, overlayId, numId, onComplete) {
@@ -3655,7 +3440,7 @@
       wrap.style.justifyContent = "center";
 
       const img = document.createElement("img");
-      img.src = member.imagePath;
+      img.src = resolveAssetUrl(member.imagePath);
       img.alt = member.name;
       img.className = "custom-char-img";
       img.onerror = () => {
@@ -4090,7 +3875,7 @@
       stopRuiTimers();
       clearRuiArena();
       document.getElementById("rui-score-overlay").classList.remove("active");
-      expandGameCard("game-card-rui");
+      enterHorizontalFullScreen(document.getElementById("game-card-rui"), true);
       runThreeSecondCountdown("rui", "rui-countdown", "rui-countdown-num", beginRuiGameplay);
     }
 
@@ -4211,7 +3996,7 @@
       clearInterval(holeGame.clockTimer);
       buildFiveHoles();
       document.getElementById("hole-score-overlay").classList.remove("active");
-      expandGameCard("game-card-hole");
+      enterHorizontalFullScreen(document.getElementById("game-card-hole"), true);
       runThreeSecondCountdown("hole", "hole-countdown", "hole-countdown-num", beginHoleGameplay);
     }
 
@@ -4348,7 +4133,7 @@
       clearInterval(barrelGame.clockTimer);
       buildBarrelStations();
       document.getElementById("barrel-score-overlay").classList.remove("active");
-      expandGameCard("game-card-barrel");
+      enterHorizontalFullScreen(document.getElementById("game-card-barrel"), true);
       runThreeSecondCountdown("barrel", "barrel-countdown", "barrel-countdown-num", beginBarrelGameplay);
     }
 
@@ -4408,136 +4193,13 @@
 
     function startWheelGame() {
       if (wheelGame.spinning) return;
-      expandGameCard("game-card-wheel");
+      enterHorizontalFullScreen(document.getElementById("game-card-wheel"), true);
       runThreeSecondCountdown("wheel", "wheel-countdown", "wheel-countdown-num", beginWheelSpin);
     }
 
     /* ==========================================================================
-       GAME 5: মারা দিতে কে গেছে?
+       MEMORY WALL, ABOUT & DOSSIER MODAL
        ========================================================================== */
-    const MISSING_DISPLAY_MS = 3000;
-    const missingGame = { round: 0, score: 0, missingMember: null, shownMembers: [], phase: "IDLE", timer: null };
-
-    function renderMissingShownNine() {
-      const stage = document.getElementById("missing-stage");
-      stage.innerHTML = `<div id="missing-prompt" class="missing-prompt">MEMORIZE THESE 9 OF 10 MEMBERS (3000 ms)!</div><div id="missing-grid" class="missing-nine-grid"></div>`;
-      const grid = document.getElementById("missing-grid");
-      missingGame.shownMembers.forEach((m) => {
-        const tile = document.createElement("div");
-        tile.className = "missing-member-tile";
-        const av = document.createElement("div");
-        av.className = "missing-member-av";
-        av.appendChild(createAvatarVisual(m));
-        const nm = document.createElement("div");
-        nm.className = "missing-member-name";
-        nm.textContent = m.name;
-        tile.appendChild(av);
-        tile.appendChild(nm);
-        grid.appendChild(tile);
-      });
-    }
-
-    function renderMissingAllTenChoices() {
-      const stage = document.getElementById("missing-stage");
-      stage.innerHTML = `<div id="missing-prompt" class="missing-prompt">THEY VANISHED! WHO WAS MISSING FROM ALL 10?</div><div id="missing-choices" class="missing-choices-grid"></div>`;
-      const choicesGrid = document.getElementById("missing-choices");
-      [...COMMITTEE_CONFIG.members].sort(() => Math.random() - 0.5).forEach((cand) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "missing-choice-btn";
-        btn.textContent = cand.name;
-        btn.addEventListener("click", () => {
-          if (missingGame.phase !== "GUESSING") return;
-          missingGame.phase = "RESULT";
-          document.getElementById("missing-phase").textContent = "ANSWERED";
-          choicesGrid.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-          if (cand.id === missingGame.missingMember.id) {
-            btn.classList.add("choice-pass");
-            missingGame.score += 25;
-            document.getElementById("missing-score").textContent = String(missingGame.score);
-            document.getElementById("missing-outcome").textContent = `PASS! ${missingGame.missingMember.name} was missing (+25 PTS).`;
-            audioManager.playFunnySfx("boing");
-          } else {
-            btn.classList.add("choice-fail");
-            choicesGrid.querySelectorAll("button").forEach((b) => { if (b.textContent === missingGame.missingMember.name) b.classList.add("choice-pass"); });
-            document.getElementById("missing-outcome").textContent = `FAIL! Picked ${cand.name}, but ${missingGame.missingMember.name} was missing.`;
-            audioManager.playFunnySfx("wahWah");
-          }
-        });
-        choicesGrid.appendChild(btn);
-      });
-    }
-
-    function beginMissingRound() {
-      clearTimeout(missingGame.timer);
-      missingGame.round += 1;
-      missingGame.phase = "MEMORIZE";
-      const allMembers = [...COMMITTEE_CONFIG.members];
-      const missingIdx = Math.floor(Math.random() * allMembers.length);
-      missingGame.missingMember = allMembers[missingIdx];
-      missingGame.shownMembers = allMembers.filter((_, i) => i !== missingIdx).sort(() => Math.random() - 0.5);
-      document.getElementById("missing-round").textContent = String(missingGame.round);
-      document.getElementById("missing-phase").textContent = "3000ms VIEW";
-      renderMissingShownNine();
-      missingGame.timer = setTimeout(() => {
-        if (missingGame.phase !== "MEMORIZE") return;
-        missingGame.phase = "GUESSING";
-        document.getElementById("missing-phase").textContent = "PICK 1 OF 10";
-        renderMissingAllTenChoices();
-      }, MISSING_DISPLAY_MS);
-    }
-
-    function startMissingGame() {
-      clearTimeout(missingGame.timer);
-      missingGame.phase = "COUNTDOWN";
-      document.getElementById("missing-phase").textContent = "COUNTDOWN";
-      expandGameCard("game-card-missing");
-      runThreeSecondCountdown("missing", "missing-countdown", "missing-countdown-num", beginMissingRound);
-    }
-
-    /* ==========================================================================
-       ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER MODAL
-       ========================================================================== */
-    function renderRoster() {
-      const grid = document.getElementById("roster-grid");
-      grid.innerHTML = "";
-      COMMITTEE_CONFIG.members.forEach((m) => {
-        const card = document.createElement("article");
-        card.className = "roster-card";
-        const top = document.createElement("div");
-        top.className = "roster-top";
-        const av = document.createElement("div");
-        av.className = "roster-avatar";
-        av.appendChild(createAvatarVisual(m));
-        const meta = document.createElement("div");
-        meta.innerHTML = `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">SECTOR 10</div><h3 style="font-family:var(--font-display);font-size:1.25rem;">${m.name}</h3>`;
-        top.appendChild(av);
-        top.appendChild(meta);
-        const line = document.createElement("div");
-        line.className = "roster-dialogue";
-        line.textContent = `"${m.dialogue}"`;
-        const actions = document.createElement("div");
-        actions.className = "roster-actions";
-        const sayBtn = document.createElement("button");
-        sayBtn.type = "button";
-        sayBtn.textContent = "Speak + MP3";
-        sayBtn.addEventListener("click", () => {
-          switchTab("scene-view");
-          setTimeout(() => triggerCharacter(m.id, { bypassCooldown: true }), 80);
-        });
-        const bioBtn = document.createElement("button");
-        bioBtn.type = "button";
-        bioBtn.textContent = "Dossier";
-        bioBtn.addEventListener("click", () => openDossier(m.id));
-        actions.appendChild(sayBtn);
-        actions.appendChild(bioBtn);
-        card.appendChild(top);
-        card.appendChild(line);
-        card.appendChild(actions);
-        grid.appendChild(card);
-      });
-    }
-
     function renderMemoryWall() {
       const filtersEl = document.getElementById("memory-filters");
       const gridEl = document.getElementById("memory-grid");
@@ -4562,14 +4224,15 @@
         placeholder.className = "memory-placeholder";
         placeholder.textContent = `${item.id.toUpperCase()} // ${item.mediaPath}`;
         if (item.mediaPath) {
+          const resolved = resolveAssetUrl(item.mediaPath);
           if (item.mediaType === "video") {
             const vid = document.createElement("video");
-            vid.src = item.mediaPath; vid.controls = true; vid.preload = "metadata";
+            vid.src = resolved; vid.controls = true; vid.preload = "metadata";
             vid.addEventListener("error", () => { mediaBox.innerHTML = ""; mediaBox.appendChild(placeholder); }, { once: true });
             mediaBox.appendChild(vid);
           } else {
             const img = document.createElement("img");
-            img.src = item.mediaPath; img.alt = item.title; img.loading = "lazy";
+            img.src = resolved; img.alt = item.title; img.loading = "lazy";
             img.addEventListener("error", () => { mediaBox.innerHTML = ""; mediaBox.appendChild(placeholder); }, { once: true });
             mediaBox.appendChild(img);
           }
@@ -4583,27 +4246,6 @@
         cap.textContent = item.caption;
         card.appendChild(cap);
         gridEl.appendChild(card);
-      });
-    }
-
-    function renderSoundRoom() {
-      const grid = document.getElementById("soundboard-grid");
-      grid.innerHTML = "";
-      COMMITTEE_CONFIG.members.forEach((m) => {
-        const pad = document.createElement("div");
-        pad.className = "sound-pad";
-        pad.innerHTML = `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">CHANNEL // ${m.id.toUpperCase()}</div><div style="font-family:var(--font-display);font-size:1.2rem;">${m.name}</div><div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--cream-muted);">"${m.dialogue}"</div>`;
-        const row = document.createElement("div");
-        row.style.display = "flex"; row.style.gap = "0.45rem"; row.style.marginTop = "0.4rem";
-        const b1 = document.createElement("button");
-        b1.type = "button"; b1.className = "btn-secondary"; b1.style.flex = "1"; b1.textContent = "Dialogue MP3";
-        b1.addEventListener("click", () => { pad.classList.add("is-playing"); audioManager.playMemberSound(m, () => pad.classList.remove("is-playing")); });
-        const b2 = document.createElement("button");
-        b2.type = "button"; b2.className = "btn-secondary"; b2.style.flex = "1"; b2.textContent = "Touch SFX";
-        b2.addEventListener("click", () => { pad.classList.add("is-playing"); audioManager.playTouchSound(m, () => pad.classList.remove("is-playing")); });
-        row.appendChild(b1); row.appendChild(b2);
-        pad.appendChild(row);
-        grid.appendChild(pad);
       });
     }
 
@@ -4655,7 +4297,16 @@
     function switchTab(targetId) {
       document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.target === targetId));
       document.querySelectorAll(".view-section").forEach((sec) => sec.classList.toggle("active", sec.id === targetId));
-      if (targetId !== "games-view") collapseExpandedGame();
+      if (targetId !== "games-view") {
+        ruiGame.running = false; stopRuiTimers(); clearRuiArena();
+        holeGame.running = false; clearInterval(holeGame.popTimer); clearInterval(holeGame.clockTimer);
+        barrelGame.running = false; clearInterval(barrelGame.peekTimer); clearInterval(barrelGame.clockTimer);
+        cancelCountdown("rui", "rui-countdown");
+        cancelCountdown("hole", "hole-countdown");
+        cancelCountdown("barrel", "barrel-countdown");
+        cancelCountdown("wheel", "wheel-countdown");
+        exitHorizontalFullScreen();
+      }
     }
 
     function setupNavigation() {
@@ -4713,7 +4364,10 @@
       document.getElementById("dossier-touch-sound-btn").addEventListener("click", () => { if (state.activeModalMember) audioManager.playTouchSound(state.activeModalMember); });
 
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeDossier();
+        if (e.key === "Escape") {
+          closeDossier();
+          exitHorizontalFullScreen();
+        }
         if (e.key.length === 1) {
           state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-12);
           if (state.secretBuffer.includes("committee10")) {
@@ -4748,10 +4402,15 @@
       document.getElementById("toggle-mute-btn").addEventListener("click", () => audioManager.toggleMute());
       document.getElementById("toggle-music-btn").addEventListener("click", () => audioManager.toggleMusic());
       document.getElementById("volume-control").addEventListener("input", (e) => audioManager.setVolume(e.target.value));
-      document.getElementById("sfx-airhorn-btn").addEventListener("click", () => audioManager.playFunnySfx("airhorn"));
-      document.getElementById("sfx-boing-btn").addEventListener("click", () => audioManager.playFunnySfx("boing"));
-      document.getElementById("sfx-bonk-btn").addEventListener("click", () => audioManager.playFunnySfx("bonk"));
-      document.getElementById("sfx-wahwah-btn").addEventListener("click", () => audioManager.playFunnySfx("wahWah"));
+
+      // Ensure BGM starts on first user gesture anywhere if enabled
+      document.addEventListener("pointerdown", () => {
+        if (!audioManager.unlocked) {
+          audioManager.unlock(true);
+        } else if (audioManager.musicEnabled && !audioManager.isMuted && audioManager.bgmAudio && audioManager.bgmAudio.paused && !audioManager.bgmUsingFallback) {
+          audioManager.bgmAudio.play().catch(() => {});
+        }
+      }, { passive: true });
     }
 
     function setupGames() {
@@ -4766,26 +4425,23 @@
       document.getElementById("barrel-start-btn").addEventListener("click", startBarrelGame);
       document.getElementById("barrel-replay-btn").addEventListener("click", startBarrelGame);
       document.getElementById("wheel-spin-btn").addEventListener("click", startWheelGame);
-      document.getElementById("missing-start-btn").addEventListener("click", startMissingGame);
 
       document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
         btn.addEventListener("click", () => {
           ruiGame.running = false; stopRuiTimers(); clearRuiArena();
           holeGame.running = false; clearInterval(holeGame.popTimer); clearInterval(holeGame.clockTimer);
           barrelGame.running = false; clearInterval(barrelGame.peekTimer); clearInterval(barrelGame.clockTimer);
-          clearTimeout(missingGame.timer);
           cancelCountdown("rui", "rui-countdown");
           cancelCountdown("hole", "hole-countdown");
           cancelCountdown("barrel", "barrel-countdown");
           cancelCountdown("wheel", "wheel-countdown");
-          cancelCountdown("missing", "missing-countdown");
-          collapseExpandedGame();
+          exitHorizontalFullScreen();
         });
       });
     }
 
     /* ==========================================================================
-       MULTIPLAYER LOBBY + EXCLUSIVE CHARACTER PICK + TEAM SHOOTER ENGINE
+       MULTIPLAYER LOBBY + ROOM SYNC + COVER OBSTACLES + SQUAD SHOOTER
        ========================================================================== */
     const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
     const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
@@ -4794,24 +4450,36 @@
     const BULLET_SPEED = 9.5;
     const PLAYER_SPEED = 3.6;
 
+    function createArenaObstacles() {
+      return [
+        { id: "cov-1", x: 240, y: 120, w: 46, h: 110, hp: 90, maxHp: 90 },
+        { id: "cov-2", x: 240, y: 310, w: 46, h: 110, hp: 90, maxHp: 90 },
+        { id: "cov-3", x: 452, y: 215, w: 56, h: 110, hp: 120, maxHp: 120 },
+        { id: "cov-4", x: 674, y: 120, w: 46, h: 110, hp: 90, maxHp: 90 },
+        { id: "cov-5", x: 674, y: 310, w: 46, h: 110, hp: 90, maxHp: 90 }
+      ];
+    }
+
     const mp = {
       client: null,
       channel: null,
+      localBus: null,
       roomCode: "",
       playerId: "p_" + Math.random().toString(36).slice(2, 10),
       nickname: "",
       isHost: false,
       selectedCharId: null,
-      players: [], // { id, name, charId, isHost, team, hp, x, y, aimAngle, alive, spectating }
-      bullets: [], // { id, ownerId, ownerCharId, team, x, y, vx, vy, life }
-      flashes: [], // { x, y, life }
-      sparks: [],  // { x, y, text, life }
+      players: [],
+      bullets: [],
+      obstacles: createArenaObstacles(),
+      flashes: [],
+      sparks: [],
       matchState: {
         active: false,
-        phase: "LOBBY", // "TEAM_BATTLE" | "SPLIT_BATTLE" | "FREE_FOR_ALL" | "FINISHED"
+        phase: "LOBBY",
         phaseNumber: 1,
         ffa: false,
-        winner: null // member object
+        winner: null
       },
       keys: {},
       moveVec: { x: 0, y: 0 },
@@ -4968,7 +4636,7 @@
     function assignBalancedTeams(roster) {
       const eligible = roster.filter((p) => Boolean(p.charId));
       const n = eligible.length;
-      const pairSize = Math.min(5, Math.floor(n / 2)); // 5v5, 4v4, 3v3, 2v2, or 1v1
+      const pairSize = Math.min(5, Math.floor(n / 2));
 
       eligible.forEach((p, idx) => {
         p.hp = MAX_HP;
@@ -4979,17 +4647,17 @@
         } else if (idx < pairSize) {
           p.spectating = false;
           p.team = "ALPHA";
-          p.x = 120 + (idx % 2) * 55;
-          p.y = 95 + idx * 62;
+          p.x = 110 + (idx % 2) * 50;
+          p.y = 95 + idx * 78;
         } else if (idx < pairSize * 2) {
           p.spectating = false;
           p.team = "BETA";
-          p.x = 760 - (idx % 2) * 55;
-          p.y = 95 + (idx - pairSize) * 62;
+          p.x = 840 - (idx % 2) * 50;
+          p.y = 95 + (idx - pairSize) * 78;
         } else {
           p.spectating = true;
           p.team = "SPEC";
-          p.x = 450;
+          p.x = 480;
           p.y = 40;
         }
         p.aimAngle = p.team === "ALPHA" ? 0 : Math.PI;
@@ -5005,6 +4673,7 @@
       }
 
       assignBalancedTeams(mp.players);
+      mp.obstacles = createArenaObstacles();
       mp.bullets = [];
       mp.flashes = [];
       mp.sparks = [];
@@ -5019,7 +4688,8 @@
       const pairSize = Math.min(5, Math.floor(eligible.length / 2));
       $mp("shooter-mode-label").textContent = `MATCH: ${pairSize}v${pairSize} SQUAD SHOOTER`;
       $mp("shooter-phase-pill").textContent = "PHASE 1 // TEAM BATTLE";
-      showShooterToast(`PHASE 1: ${pairSize}v${pairSize} BATTLE — ALL HP 100!`);
+      showShooterToast(`PHASE 1: ${pairSize}v${pairSize} BATTLE — COVER ACTIVE!`);
+      enterHorizontalFullScreen($mp("shooter-box"), false);
       renderPlayers();
       broadcastMpState(true);
     }
@@ -5049,8 +4719,8 @@
         return;
       }
 
-      // Reset all surviving winning-team members' HP to 100 for next phase
       mp.bullets = [];
+      mp.obstacles = createArenaObstacles();
       mp.matchState.phaseNumber += 1;
       winningSurvivors.forEach((p) => {
         p.hp = MAX_HP;
@@ -5059,37 +4729,35 @@
 
       const k = winningSurvivors.length;
       if (k % 2 === 1) {
-        // Uneven winning team -> Free-For-All where everyone shoots everyone
         mp.matchState.ffa = true;
         mp.matchState.phase = "FREE_FOR_ALL";
         winningSurvivors.forEach((p, idx) => {
           const angle = (idx / k) * Math.PI * 2;
           p.team = `FFA_${p.id}`;
-          p.x = 450 + Math.cos(angle) * 230;
-          p.y = 230 + Math.sin(angle) * 130;
+          p.x = 480 + Math.cos(angle) * 260;
+          p.y = 270 + Math.sin(angle) * 150;
         });
         $mp("shooter-phase-pill").textContent = `PHASE ${mp.matchState.phaseNumber} // FREE FIGHT (FFA)`;
-        showShooterToast(`UNEVEN (${k}) -> FREE FIGHT! HP RESET TO 100!`);
+        showShooterToast(`UNEVEN (${k}) -> FREE FIGHT! HP & COVER RESET!`);
       } else {
-        // Even winning team -> Split into two halves to fight each other
         const half = k / 2;
         mp.matchState.ffa = false;
         mp.matchState.phase = "SPLIT_BATTLE";
         winningSurvivors.forEach((p, idx) => {
           if (idx < half) {
             p.team = "ALPHA";
-            p.x = 150;
-            p.y = 110 + idx * 75;
+            p.x = 140;
+            p.y = 120 + idx * 85;
             p.aimAngle = 0;
           } else {
             p.team = "BETA";
-            p.x = 750;
-            p.y = 110 + (idx - half) * 75;
+            p.x = 820;
+            p.y = 120 + (idx - half) * 85;
             p.aimAngle = Math.PI;
           }
         });
         $mp("shooter-phase-pill").textContent = `PHASE ${mp.matchState.phaseNumber} // SPLIT ${half}v${half}`;
-        showShooterToast(`WINNERS SPLIT ${half}v${half} — HP RESET TO 100!`);
+        showShooterToast(`WINNERS SPLIT ${half}v${half} — HP & COVER RESET!`);
       }
 
       renderPlayers();
@@ -5102,6 +4770,7 @@
       mp.matchState.phase = "FINISHED";
       mp.matchState.winner = mem;
       $mp("shooter-phase-pill").textContent = "MATCH OVER // 1 WINNER";
+      exitHorizontalFullScreen();
       showGrandWinnerShowcase(mem, winnerPlayer.name);
       broadcastMpState(true);
     }
@@ -5118,7 +4787,7 @@
 
       av.innerHTML = "";
       av.appendChild(createAvatarVisual(member));
-      if (tag) tag.textContent = `GRAND WINNER // ${playerName ? playerName.toUpperCase() : "FINAL SURVIVOR"}`;
+      if (tag) tag.textContent = playerName ? `GRAND WINNER // ${playerName}` : "GRAND WINNER // FINAL SURVIVOR";
       nm.textContent = member.name.toUpperCase();
       bub.textContent = `"${member.dialogue}"`;
       box.classList.remove("mp-hidden");
@@ -5129,470 +4798,11 @@
     function hideGrandWinnerShowcase() {
       const box = $mp("mp-win-showcase");
       if (box) box.classList.add("mp-hidden");
+      mp.lastWinnerMember = null;
     }
 
-    function spawnBulletForPlayer(shooter, angle) {
-      if (!shooter || !shooter.alive || shooter.spectating) return;
-      const now = performance.now();
-      if (shooter.id === mp.playerId && now - mp.lastShotTime < 165) return;
-      if (shooter.id === mp.playerId) mp.lastShotTime = now;
-
-      const muzzleX = shooter.x + Math.cos(angle) * 26;
-      const muzzleY = shooter.y + Math.sin(angle) * 26;
-
-      mp.bullets.push({
-        id: "b_" + Math.random().toString(36).slice(2, 9),
-        ownerId: shooter.id,
-        team: shooter.team,
-        x: muzzleX,
-        y: muzzleY,
-        vx: Math.cos(angle) * BULLET_SPEED,
-        vy: Math.sin(angle) * BULLET_SPEED,
-        life: 95
-      });
-
-      mp.flashes.push({ x: muzzleX, y: muzzleY, life: 6 });
-      if (shooter.id === mp.playerId) {
-        audioManager.playFunnySfx("gunshot");
-      }
-    }
-
-    function updateShooterSimulation() {
-      const canvas = $mp("shooter-canvas");
-      if (!canvas) return;
-      const w = canvas.width;
-      const h = canvas.height;
-
-      const me = mp.players.find((p) => p.id === mp.playerId);
-      if (me && me.charId && !me.spectating && me.alive && mp.matchState.active) {
-        let dx = mp.moveVec.x;
-        let dy = mp.moveVec.y;
-        if (mp.keys["KeyA"] || mp.keys["ArrowLeft"]) dx -= 1;
-        if (mp.keys["KeyD"] || mp.keys["ArrowRight"]) dx += 1;
-        if (mp.keys["KeyW"] || mp.keys["ArrowUp"]) dy -= 1;
-        if (mp.keys["KeyS"] || mp.keys["ArrowDown"]) dy += 1;
-
-        const len = Math.hypot(dx, dy);
-        if (len > 0.05) {
-          const nx = dx / Math.max(1, len);
-          const ny = dy / Math.max(1, len);
-          me.x = Math.max(36, Math.min(w - 36, me.x + nx * PLAYER_SPEED));
-          me.y = Math.max(46, Math.min(h - 36, me.y + ny * PLAYER_SPEED));
-        }
-
-        // 360 phone stick aim & shoot OR desktop mouse aim
-        const aimMag = Math.hypot(mp.aimVec.x, mp.aimVec.y);
-        if (aimMag > 0.18) {
-          me.aimAngle = Math.atan2(mp.aimVec.y, mp.aimVec.x);
-          spawnBulletForPlayer(me, me.aimAngle);
-        } else if (mp.shootingTouch) {
-          spawnBulletForPlayer(me, me.aimAngle);
-        } else {
-          me.aimAngle = mp.mouseAimAngle;
-          if (mp.mouseDown || mp.keys["Space"]) {
-            spawnBulletForPlayer(me, me.aimAngle);
-          }
-        }
-      }
-
-      // Move bullets & check 3-damage hits
-      for (let i = mp.bullets.length - 1; i >= 0; i -= 1) {
-        const b = mp.bullets[i];
-        b.x += b.vx;
-        b.y += b.vy;
-        b.life -= 1;
-
-        if (b.life <= 0 || b.x < 0 || b.x > w || b.y < 0 || b.y > h) {
-          mp.bullets.splice(i, 1);
-          continue;
-        }
-
-        let hitSomeone = false;
-        for (const target of mp.players) {
-          if (!target.charId || target.spectating || !target.alive) continue;
-          if (target.id === b.ownerId) continue;
-          if (!mp.matchState.ffa && target.team === b.team) continue;
-
-          const dist = Math.hypot(b.x - target.x, b.y - target.y);
-          if (dist < 26) {
-            target.hp = Math.max(0, (target.hp ?? MAX_HP) - BULLET_DAMAGE);
-            mp.sparks.push({ x: target.x, y: target.y - 24, text: `-${BULLET_DAMAGE}`, life: 24 });
-            if (target.hp <= 0) {
-              target.alive = false;
-              mp.sparks.push({ x: target.x, y: target.y - 38, text: "KO!", life: 34 });
-            }
-            hitSomeone = true;
-            break;
-          }
-        }
-
-        if (hitSomeone) {
-          mp.bullets.splice(i, 1);
-        }
-      }
-
-      // Update flashes & sparks
-      mp.flashes = mp.flashes.filter((f) => { f.life -= 1; return f.life > 0; });
-      mp.sparks = mp.sparks.filter((s) => { s.y -= 1.1; s.life -= 1; return s.life > 0; });
-
-      // Update my HP HUD
-      const myHpEl = $mp("shooter-my-hp");
-      if (myHpEl && me) {
-        if (me.spectating) myHpEl.textContent = "MODE: SPECTATING";
-        else myHpEl.textContent = `HP: ${Math.max(0, Math.round(me.hp ?? MAX_HP))} / ${MAX_HP}`;
-      }
-
-      if (mp.isHost && mp.matchState.active) {
-        advancePhaseIfNeededOnHost();
-      }
-
-      const now = performance.now();
-      if (mp.channel && now - mp.lastSyncTime > 90) {
-        mp.lastSyncTime = now;
-        broadcastMpState(false);
-      }
-    }
-
-    const shooterImgCache = {};
-    function getCachedCharImage(member) {
-      if (!member) return null;
-      if (shooterImgCache[member.id]) return shooterImgCache[member.id];
-      const img = new Image();
-      img.src = member.imagePath;
-      img.onload = () => { img._loaded = true; };
-      shooterImgCache[member.id] = img;
-      return img;
-    }
-
-    function renderShooterCanvas() {
-      const canvas = $mp("shooter-canvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-
-      ctx.clearRect(0, 0, w, h);
-
-      // Arena grid floor
-      ctx.fillStyle = "#0e130e";
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#1c241b";
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 45) {
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
-      }
-      for (let gy = 0; gy < h; gy += 45) {
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
-      }
-
-      // Draw players + guns + 100 HP bars
-      mp.players.forEach((p) => {
-        if (!p.charId) return;
-        const mem = getMemberById(p.charId);
-        const isSpec = Boolean(p.spectating);
-        const isDead = !p.alive && !isSpec;
-
-        ctx.save();
-        ctx.translate(p.x || w / 2, p.y || h / 2);
-        if (isDead || isSpec) ctx.globalAlpha = 0.42;
-
-        // Team ring
-        let ringColor = "#d4a437";
-        if (isSpec) ringColor = "#8d8774";
-        else if (!mp.matchState.ffa) ringColor = p.team === "ALPHA" ? "#58a6ff" : "#e46639";
-
-        ctx.strokeStyle = ringColor;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, 24, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Character PNG or fallback badge
-        const img = getCachedCharImage(mem);
-        if (img && img._loaded) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(0, 0, 20, 0, Math.PI * 2);
-          ctx.clip();
-          ctx.drawImage(img, -20, -22, 40, 44);
-          ctx.restore();
-        } else {
-          ctx.fillStyle = "#232920";
-          ctx.beginPath();
-          ctx.arc(0, 0, 20, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#e3ddc8";
-          ctx.font = "bold 12px monospace";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText((mem?.name || p.name).slice(0, 2).toUpperCase(), 0, 1);
-        }
-
-        // Gun barrel
-        if (!isDead && !isSpec) {
-          const ang = p.aimAngle || 0;
-          ctx.save();
-          ctx.rotate(ang);
-          ctx.fillStyle = "#b8b29e";
-          ctx.fillRect(14, -4, 18, 8);
-          ctx.fillStyle = "#c95127";
-          ctx.fillRect(14, 2, 7, 6);
-          ctx.restore();
-        }
-
-        // 100 HP progress bar above character
-        if (!isSpec) {
-          const hp = Math.max(0, Math.min(MAX_HP, p.hp ?? MAX_HP));
-          const barW = 48;
-          const barH = 7;
-          ctx.fillStyle = "#080908";
-          ctx.fillRect(-barW / 2, -36, barW, barH);
-          ctx.fillStyle = hp > 50 ? "#5ce675" : hp > 25 ? "#d4a437" : "#e04848";
-          ctx.fillRect(-barW / 2 + 1, -35, ((barW - 2) * hp) / MAX_HP, barH - 2);
-        }
-
-        // Name tag
-        ctx.fillStyle = "#e3ddc8";
-        ctx.font = "bold 11px monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(isSpec ? `${p.name} (SPEC)` : `${p.name}${isDead ? " [KO]" : ""}`, 0, 36);
-
-        ctx.restore();
-      });
-
-      // Draw visible bullets
-      mp.bullets.forEach((b) => {
-        ctx.save();
-        ctx.strokeStyle = "#fff199";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(b.x - b.vx * 1.8, b.y - b.vy * 1.8);
-        ctx.stroke();
-
-        ctx.fillStyle = "#ff6b35";
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-
-      // Muzzle flashes
-      mp.flashes.forEach((f) => {
-        ctx.save();
-        ctx.fillStyle = "rgba(255, 224, 102, 0.85)";
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, 11, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-
-      // Damage sparks
-      mp.sparks.forEach((s) => {
-        ctx.save();
-        ctx.fillStyle = "#ff7b7b";
-        ctx.font = "bold 14px monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(s.text, s.x, s.y);
-        ctx.restore();
-      });
-    }
-
-    function startShooterLoop() {
-      if (mp.animFrameId) cancelAnimationFrame(mp.animFrameId);
-      const tick = () => {
-        updateShooterSimulation();
-        renderShooterCanvas();
-        mp.animFrameId = requestAnimationFrame(tick);
-      };
-      mp.animFrameId = requestAnimationFrame(tick);
-    }
-
-    function setupShooterControls() {
-      window.addEventListener("keydown", (e) => {
-        mp.keys[e.code] = true;
-      });
-      window.addEventListener("keyup", (e) => {
-        mp.keys[e.code] = false;
-      });
-
-      const canvas = $mp("shooter-canvas");
-      if (canvas) {
-        canvas.addEventListener("pointermove", (e) => {
-          const rect = canvas.getBoundingClientRect();
-          const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
-          const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
-          const me = mp.players.find((p) => p.id === mp.playerId);
-          if (me) {
-            mp.mouseAimAngle = Math.atan2(cy - (me.y || canvas.height / 2), cx - (me.x || canvas.width / 2));
-          }
-        });
-        canvas.addEventListener("pointerdown", () => {
-          if (!audioManager.unlocked) audioManager.unlock(true);
-          mp.mouseDown = true;
-        });
-        window.addEventListener("pointerup", () => {
-          mp.mouseDown = false;
-        });
-      }
-
-      // Phone Left HUD (Move)
-      const movePad = $mp("hud-move-pad");
-      const moveKnob = $mp("hud-move-knob");
-      if (movePad && moveKnob) {
-        let movePointerId = null;
-        const maxR = 36;
-        const updateMove = (clientX, clientY) => {
-          const r = movePad.getBoundingClientRect();
-          const ox = r.left + r.width / 2;
-          const oy = r.top + r.height / 2;
-          let dx = clientX - ox;
-          let dy = clientY - oy;
-          const dist = Math.hypot(dx, dy);
-          if (dist > maxR) {
-            dx = (dx / dist) * maxR;
-            dy = (dy / dist) * maxR;
-          }
-          moveKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-          mp.moveVec = { x: dx / maxR, y: dy / maxR };
-        };
-        movePad.addEventListener("pointerdown", (e) => {
-          e.preventDefault(); e.stopPropagation();
-          if (!audioManager.unlocked) audioManager.unlock(true);
-          movePointerId = e.pointerId;
-          movePad.setPointerCapture(e.pointerId);
-          updateMove(e.clientX, e.clientY);
-        });
-        movePad.addEventListener("pointermove", (e) => {
-          if (e.pointerId === movePointerId) updateMove(e.clientX, e.clientY);
-        });
-        const endMove = (e) => {
-          if (e.pointerId === movePointerId) {
-            movePointerId = null;
-            moveKnob.style.transform = "translate(0px, 0px)";
-            mp.moveVec = { x: 0, y: 0 };
-          }
-        };
-        movePad.addEventListener("pointerup", endMove);
-        movePad.addEventListener("pointercancel", endMove);
-      }
-
-      // Phone Right HUD (360 Aim & Shoot)
-      const shootPad = $mp("hud-shoot-pad");
-      const shootKnob = $mp("hud-shoot-knob");
-      if (shootPad && shootKnob) {
-        let shootPointerId = null;
-        const maxR = 36;
-        const updateShoot360 = (clientX, clientY) => {
-          const r = shootPad.getBoundingClientRect();
-          const ox = r.left + r.width / 2;
-          const oy = r.top + r.height / 2;
-          let dx = clientX - ox;
-          let dy = clientY - oy;
-          const dist = Math.hypot(dx, dy);
-          if (dist > maxR) {
-            dx = (dx / dist) * maxR;
-            dy = (dy / dist) * maxR;
-          }
-          shootKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-          if (dist > 6) {
-            mp.aimVec = { x: dx / maxR, y: dy / maxR };
-            mp.shootingTouch = true;
-          } else {
-            mp.aimVec = { x: 0, y: 0 };
-            mp.shootingTouch = true;
-          }
-        };
-        shootPad.addEventListener("pointerdown", (e) => {
-          e.preventDefault(); e.stopPropagation();
-          if (!audioManager.unlocked) audioManager.unlock(true);
-          shootPointerId = e.pointerId;
-          shootPad.setPointerCapture(e.pointerId);
-          updateShoot360(e.clientX, e.clientY);
-        });
-        shootPad.addEventListener("pointermove", (e) => {
-          if (e.pointerId === shootPointerId) updateShoot360(e.clientX, e.clientY);
-        });
-        const endShoot = (e) => {
-          if (e.pointerId === shootPointerId) {
-            shootPointerId = null;
-            shootKnob.style.transform = "translate(0px, 0px)";
-            mp.aimVec = { x: 0, y: 0 };
-            mp.shootingTouch = false;
-          }
-        };
-        shootPad.addEventListener("pointerup", endShoot);
-        shootPad.addEventListener("pointercancel", endShoot);
-      }
-    }
-
-    function broadcastMpState(includeBullets = true) {
-      if (!mp.channel || !mp.roomCode) return;
-      const me = mp.players.find((p) => p.id === mp.playerId);
-      mp.channel.send({
-        type: "broadcast",
-        event: "sync",
-        payload: {
-          senderId: mp.playerId,
-          me: me || null,
-          players: mp.isHost ? mp.players : null,
-          matchState: mp.isHost ? mp.matchState : null,
-          bullets: includeBullets ? mp.bullets : null
-        }
-      });
-    }
-
-    function applyIncomingMpSync(payload) {
-      if (!payload || payload.senderId === mp.playerId) return;
-
-      if (Array.isArray(payload.players)) {
-        // Merge host authoritative state while keeping local position smooth for self
-        const localMe = mp.players.find((p) => p.id === mp.playerId);
-        mp.players = payload.players.map((hp) => {
-          if (hp.id === mp.playerId && localMe && mp.matchState.active && hp.alive && !hp.spectating) {
-            return { ...hp, x: localMe.x, y: localMe.y, aimAngle: localMe.aimAngle, charId: mp.selectedCharId || hp.charId };
-          }
-          return { ...hp };
-        });
-      } else if (payload.me) {
-        const idx = mp.players.findIndex((p) => p.id === payload.me.id);
-        if (idx >= 0) {
-          // Enforce exclusive character lock: if another player picked same charId, clear conflicting pick
-          if (payload.me.charId && mp.selectedCharId === payload.me.charId && payload.me.id !== mp.playerId) {
-            mp.selectedCharId = null;
-          }
-          mp.players[idx] = { ...mp.players[idx], ...payload.me };
-        } else {
-          mp.players.push(payload.me);
-        }
-      }
-
-      if (payload.matchState) {
-        const prevPhase = mp.matchState.phaseNumber;
-        const wasFinished = mp.matchState.phase === "FINISHED";
-        mp.matchState = { ...payload.matchState };
-        if (mp.matchState.phaseNumber > prevPhase && mp.matchState.active) {
-          $mp("shooter-phase-pill").textContent = mp.matchState.ffa
-            ? `PHASE ${mp.matchState.phaseNumber} // FREE FIGHT (FFA)`
-            : `PHASE ${mp.matchState.phaseNumber} // ${mp.matchState.phase}`;
-          showShooterToast(`PHASE ${mp.matchState.phaseNumber} — ALL HP RESET TO 100!`);
-        }
-        if (mp.matchState.winner && (!wasFinished || !mp.lastWinnerMember || mp.lastWinnerMember.id !== mp.matchState.winner.id)) {
-          showGrandWinnerShowcase(mp.matchState.winner, "");
-        }
-      }
-
-      if (Array.isArray(payload.bullets)) {
-        mp.bullets = payload.bullets;
-      }
-
-      renderPlayers();
-    }
-
-    function showRoom(code, asHost) {
+    function enterRoomUi(code) {
       mp.roomCode = code;
-      mp.isHost = asHost;
-      hideGrandWinnerShowcase();
       $mp("mp-lobby").classList.add("mp-hidden");
       $mp("mp-room").classList.remove("mp-hidden");
       $mp("mp-display-code").textContent = code;
@@ -5600,163 +4810,680 @@
       startShooterLoop();
     }
 
-    function leaveRoom() {
-      if (mp.channel && mp.client) {
-        try { mp.client.removeChannel(mp.channel); } catch (_) {}
-      }
-      mp.channel = null;
+    function resetRoomUi() {
       mp.roomCode = "";
       mp.isHost = false;
       mp.players = [];
       mp.bullets = [];
+      mp.obstacles = createArenaObstacles();
       mp.matchState = { active: false, phase: "LOBBY", phaseNumber: 1, ffa: false, winner: null };
-      if (mp.animFrameId) { cancelAnimationFrame(mp.animFrameId); mp.animFrameId = null; }
       hideGrandWinnerShowcase();
+      exitHorizontalFullScreen();
       $mp("mp-room").classList.add("mp-hidden");
       $mp("mp-lobby").classList.remove("mp-hidden");
+      $mp("shooter-mode-label").textContent = "MATCH: WAITING";
+      $mp("shooter-phase-pill").textContent = "LOBBY";
       renderCharacterColumn();
-      setMpStatus("Left room.");
     }
 
-    function randomCode() {
+    function hasSupabase() {
+      return window.supabase && typeof window.supabase.createClient === "function" &&
+             !SUPABASE_URL.includes("YOUR_PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+    }
+
+    function makeCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function mergeIncomingPlayer(incoming) {
+      if (!incoming || !incoming.id) return;
+      const idx = mp.players.findIndex((p) => p.id === incoming.id);
+      if (idx >= 0) {
+        mp.players[idx] = { ...mp.players[idx], ...incoming };
+      } else {
+        mp.players.push({
+          hp: MAX_HP,
+          alive: true,
+          spectating: false,
+          team: "UNASSIGNED",
+          x: 200 + mp.players.length * 60,
+          y: 260,
+          aimAngle: 0,
+          ...incoming
+        });
+      }
+      if (incoming.id === mp.playerId && incoming.charId) {
+        mp.selectedCharId = incoming.charId;
+      }
+    }
+
+    function applyRemoteRoomSnapshot(payload) {
+      if (!payload || payload.senderId === mp.playerId) return;
+
+      if (payload.type === "player_joined" && payload.player) {
+        mergeIncomingPlayer(payload.player);
+        // Host re-broadcasts full roster so new joiner sees everyone immediately
+        if (mp.isHost) {
+          broadcastMpState(true);
+        }
+        renderPlayers();
+        return;
+      }
+
+      if (payload.type === "player_left" && payload.playerId) {
+        mp.players = mp.players.filter((p) => p.id !== payload.playerId);
+        renderPlayers();
+        return;
+      }
+
+      if (payload.type === "state_sync") {
+        if (Array.isArray(payload.players)) {
+          payload.players.forEach((remoteP) => {
+            if (!remoteP || !remoteP.id) return;
+            if (remoteP.id === mp.playerId && mp.matchState.active) {
+              // Keep local position & HP authoritative during active movement, sync team/spectate
+              const me = mp.players.find((x) => x.id === mp.playerId);
+              if (me) {
+                me.team = remoteP.team;
+                me.spectating = remoteP.spectating;
+                if (remoteP.charId) me.charId = remoteP.charId;
+              }
+            } else {
+              mergeIncomingPlayer(remoteP);
+            }
+          });
+        }
+        if (payload.matchState) {
+          const prevPhaseNum = mp.matchState.phaseNumber;
+          mp.matchState = { ...mp.matchState, ...payload.matchState };
+          if (mp.matchState.active) {
+            $mp("shooter-mode-label").textContent = "MATCH: SQUAD SHOOTER LIVE";
+            $mp("shooter-phase-pill").textContent = `PHASE ${mp.matchState.phaseNumber} // ${mp.matchState.phase}`;
+            if (payload.matchState.phaseNumber > prevPhaseNum) {
+              const me = mp.players.find((x) => x.id === mp.playerId);
+              if (me && !me.spectating) { me.hp = MAX_HP; me.alive = true; }
+              showShooterToast(`PHASE ${payload.matchState.phaseNumber} — HP & COVER RESET!`);
+            }
+          } else if (mp.matchState.phase === "FINISHED" && mp.matchState.winner) {
+            const winMember = getMemberById(mp.matchState.winner.id) || mp.matchState.winner;
+            const winPlayer = mp.players.find((p) => p.charId === winMember.id);
+            showGrandWinnerShowcase(winMember, winPlayer ? winPlayer.name : "");
+          }
+        }
+        if (Array.isArray(payload.obstacles)) {
+          mp.obstacles = payload.obstacles;
+        }
+        renderPlayers();
+        return;
+      }
+
+      if (payload.type === "player_pose") {
+        const target = mp.players.find((p) => p.id === payload.playerId);
+        if (target && payload.playerId !== mp.playerId) {
+          target.x = payload.x;
+          target.y = payload.y;
+          target.aimAngle = payload.aimAngle;
+          target.hp = payload.hp;
+          target.alive = payload.alive;
+        }
+        return;
+      }
+
+      if (payload.type === "bullet_shot" && payload.bullet) {
+        if (payload.bullet.ownerId !== mp.playerId) {
+          mp.bullets.push(payload.bullet);
+          mp.flashes.push({ x: payload.bullet.x, y: payload.bullet.y, ttl: 5 });
+        }
+        return;
+      }
+
+      if (payload.type === "player_hit" && payload.targetId === mp.playerId) {
+        const me = mp.players.find((p) => p.id === mp.playerId);
+        if (me && !me.spectating && me.alive) {
+          me.hp = Math.max(0, (me.hp ?? MAX_HP) - BULLET_DAMAGE);
+          if (me.hp <= 0) {
+            me.hp = 0;
+            me.alive = false;
+            showShooterToast("YOU WERE ELIMINATED!");
+          }
+          broadcastMpState(true);
+        }
+      }
+    }
+
+    function sendChannelEvent(payload) {
+      const fullPayload = { ...payload, senderId: mp.playerId };
+      if (mp.channel) {
+        mp.channel.send({ type: "broadcast", event: "room_state", payload: fullPayload });
+      }
+      if (mp.localBus) {
+        mp.localBus.postMessage({ roomCode: mp.roomCode, payload: fullPayload });
+      }
+    }
+
+    function broadcastMpState(force = false) {
+      const now = performance.now();
+      if (!force && now - mp.lastSyncTime < 90) return;
+      mp.lastSyncTime = now;
+      if (!mp.roomCode) return;
+
+      sendChannelEvent({
+        type: "state_sync",
+        players: mp.players,
+        matchState: mp.matchState,
+        obstacles: mp.obstacles
+      });
     }
 
     async function connectRoom(code, asHost) {
-      if (!window.supabase || SUPABASE_URL.includes("YOUR_PROJECT")) {
-        // Local fallback preview mode if Supabase keys are placeholders
-        mp.nickname = ($mp("mp-nickname").value || "").trim() || (asHost ? "Host" : "Guest");
-        mp.players = [{
-          id: mp.playerId,
-          name: mp.nickname,
-          charId: mp.selectedCharId,
-          isHost: asHost,
-          team: "ALPHA",
-          hp: MAX_HP,
-          x: 160,
-          y: 220,
-          aimAngle: 0,
-          alive: true,
-          spectating: false
-        }];
-        showRoom(code, asHost);
-        setMpStatus("Local preview active (add Supabase URL & anon key for cross-device online sync).");
+      const nick = ($mp("mp-nickname").value || "").trim();
+      if (!nick) { setMpStatus("Enter a nickname first."); return; }
+      if (!mp.selectedCharId) {
+        setMpStatus("Pick one character from the MEMBERS column first.");
+        return;
+      }
+
+      const takenByOther = mp.players.find((p) => p.charId === mp.selectedCharId && p.id !== mp.playerId);
+      if (takenByOther) {
+        setMpStatus(`${getMemberById(mp.selectedCharId)?.name} is already taken by ${takenByOther.name}. Pick another.`);
+        return;
+      }
+
+      if (!audioManager.unlocked) audioManager.unlock(true);
+      mp.nickname = nick;
+      mp.isHost = asHost;
+
+      const mePlayer = {
+        id: mp.playerId,
+        name: nick,
+        charId: mp.selectedCharId,
+        isHost: asHost,
+        hp: MAX_HP,
+        alive: true,
+        spectating: false,
+        team: "UNASSIGNED",
+        x: asHost ? 150 : 780,
+        y: 260,
+        aimAngle: asHost ? 0 : Math.PI
+      };
+
+      mp.players = [mePlayer];
+      if (mp.channel && mp.client) {
+        try { await mp.client.removeChannel(mp.channel); } catch (_) {}
+        mp.channel = null;
+      }
+      if (mp.localBus) {
+        mp.localBus.close();
+        mp.localBus = null;
+      }
+
+      if (typeof BroadcastChannel !== "undefined") {
+        mp.localBus = new BroadcastChannel(`committee_room_${code}`);
+        mp.localBus.onmessage = (ev) => {
+          if (ev.data && ev.data.roomCode === mp.roomCode) {
+            applyRemoteRoomSnapshot(ev.data.payload);
+          }
+        };
+      }
+
+      if (!hasSupabase()) {
+        enterRoomUi(code);
+        setMpStatus(`Room ${code} ready (Local/Broadcast sync active; add Supabase keys for cross-device internet).`);
+        sendChannelEvent({ type: "player_joined", player: mePlayer });
         return;
       }
 
       if (!mp.client) mp.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      mp.nickname = ($mp("mp-nickname").value || "").trim() || (asHost ? "Host" : "Guest");
+      setMpStatus("Connecting to room...");
 
-      const myRecord = {
-        id: mp.playerId,
-        name: mp.nickname,
-        charId: mp.selectedCharId,
-        isHost: asHost,
-        team: asHost ? "ALPHA" : "BETA",
-        hp: MAX_HP,
-        x: asHost ? 150 : 750,
-        y: 220,
-        aimAngle: asHost ? 0 : Math.PI,
-        alive: true,
-        spectating: false
-      };
-      mp.players = [myRecord];
-
-      setMpStatus("Connecting...");
-      const channel = mp.client.channel(`room:${code}`, { config: { presence: { key: mp.playerId } } });
-
-      channel.on("presence", { event: "sync" }, () => {
-        const stateObj = channel.presenceState();
-        const presentList = Object.values(stateObj).flat().map((x) => x.profile).filter(Boolean);
-        if (presentList.length) {
-          mp.players = presentList.map((pr) => {
-            const existing = mp.players.find((p) => p.id === pr.id);
-            return { ...pr, ...(existing || {}) };
+      const ch = mp.client.channel(`room:${code}`, { config: { presence: { key: mp.playerId } } });
+      ch.on("presence", { event: "sync" }, () => {
+        const presenceState = ch.presenceState();
+        const activeIds = new Set(Object.keys(presenceState));
+        Object.values(presenceState).forEach((arr) => {
+          arr.forEach((meta) => {
+            if (meta && meta.id) mergeIncomingPlayer(meta);
           });
-        }
+        });
+        mp.players = mp.players.filter((p) => p.id === mp.playerId || activeIds.has(p.id));
         renderPlayers();
       });
 
-      channel.on("broadcast", { event: "sync" }, ({ payload }) => {
-        applyIncomingMpSync(payload);
-      });
+      ch.on("broadcast", { event: "room_state" }, ({ payload }) => applyRemoteRoomSnapshot(payload));
 
-      channel.subscribe(async (status) => {
+      ch.subscribe(async (status) => {
         if (status === "SUBSCRIBED") {
-          mp.channel = channel;
-          await channel.track({ profile: myRecord });
-          showRoom(code, asHost);
-          broadcastMpState(true);
-          setMpStatus(`Connected to room ${code}. Pick a character and start!`);
+          mp.channel = ch;
+          await ch.track(mePlayer);
+          enterRoomUi(code);
+          setMpStatus(`Connected to room ${code}`);
+          sendChannelEvent({ type: "player_joined", player: mePlayer });
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setMpStatus("Connection failed. Check Supabase Realtime settings.");
+          setMpStatus(`Connection issue on ${code}. Retrying via local sync...`);
+          enterRoomUi(code);
         }
       });
+    }
+
+    async function leaveRoom() {
+      if (mp.roomCode) {
+        sendChannelEvent({ type: "player_left", playerId: mp.playerId });
+      }
+      if (mp.channel && mp.client) {
+        try { await mp.client.removeChannel(mp.channel); } catch (_) {}
+      }
+      if (mp.localBus) {
+        mp.localBus.close();
+        mp.localBus = null;
+      }
+      mp.channel = null;
+      if (mp.animFrameId) cancelAnimationFrame(mp.animFrameId);
+      resetRoomUi();
+      setMpStatus("Left room.");
+    }
+
+    function circleIntersectsRect(cx, cy, r, rect) {
+      const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+      const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx * dx + dy * dy) < (r * r);
+    }
+
+    function tryShootBullet(player, angle) {
+      const now = performance.now();
+      if (now - mp.lastShotTime < 165) return;
+      mp.lastShotTime = now;
+
+      const bx = player.x + Math.cos(angle) * 24;
+      const by = player.y + Math.sin(angle) * 24;
+      const bullet = {
+        id: "b_" + Math.random().toString(36).slice(2, 9),
+        ownerId: player.id,
+        team: player.team,
+        x: bx,
+        y: by,
+        vx: Math.cos(angle) * BULLET_SPEED,
+        vy: Math.sin(angle) * BULLET_SPEED,
+        ttl: 95
+      };
+      mp.bullets.push(bullet);
+      mp.flashes.push({ x: bx, y: by, ttl: 5 });
+      audioManager.playFunnySfx("gunshot");
+      sendChannelEvent({ type: "bullet_shot", bullet });
+    }
+
+    function updateShooterSimulation() {
+      const canvas = $mp("shooter-canvas");
+      if (!canvas) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      const me = mp.players.find((p) => p.id === mp.playerId);
+
+      if (me && !me.spectating && me.alive && mp.matchState.active) {
+        let mx = mp.moveVec.x;
+        let my = mp.moveVec.y;
+        if (mp.keys["KeyA"] || mp.keys["ArrowLeft"]) mx -= 1;
+        if (mp.keys["KeyD"] || mp.keys["ArrowRight"]) mx += 1;
+        if (mp.keys["KeyW"] || mp.keys["ArrowUp"]) my -= 1;
+        if (mp.keys["KeyS"] || mp.keys["ArrowDown"]) my += 1;
+        const mag = Math.hypot(mx, my);
+        if (mag > 0) {
+          mx /= mag;
+          my /= mag;
+          const nextX = Math.max(24, Math.min(w - 24, me.x + mx * PLAYER_SPEED));
+          const blockedX = mp.obstacles.some((ob) => ob.hp > 0 && circleIntersectsRect(nextX, me.y, 18, ob));
+          if (!blockedX) me.x = nextX;
+
+          const nextY = Math.max(24, Math.min(h - 24, me.y + my * PLAYER_SPEED));
+          const blockedY = mp.obstacles.some((ob) => ob.hp > 0 && circleIntersectsRect(me.x, nextY, 18, ob));
+          if (!blockedY) me.y = nextY;
+        }
+
+        const aimMag = Math.hypot(mp.aimVec.x, mp.aimVec.y);
+        if (aimMag > 0.18) {
+          me.aimAngle = Math.atan2(mp.aimVec.y, mp.aimVec.x);
+          tryShootBullet(me, me.aimAngle);
+        } else {
+          me.aimAngle = mp.mouseAimAngle;
+          if (mp.mouseDown || mp.keys["Space"] || mp.shootingTouch) {
+            tryShootBullet(me, me.aimAngle);
+          }
+        }
+
+        sendChannelEvent({
+          type: "player_pose",
+          playerId: me.id,
+          x: me.x,
+          y: me.y,
+          aimAngle: me.aimAngle,
+          hp: me.hp,
+          alive: me.alive
+        });
+      }
+
+      for (let i = mp.bullets.length - 1; i >= 0; i -= 1) {
+        const b = mp.bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.ttl -= 1;
+
+        if (b.x < 0 || b.x > w || b.y < 0 || b.y > h || b.ttl <= 0) {
+          mp.bullets.splice(i, 1);
+          continue;
+        }
+
+        const hitObstacle = mp.obstacles.find((ob) => ob.hp > 0 && b.x >= ob.x && b.x <= ob.x + ob.w && b.y >= ob.y && b.y <= ob.y + ob.h);
+        if (hitObstacle) {
+          hitObstacle.hp = Math.max(0, hitObstacle.hp - BULLET_DAMAGE);
+          mp.sparks.push({ x: b.x, y: b.y, text: "COVER", ttl: 12 });
+          mp.bullets.splice(i, 1);
+          continue;
+        }
+
+        let hitSomeone = false;
+        for (const target of mp.players) {
+          if (!target.charId || target.spectating || !target.alive || target.id === b.ownerId) continue;
+          if (!mp.matchState.ffa && target.team === b.team) continue;
+          const dist = Math.hypot(target.x - b.x, target.y - b.y);
+          if (dist < 20) {
+            hitSomeone = true;
+            mp.sparks.push({ x: b.x, y: b.y, text: `-${BULLET_DAMAGE}`, ttl: 16 });
+            if (target.id === mp.playerId) {
+              target.hp = Math.max(0, (target.hp ?? MAX_HP) - BULLET_DAMAGE);
+              if (target.hp <= 0) {
+                target.hp = 0;
+                target.alive = false;
+              }
+              broadcastMpState(true);
+            } else {
+              sendChannelEvent({ type: "player_hit", targetId: target.id, attackerId: b.ownerId });
+            }
+            break;
+          }
+        }
+        if (hitSomeone) {
+          mp.bullets.splice(i, 1);
+        }
+      }
+
+      if (mp.isHost && mp.matchState.active) {
+        advancePhaseIfNeededOnHost();
+      }
+
+      const hpLabel = $mp("shooter-my-hp");
+      if (hpLabel) {
+        if (!me || me.spectating) hpLabel.textContent = "HP: SPEC";
+        else hpLabel.textContent = `HP: ${Math.max(0, Math.round(me.hp ?? MAX_HP))} / ${MAX_HP}`;
+      }
+    }
+
+    function drawShooterArena() {
+      const canvas = $mp("shooter-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = "#0e130e";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#1b231b";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 48) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 48) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      // Draw cover obstacles
+      mp.obstacles.forEach((ob) => {
+        if (ob.hp <= 0) return;
+        const ratio = Math.max(0.2, ob.hp / ob.maxHp);
+        ctx.fillStyle = "#3c4732";
+        ctx.strokeStyle = "#d4a437";
+        ctx.lineWidth = 2;
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+
+        ctx.fillStyle = "#111410";
+        ctx.fillRect(ob.x + 4, ob.y - 10, ob.w - 8, 5);
+        ctx.fillStyle = ratio > 0.45 ? "#6ee787" : "#e46639";
+        ctx.fillRect(ob.x + 4, ob.y - 10, (ob.w - 8) * ratio, 5);
+      });
+
+      mp.players.forEach((p) => {
+        if (!p.charId || p.spectating) return;
+        const mem = getMemberById(p.charId);
+        const isAlpha = p.team === "ALPHA";
+        const color = mp.matchState.ffa ? "#d4a437" : (isAlpha ? "#58a6ff" : "#e46639");
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (!p.alive) ctx.globalAlpha = 0.32;
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fillStyle = "#1b2119";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(p.aimAngle) * 12, Math.sin(p.aimAngle) * 12);
+        ctx.lineTo(Math.cos(p.aimAngle) * 26, Math.sin(p.aimAngle) * 26);
+        ctx.strokeStyle = "#f5d142";
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        ctx.globalAlpha = p.alive ? 1 : 0.45;
+        ctx.fillStyle = "#e3ddc8";
+        ctx.font = "bold 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`${p.name} (${mem ? mem.name : ""})`, 0, -28);
+
+        ctx.fillStyle = "#111410";
+        ctx.fillRect(-18, -23, 36, 5);
+        const hpPct = Math.max(0, Math.min(1, (p.hp ?? MAX_HP) / MAX_HP));
+        ctx.fillStyle = hpPct > 0.35 ? "#6ee787" : "#ff6b6b";
+        ctx.fillRect(-18, -23, 36 * hpPct, 5);
+
+        ctx.restore();
+      });
+
+      mp.bullets.forEach((b) => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffe66d";
+        ctx.fill();
+      });
+
+      for (let i = mp.flashes.length - 1; i >= 0; i -= 1) {
+        const fl = mp.flashes[i];
+        ctx.beginPath();
+        ctx.arc(fl.x, fl.y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(228, 102, 57, 0.65)";
+        ctx.fill();
+        fl.ttl -= 1;
+        if (fl.ttl <= 0) mp.flashes.splice(i, 1);
+      }
+
+      for (let i = mp.sparks.length - 1; i >= 0; i -= 1) {
+        const sp = mp.sparks[i];
+        ctx.fillStyle = "#ffd166";
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(sp.text, sp.x, sp.y - (16 - sp.ttl));
+        sp.ttl -= 1;
+        if (sp.ttl <= 0) mp.sparks.splice(i, 1);
+      }
+    }
+
+    function startShooterLoop() {
+      if (mp.animFrameId) cancelAnimationFrame(mp.animFrameId);
+      const tick = () => {
+        updateShooterSimulation();
+        drawShooterArena();
+        mp.animFrameId = requestAnimationFrame(tick);
+      };
+      mp.animFrameId = requestAnimationFrame(tick);
+    }
+
+    function setupShooterControls() {
+      window.addEventListener("keydown", (e) => { mp.keys[e.code] = true; });
+      window.addEventListener("keyup", (e) => { mp.keys[e.code] = false; });
+
+      const canvas = $mp("shooter-canvas");
+      if (canvas) {
+        canvas.addEventListener("pointermove", (e) => {
+          const me = mp.players.find((p) => p.id === mp.playerId);
+          if (!me) return;
+          const rect = canvas.getBoundingClientRect();
+          const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+          const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+          mp.mouseAimAngle = Math.atan2(cy - me.y, cx - me.x);
+        });
+        canvas.addEventListener("pointerdown", () => { mp.mouseDown = true; });
+        window.addEventListener("pointerup", () => { mp.mouseDown = false; });
+      }
+
+      const movePad = $mp("hud-move-pad");
+      const moveKnob = $mp("hud-move-knob");
+      if (movePad && moveKnob) {
+        let moveTouchId = null;
+        const maxR = 36;
+        const updateMove = (clientX, clientY) => {
+          const r = movePad.getBoundingClientRect();
+          const dx = clientX - (r.left + r.width / 2);
+          const dy = clientY - (r.top + r.height / 2);
+          const dist = Math.hypot(dx, dy);
+          const clamped = Math.min(maxR, dist);
+          const ang = Math.atan2(dy, dx);
+          const kx = dist > 0 ? Math.cos(ang) * clamped : 0;
+          const ky = dist > 0 ? Math.sin(ang) * clamped : 0;
+          moveKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+          mp.moveVec.x = kx / maxR;
+          mp.moveVec.y = ky / maxR;
+        };
+        const resetMove = () => {
+          moveTouchId = null;
+          moveKnob.style.transform = "translate(0px, 0px)";
+          mp.moveVec.x = 0;
+          mp.moveVec.y = 0;
+        };
+        movePad.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          const t = e.changedTouches[0];
+          moveTouchId = t.identifier;
+          updateMove(t.clientX, t.clientY);
+        }, { passive: false });
+        movePad.addEventListener("touchmove", (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier === moveTouchId) updateMove(t.clientX, t.clientY);
+          }
+        }, { passive: false });
+        movePad.addEventListener("touchend", resetMove);
+        movePad.addEventListener("touchcancel", resetMove);
+      }
+
+      const shootPad = $mp("hud-shoot-pad");
+      const shootKnob = $mp("hud-shoot-knob");
+      if (shootPad && shootKnob) {
+        let shootTouchId = null;
+        const maxR = 36;
+        const updateAim360 = (clientX, clientY) => {
+          const r = shootPad.getBoundingClientRect();
+          const dx = clientX - (r.left + r.width / 2);
+          const dy = clientY - (r.top + r.height / 2);
+          const dist = Math.hypot(dx, dy);
+          const clamped = Math.min(maxR, dist);
+          const ang = Math.atan2(dy, dx);
+          const kx = dist > 0 ? Math.cos(ang) * clamped : 0;
+          const ky = dist > 0 ? Math.sin(ang) * clamped : 0;
+          shootKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+          if (dist > 6) {
+            mp.aimVec.x = Math.cos(ang);
+            mp.aimVec.y = Math.sin(ang);
+            mp.shootingTouch = true;
+          } else {
+            mp.aimVec.x = 0;
+            mp.aimVec.y = 0;
+            mp.shootingTouch = false;
+          }
+        };
+        const resetShoot360 = () => {
+          shootTouchId = null;
+          shootKnob.style.transform = "translate(0px, 0px)";
+          mp.aimVec.x = 0;
+          mp.aimVec.y = 0;
+          mp.shootingTouch = false;
+        };
+        shootPad.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          const t = e.changedTouches[0];
+          shootTouchId = t.identifier;
+          updateAim360(t.clientX, t.clientY);
+        }, { passive: false });
+        shootPad.addEventListener("touchmove", (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier === shootTouchId) updateAim360(t.clientX, t.clientY);
+          }
+        }, { passive: false });
+        shootPad.addEventListener("touchend", resetShoot360);
+        shootPad.addEventListener("touchcancel", resetShoot360);
+      }
     }
 
     function setupMultiplayer() {
       renderCharacterColumn();
       setupShooterControls();
 
-      $mp("mp-create")?.addEventListener("click", () => {
-        if (!audioManager.unlocked) audioManager.unlock(true);
-        connectRoom(randomCode(), true);
-      });
-
-      $mp("mp-join")?.addEventListener("click", () => {
-        if (!audioManager.unlocked) audioManager.unlock(true);
+      $mp("mp-create").addEventListener("click", () => connectRoom(makeCode(), true));
+      $mp("mp-join").addEventListener("click", () => {
         const code = ($mp("mp-room-code").value || "").trim().toUpperCase();
-        if (code.length < 4) return setMpStatus("Enter a valid room code.");
+        if (code.length !== 6) { setMpStatus("Enter a valid six-character code."); return; }
         connectRoom(code, false);
       });
-
-      $mp("mp-start-match")?.addEventListener("click", () => {
-        startMatchOnHost();
+      $mp("mp-copy").addEventListener("click", () => {
+        navigator.clipboard?.writeText(mp.roomCode);
+        setMpStatus(`Copied code ${mp.roomCode}.`);
       });
-
-      $mp("mp-copy")?.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(mp.roomCode);
-          setMpStatus(`Copied code ${mp.roomCode}`);
-        } catch (_) {
-          setMpStatus(`Room code: ${mp.roomCode}`);
-        }
-      });
-
-      $mp("mp-leave")?.addEventListener("click", leaveRoom);
-
-      $mp("mp-win-replay-audio")?.addEventListener("click", () => {
+      $mp("mp-start-match").addEventListener("click", startMatchOnHost);
+      $mp("mp-exit-shooter-fs").addEventListener("click", exitHorizontalFullScreen);
+      $mp("mp-leave").addEventListener("click", leaveRoom);
+      $mp("mp-win-replay-audio").addEventListener("click", () => {
         if (mp.lastWinnerMember) audioManager.playTouchSound(mp.lastWinnerMember);
       });
     }
 
     /* ==========================================================================
-       BOOT
+       BOOT SEQUENCE
        ========================================================================== */
-    function initApp() {
+    function initCommitteeApp() {
       renderMainScene();
-      renderRoster();
       renderMemoryWall();
-      renderSoundRoom();
       renderAbout();
+      setupAudioDeck();
       setupNavigation();
       setupStageTouchAndProps();
-      setupModalAndEasterEggs();
-      setupAudioDeck();
       setupGames();
       setupMultiplayer();
+      setupModalAndEasterEggs();
       startBlinkingLoop();
       startAutonomousLife();
+      setTimeout(() => triggerCharacter("ragib", { silent: true, quietLog: true }), 450);
     }
 
-    document.addEventListener("DOMContentLoaded", initApp);
+    document.addEventListener("DOMContentLoaded", initCommitteeApp);
   </script>
 </body>
 </html>

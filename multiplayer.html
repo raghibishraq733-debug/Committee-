@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Committee — Multiplayer</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #101014;
+    color: #f5f5f5;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 460px;
+    background: #1b1b22;
+    padding: 30px;
+    border-radius: 18px;
+    border: 1px solid #33333d;
+}
+
+h1 { text-align: center; margin-bottom: 5px; }
+.subtitle { text-align: center; color: #999; margin-bottom: 30px; }
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 9px 0;
+    border-radius: 9px;
+    border: 1px solid #41414b;
+    background: #111116;
+    color: white;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 9px;
+    background: #a78bfa;
+    color: #17131f;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button:hover { opacity: .85; }
+button:disabled { opacity: .5; cursor: wait; }
+
+.secondary {
+    background: #30303a;
+    color: white;
+}
+
+.hidden { display: none; }
+
+.divider {
+    text-align: center;
+    color: #777;
+    margin: 20px;
+}
+
+.status {
+    text-align: center;
+    color: #a78bfa;
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.room-code {
+    font-size: 34px;
+    letter-spacing: 7px;
+    text-align: center;
+    color: #c4b5fd;
+    margin: 20px 0;
+    font-weight: bold;
+}
+
+.player {
+    background: #292932;
+    padding: 13px;
+    border-radius: 8px;
+    margin: 8px 0;
+    display: flex;
+    justify-content: space-between;
+}
+
+.host { color: #c4b5fd; font-size: 12px; }
+
+#players { margin-top: 15px; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>COMMITTEE</h1>
+    <p class="subtitle">The gang is getting together.</p>
+
+    <div id="lobby">
+
+        <input id="nickname" maxlength="20"
+               placeholder="Your nickname">
+
+        <button id="createBtn" onclick="createRoom()">
+            CREATE A ROOM
+        </button>
+
+        <div class="divider">OR JOIN YOUR FRIENDS</div>
+
+        <input id="roomCode" maxlength="6"
+               placeholder="Enter room code">
+
+        <button class="secondary" id="joinBtn"
+                onclick="joinRoom()">
+            JOIN ROOM
+        </button>
+
+    </div>
+
+    <div id="room" class="hidden">
+
+        <p style="text-align:center;color:#999">
+            YOUR ROOM CODE
+        </p>
+
+        <div class="room-code" id="displayCode"></div>
+
+        <button class="secondary" onclick="copyCode()">
+            COPY ROOM CODE
+        </button>
+
+        <h3>Players in the room</h3>
+
+        <div id="players"></div>
+
+        <button onclick="leaveRoom()" class="secondary">
+            LEAVE ROOM
+        </button>
+
+    </div>
+
+    <div id="status" class="status">Connecting...</div>
+
+</div>
+
+<script>
+
+// ====================================
+// SUPABASE CONFIGURATION
+// ====================================
+
+const SUPABASE_URL =
+"https://ckfnspddxqikaytagbbo.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_Qbmzesn1TwYRPf65TTL5JQ_nZQ5p87t";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// ====================================
+// VARIABLES
+// ====================================
+
+let currentUser = null;
+let currentRoom = null;
+let realtimeChannel = null;
+
+// ====================================
+// STATUS
+// ====================================
+
+function message(text) {
+    document.getElementById("status").textContent = text;
+}
+
+// ====================================
+// AUTHENTICATION
+// ====================================
+
+async function initialize() {
+
+    try {
+
+        const { data, error } = await db.auth.getSession();
+
+        if (error) throw error;
+
+        if (data.session) {
+            currentUser = data.session.user;
+        } else {
+
+            const { data: authData, error: authError } =
+                await db.auth.signInAnonymously();
+
+            if (authError) throw authError;
+
+            currentUser = authData.user;
+        }
+
+        message("Connected! Ready to play.");
+
+    } catch (error) {
+
+        message("Connection error: " + error.message);
+
+    }
+}
+
+// ====================================
+// CREATE ROOM
+// ====================================
+
+async function createRoom() {
+
+    const nickname = getNickname();
+
+    if (!nickname) return;
+
+    const button = document.getElementById("createBtn");
+    button.disabled = true;
+
+    try {
+
+        message("Creating room...");
+
+        const code = generateCode();
+
+        const { data: roomData, error } = await db
+            .from("game_rooms")
+            .insert({
+                room_code: code,
+                host_id: currentUser.id,
+                status: "waiting"
+            })
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        const { error: joinError } = await db.rpc(
+            "join_room",
+            {
+                p_room_code: code,
+                p_nickname: nickname
+            }
+        );
+
+        if (joinError) throw joinError;
+
+        currentRoom = roomData;
+
+        await enterRoom();
+
+    } catch (error) {
+
+        message("Error: " + error.message);
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+}
+
+// ====================================
+// JOIN ROOM
+// ====================================
+
+async function joinRoom() {
+
+    const nickname = getNickname();
+
+    if (!nickname) return;
+
+    const code = document.getElementById("roomCode")
+        .value.trim().toUpperCase();
+
+    if (!code) {
+        message("Enter a room code.");
+        return;
+    }
+
+    const button = document.getElementById("joinBtn");
+    button.disabled = true;
+
+    try {
+
+        message("Joining room...");
+
+        const { data, error } = await db.rpc(
+            "join_room",
+            {
+                p_room_code: code,
+                p_nickname: nickname
+            }
+        );
+
+        if (error) throw error;
+
+        const result = Array.isArray(data) ? data[0] : data;
+
+        if (!result || !result.room_id) {
+            throw new Error("Room could not be found.");
+        }
+
+        const { data: roomData, error: roomError } = await db
+            .from("game_rooms")
+            .select("*")
+            .eq("id", result.room_id)
+            .single();
+
+        if (roomError) throw roomError;
+
+        currentRoom = roomData;
+
+        await enterRoom();
+
+    } catch (error) {
+
+        message("Error: " + error.message);
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+}
+
+// ====================================
+// ENTER ROOM
+// ====================================
+
+async function enterRoom() {
+
+    document.getElementById("lobby").classList.add("hidden");
+    document.getElementById("room").classList.remove("hidden");
+
+    document.getElementById("displayCode").textContent =
+        currentRoom.room_code;
+
+    await refreshPlayers();
+
+    subscribeToUpdates();
+
+    message("You're in! Waiting for the gang.");
+
+}
+
+// ====================================
+// LOAD PLAYERS
+// ====================================
+
+async function refreshPlayers() {
+
+    if (!currentRoom) return;
+
+    const { data, error } = await db
+        .from("room_players")
+        .select("user_id, nickname")
+        .eq("room_id", currentRoom.id);
+
+    if (error) {
+        message("Could not load players: " + error.message);
+        return;
+    }
+
+    const container = document.getElementById("players");
+
+    container.innerHTML = "";
+
+    data.forEach(player => {
+
+        const div = document.createElement("div");
+        div.className = "player";
+
+        const name = document.createElement("span");
+        name.textContent = player.nickname;
+
+        const role = document.createElement("span");
+        role.className = "host";
+
+        role.textContent =
+            player.user_id === currentRoom.host_id
+                ? "HOST"
+                : "PLAYER";
+
+        div.appendChild(name);
+        div.appendChild(role);
+
+        container.appendChild(div);
+
+    });
+
+}
+
+// ====================================
+// REALTIME UPDATES
+// ====================================
+
+function subscribeToUpdates() {
+
+    if (realtimeChannel) {
+        db.removeChannel(realtimeChannel);
+    }
+
+    realtimeChannel = db
+        .channel("room-" + currentRoom.id)
+
+        .on(
+            "postgres_changes",
+            {
+                event: "*",
+                schema: "public",
+                table: "room_players",
+                filter: "room_id=eq." + currentRoom.id
+            },
+            () => refreshPlayers()
+        )
+
+        .on(
+            "postgres_changes",
+            {
+                event: "UPDATE",
+                schema: "public",
+                table: "game_rooms",
+                filter: "id=eq." + currentRoom.id
+            },
+            payload => {
+                currentRoom = {
+                    ...currentRoom,
+                    ...payload.new
+                };
+                message("Room updated.");
+            }
+        )
+
+        .subscribe();
+
+}
+
+// ====================================
+// LEAVE ROOM
+// ====================================
+
+async function leaveRoom() {
+
+    try {
+
+        if (realtimeChannel) {
+            await db.removeChannel(realtimeChannel);
+            realtimeChannel = null;
+        }
+
+        const { error } = await db
+            .from("room_players")
+            .delete()
+            .eq("room_id", currentRoom.id)
+            .eq("user_id", currentUser.id);
+
+        if (error) throw error;
+
+        currentRoom = null;
+
+        document.getElementById("room").classList.add("hidden");
+        document.getElementById("lobby").classList.remove("hidden");
+
+        message("You left the room.");
+
+    } catch (error) {
+
+        message("Error leaving room: " + error.message);
+
+    }
+
+}
+
+// ====================================
+// UTILITIES
+// ====================================
+
+function getNickname() {
+
+    const nickname = document.getElementById("nickname")
+        .value.trim();
+
+    if (!nickname) {
+        message("Enter your nickname first.");
+        return null;
+    }
+
+    if (nickname.length > 20) {
+        message("Nickname must be 20 characters or fewer.");
+        return null;
+    }
+
+    return nickname;
+
+}
+
+function generateCode() {
+
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    let code = "";
+
+    for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+    }
+
+    return code;
+
+}
+
+async function copyCode() {
+
+    try {
+        await navigator.clipboard.writeText(currentRoom.room_code);
+        message("Room code copied!");
+    } catch {
+        message("Could not copy. Select the room code manually.");
+    }
+
+}
+
+// ====================================
+// START
+// ====================================
+
+initialize();
+
+</script>
+
+</body>
+</html>

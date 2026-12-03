@@ -2017,7 +2017,7 @@
       }
     }
 
-    /* MULTIPLAYER LOBBY */
+    /* MULTIPLAYER LOBBY & TIC-TAC-TOE */
     .mp-panel {
       max-width: 780px;
       margin: 0 auto;
@@ -2072,6 +2072,80 @@
     .mp-hidden { display: none !important; }
     .mp-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
     .mp-actions button { flex: 1 1 160px; }
+
+    .mp-ttt-box {
+      margin-top: 1.3rem;
+      padding: 1rem;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-grime);
+    }
+    .mp-ttt-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .mp-ttt-turn {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--amber-sulfur);
+      margin-bottom: 0.75rem;
+      padding: 0.45rem 0.65rem;
+      background: var(--bg-void);
+      border-left: 3px solid var(--rust-orange);
+    }
+    .mp-ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(76px, 1fr));
+      gap: 0.55rem;
+      max-width: 320px;
+      margin: 0 auto 0.85rem;
+    }
+    .mp-ttt-cell {
+      aspect-ratio: 1 / 1;
+      background: var(--bg-void);
+      border: 2px solid var(--border-grime);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .mp-ttt-cell:hover:not(:disabled) {
+      border-color: var(--amber-sulfur);
+      background: var(--bg-elevated);
+      transform: translateY(-1px);
+    }
+    .mp-ttt-cell:disabled {
+      cursor: default;
+    }
+    .mp-ttt-cell.is-x {
+      color: var(--rust-glow);
+    }
+    .mp-ttt-cell.is-o {
+      color: var(--amber-sulfur);
+    }
+    .mp-ttt-cell.is-win {
+      background: #2b4c2e;
+      border-color: #6ee787;
+      box-shadow: 0 0 12px rgba(110, 231, 135, 0.35);
+    }
+    .mp-ttt-scores {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cream-muted);
+      margin-bottom: 0.75rem;
+    }
     @media (max-width: 600px) {
       .mp-panel { padding: .85rem; }
     }
@@ -2481,7 +2555,7 @@
     <section id="multiplayer-view" class="view-section" aria-label="Multiplayer Lobby">
       <div class="section-header">
         <h2 class="section-title">MULTIPLAYER // THE GANG ONLINE</h2>
-        <p class="section-subtitle">Create a room, share its code, and bring the Committee together.</p>
+        <p class="section-subtitle">Create a room, share its code, and play Tic-Tac-Toe live with your friend.</p>
       </div>
 
       <div class="mp-panel">
@@ -2514,9 +2588,24 @@
           </div>
           <h3 style="margin-top:1.2rem;color:var(--amber-sulfur);font-family:var(--font-display);">PLAYERS IN THE ROOM</h3>
           <div id="mp-players" aria-live="polite"></div>
-          <p style="color:var(--cream-muted);font:.78rem var(--font-mono);margin-top:.8rem;">
-            The lobby is ready. Multiplayer game modes can be added here next.
-          </p>
+
+          <!-- LIVE TIC-TAC-TOE -->
+          <div id="mp-ttt-box" class="mp-ttt-box" aria-label="Multiplayer Tic-Tac-Toe">
+            <div class="mp-ttt-header">
+              <h3 style="color:var(--amber-sulfur);font-family:var(--font-display);">TIC-TAC-TOE // LIVE MATCH</h3>
+              <span id="mp-ttt-role" style="font:.76rem var(--font-mono);color:var(--olive-bright);">ROLE: ---</span>
+            </div>
+            <div id="mp-ttt-turn" class="mp-ttt-turn">Waiting for opponent to join...</div>
+            <div id="mp-ttt-board" class="mp-ttt-board" role="grid" aria-label="Tic-Tac-Toe Board"></div>
+            <div class="mp-ttt-scores">
+              <span>X (HOST): <strong id="mp-ttt-score-x">0</strong></span>
+              <span>DRAWS: <strong id="mp-ttt-score-d">0</strong></span>
+              <span>O (GUEST): <strong id="mp-ttt-score-o">0</strong></span>
+            </div>
+            <div class="mp-actions" style="margin-top:0.2rem;">
+              <button id="mp-ttt-reset" class="btn-primary" type="button">NEW ROUND / REMATCH</button>
+            </div>
+          </div>
         </div>
         <div id="mp-status" class="mp-status" role="status" aria-live="polite">Connect to enter the lobby.</div>
       </div>
@@ -4866,135 +4955,118 @@
     /* ==========================================================================
        GAME 4: অভাগা শুয়োর (SPINNING WHEEL WITH ALL 10 MEMBERS INCLUDING NAFIZ)
        ========================================================================== */
-    const workWheelGame = {
-      spinning: false,
+    const WHEEL_CHORES = [
+      "Clean the compound barrel",
+      "Buy late-night tea for all 10",
+      "Stand watch under the flickering lamp",
+      "Listen to Ali's entire dalali pitch",
+      "Carry Bipu's extra gear bag",
+      "Write Nafi's marriage paperwork",
+      "Apologize to Billal for existing",
+      "Hold Sayzid's rui mach bucket"
+    ];
+
+    const wheelGame = {
       spins: 0,
-      angle: 0,
-      wheelOrder: [...COMMITTEE_CONFIG.members],
-      tasks: [
-        "scrub the Sector 10 oil drums",
-        "count 400 rui fish at dawn",
-        "broker a deal nobody wants",
-        "explain marriage rules to Nafi",
-        "measure 16 inches with a wet ruler",
-        "survive Billal's morning greeting",
-        "listen to Anam wheeze for 20 minutes",
-        "fix the tilted SECTOR // 10 sign",
-        "sweep the broken crate splinters",
-        "handle Nafiz's late-night Sector 10 alerts"
-      ]
+      currentDeg: 0,
+      spinning: false,
+      slots: []
     };
 
-    function renderWheelLabels() {
+    function buildWorkWheelSlots() {
       const wheel = document.getElementById("work-wheel");
-      wheel.querySelectorAll(".wheel-slot-label").forEach((el) => el.remove());
+      if (!wheel) return;
+      wheel.querySelectorAll(".wheel-slot-label").forEach((n) => n.remove());
+      wheelGame.slots = [];
 
-      const isExpanded = wheel.closest(".game-card")?.classList.contains("is-expanded-game");
-      const count = workWheelGame.wheelOrder.length;
-      const step = 360 / count;
-      const r = isExpanded ? 94 : 65;
+      const members = COMMITTEE_CONFIG.members;
+      const sliceDeg = 360 / members.length;
 
-      workWheelGame.wheelOrder.forEach((m, idx) => {
-        const midAngle = idx * step + step / 2 - 90;
-        const rad = (midAngle * Math.PI) / 180;
-        const x = Math.cos(rad) * r;
-        const y = Math.sin(rad) * r;
-
-        const lbl = document.createElement("div");
-        lbl.className = "wheel-slot-label";
-        lbl.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${midAngle + 90}deg)`;
-        lbl.textContent = m.name;
-        wheel.appendChild(lbl);
+      members.forEach((m, idx) => {
+        const angle = idx * sliceDeg + sliceDeg / 2 - 90;
+        const label = document.createElement("span");
+        label.className = "wheel-slot-label";
+        label.textContent = m.name;
+        label.style.transform = `translate(-50%, -50%) rotate(${angle + 90}deg) translate(0, -68px) rotate(-90deg)`;
+        wheel.appendChild(label);
+        wheelGame.slots.push(m);
       });
     }
 
-    function shuffleArray(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
-
     function beginWheelSpin() {
-      workWheelGame.spinning = true;
-      workWheelGame.spins += 1;
-
-      workWheelGame.wheelOrder = shuffleArray(COMMITTEE_CONFIG.members);
-      renderWheelLabels();
-
-      document.getElementById("wheel-spins").textContent = String(workWheelGame.spins);
-      document.getElementById("wheel-status").textContent = "SPINNING";
-      document.getElementById("wheel-task").textContent = "Shuffling all 10 members & spinning...";
-      audioManager.playFunnySfx("slideWhistle");
-
-      const sliceDeg = 360 / workWheelGame.wheelOrder.length;
-      const targetIndex = Math.floor(Math.random() * workWheelGame.wheelOrder.length);
-      const extraTurns = 4 + Math.floor(Math.random() * 3);
-      const desiredOffset = 360 - (targetIndex * sliceDeg + sliceDeg / 2);
-      const currentMod = ((workWheelGame.angle % 360) + 360) % 360;
-      let delta = desiredOffset - currentMod;
-      if (delta < 0) delta += 360;
-
-      workWheelGame.angle += extraTurns * 360 + delta;
       const wheel = document.getElementById("work-wheel");
-      wheel.style.transform = `rotate(${workWheelGame.angle}deg)`;
+      const statusEl = document.getElementById("wheel-status");
+      const taskEl = document.getElementById("wheel-task");
+      if (!wheel) return;
+
+      wheelGame.spinning = true;
+      wheelGame.spins += 1;
+      document.getElementById("wheel-spins").textContent = String(wheelGame.spins);
+      statusEl.textContent = "SPINNING...";
+      taskEl.textContent = "Shuffling members & spinning wheel...";
+      audioManager.playFunnySfx("boing");
+
+      const members = COMMITTEE_CONFIG.members;
+      const sliceDeg = 360 / members.length;
+      const chosenIdx = Math.floor(Math.random() * members.length);
+      const chosenMember = members[chosenIdx];
+      const task = WHEEL_CHORES[Math.floor(Math.random() * WHEEL_CHORES.length)];
+
+      const targetSliceCenter = chosenIdx * sliceDeg + sliceDeg / 2;
+      const desiredMod = (360 - targetSliceCenter) % 360;
+      const currentMod = wheelGame.currentDeg % 360;
+      let delta = (desiredMod - currentMod + 360) % 360;
+      delta += 360 * (4 + Math.floor(Math.random() * 3));
+      wheelGame.currentDeg += delta;
+
+      wheel.style.transform = `rotate(${wheelGame.currentDeg}deg)`;
 
       setTimeout(() => {
-        const chosen = workWheelGame.wheelOrder[targetIndex];
-        const task = workWheelGame.tasks[Math.floor(Math.random() * workWheelGame.tasks.length)];
-        document.getElementById("wheel-assignee").textContent = chosen.name.toUpperCase();
-        document.getElementById("wheel-status").textContent = "DONE";
-        document.getElementById("wheel-task").textContent = `${chosen.name} must ${task}!`;
-        document.getElementById("wheel-outcome").textContent = `অভাগা শুয়োর: ${chosen.name} — "${chosen.dialogue}"`;
-        audioManager.playFunnySfx("boing");
-        logActivity(`অভাগা শুয়োর: ${chosen.name} got stuck to ${task}!`);
-        workWheelGame.spinning = false;
+        wheelGame.spinning = false;
+        statusEl.textContent = "ASSIGNED";
+        document.getElementById("wheel-assignee").textContent = chosenMember.name;
+        taskEl.textContent = `${chosenMember.name}: ${task}`;
+        document.getElementById("wheel-outcome").textContent = `অভাগা শুয়োর selected ${chosenMember.name} to ${task.toLowerCase()}.`;
+        audioManager.playFunnySfx("bonk");
+        logActivity(`অভাগা শুয়োর: ${chosenMember.name} -> ${task}`);
       }, 2250);
     }
 
     function spinWorkWheel() {
-      if (workWheelGame.spinning) return;
+      if (wheelGame.spinning) return;
+      buildWorkWheelSlots();
       expandGameCard("game-card-wheel");
       document.getElementById("wheel-status").textContent = "COUNTDOWN";
+
       runThreeSecondCountdown("wheel", "wheel-countdown", "wheel-countdown-num", () => {
         beginWheelSpin();
       });
     }
 
     /* ==========================================================================
-       GAME 5: মারা দিতে কে গেছে? (9 OF 10 FOR 3000ms -> ALL 10 CHOICES INCLUDING NAFIZ)
+       GAME 5: মারা দিতে কে গেছে? (9 OF 10 SHOWN FOR 3000ms, PICK MISSING FROM ALL 10)
        ========================================================================== */
     const missingGame = {
       round: 0,
       score: 0,
       phase: "IDLE",
       missingMember: null,
-      previewTimeout: null
+      shownMembers: [],
+      revealTimer: null
     };
 
-    function beginMissingMemberRound() {
-      missingGame.round += 1;
-      missingGame.phase = "PREVIEW";
+    function renderMissingShownGrid(shownList) {
+      const stage = document.getElementById("missing-stage");
+      stage.innerHTML = "";
 
-      const allMembers = [...COMMITTEE_CONFIG.members];
-      const missingIdx = Math.floor(Math.random() * allMembers.length);
-      const missingMember = allMembers[missingIdx];
-      missingGame.missingMember = missingMember;
+      const prompt = document.createElement("div");
+      prompt.className = "missing-prompt";
+      prompt.textContent = "MEMORIZE THESE 9 MEMBERS (3000 ms) — WHO IS MISSING?";
 
-      const presentNine = shuffleArray(allMembers.filter((m) => m.id !== missingMember.id));
-
-      document.getElementById("missing-round").textContent = String(missingGame.round);
-      document.getElementById("missing-phase").textContent = "WATCH (3s)";
-      document.getElementById("missing-prompt").textContent = "9 of 10 members shown for 3000 ms — memorize who is here!";
-      document.getElementById("missing-outcome").textContent = "Inspecting the 9 members...";
-
-      const grid = document.getElementById("missing-grid");
+      const grid = document.createElement("div");
       grid.className = "missing-nine-grid";
-      grid.innerHTML = "";
 
-      presentNine.forEach((m) => {
+      shownList.forEach((m) => {
         const tile = document.createElement("div");
         tile.className = "missing-member-tile";
 
@@ -5002,118 +5074,138 @@
         av.className = "missing-member-av";
         av.appendChild(createAvatarVisual(m));
 
-        const nm = document.createElement("div");
-        nm.className = "missing-member-name";
-        nm.textContent = m.name;
+        const name = document.createElement("div");
+        name.className = "missing-member-name";
+        name.textContent = m.name;
 
         tile.appendChild(av);
-        tile.appendChild(nm);
+        tile.appendChild(name);
         grid.appendChild(tile);
       });
 
-      audioManager.playFunnySfx("pop");
-
-      missingGame.previewTimeout = setTimeout(() => {
-        if (missingGame.phase !== "PREVIEW") return;
-        showMissingMemberChoices();
-      }, 3000);
+      stage.appendChild(prompt);
+      stage.appendChild(grid);
     }
 
-    function startMissingMemberRound() {
-      clearTimeout(missingGame.previewTimeout);
-      missingGame.phase = "COUNTDOWN";
-      expandGameCard("game-card-missing");
-      document.getElementById("missing-phase").textContent = "COUNTDOWN";
+    function handleMissingChoice(pickedMember, btnEl, allButtons) {
+      if (missingGame.phase !== "GUESSING") return;
+      missingGame.phase = "RESULT";
+      document.getElementById("missing-phase").textContent = "RESULT";
 
-      runThreeSecondCountdown("missing", "missing-countdown", "missing-countdown-num", () => {
-        beginMissingMemberRound();
-      });
+      allButtons.forEach((b) => { b.disabled = true; });
+
+      const correct = pickedMember.id === missingGame.missingMember.id;
+      if (correct) {
+        missingGame.score += 25;
+        btnEl.classList.add("choice-pass");
+        audioManager.playFunnySfx("sproing");
+        document.getElementById("missing-prompt").textContent = `CORRECT! ${missingGame.missingMember.name} was missing (+25 PTS).`;
+        document.getElementById("missing-outcome").textContent = `Round ${missingGame.round} PASSED! Missing member was ${missingGame.missingMember.name}.`;
+        logActivity(`মারা দিতে কে গেছে?: Correct — ${missingGame.missingMember.name} was missing!`);
+      } else {
+        btnEl.classList.add("choice-fail");
+        audioManager.playFunnySfx("wahWah");
+        allButtons.forEach((b) => {
+          if (b.dataset.memberId === missingGame.missingMember.id) b.classList.add("choice-pass");
+        });
+        document.getElementById("missing-prompt").textContent = `WRONG! You picked ${pickedMember.name}, but ${missingGame.missingMember.name} was missing.`;
+        document.getElementById("missing-outcome").textContent = `Round ${missingGame.round} MISSED — Missing member was ${missingGame.missingMember.name}.`;
+        logActivity(`মারা দিতে কে গেছে?: Missed — ${missingGame.missingMember.name} was missing.`);
+      }
+
+      document.getElementById("missing-score").textContent = String(missingGame.score);
+
+      const nextRow = document.createElement("div");
+      nextRow.style.display = "flex";
+      nextRow.style.justifyContent = "center";
+      nextRow.style.marginTop = "0.25rem";
+
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "btn-primary";
+      nextBtn.style.flex = "0 1 auto";
+      nextBtn.style.padding = "0.45rem 1rem";
+      nextBtn.textContent = "Next Round (3s)";
+      nextBtn.addEventListener("click", () => startMissingRound(false));
+
+      nextRow.appendChild(nextBtn);
+      document.getElementById("missing-stage").appendChild(nextRow);
     }
 
-    function showMissingMemberChoices() {
-      missingGame.phase = "GUESS";
-      audioManager.playFunnySfx("sproing");
-      document.getElementById("missing-phase").textContent = "PICK ONE";
-      document.getElementById("missing-prompt").textContent = "মারা দিতে কে গেছে? — Who was missing?";
-      document.getElementById("missing-outcome").textContent = "Select one of the 10 member names below.";
+    function renderMissingGuessChoices() {
+      const stage = document.getElementById("missing-stage");
+      stage.innerHTML = "";
 
-      const grid = document.getElementById("missing-grid");
+      const prompt = document.createElement("div");
+      prompt.className = "missing-prompt";
+      prompt.textContent = "TIME UP! Pick which of the 10 members was MISSING:";
+
+      const grid = document.createElement("div");
       grid.className = "missing-choices-grid";
-      grid.innerHTML = "";
 
-      const choices = shuffleArray(COMMITTEE_CONFIG.members);
-      choices.forEach((candidate) => {
+      const allButtons = [];
+      COMMITTEE_CONFIG.members.forEach((m) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "missing-choice-btn";
-        btn.textContent = candidate.name;
-        btn.addEventListener("click", () => resolveMissingGuess(candidate, btn));
+        btn.dataset.memberId = m.id;
+        btn.textContent = m.name;
+        btn.addEventListener("click", () => handleMissingChoice(m, btn, allButtons));
+        allButtons.push(btn);
         grid.appendChild(btn);
       });
+
+      stage.appendChild(prompt);
+      stage.appendChild(grid);
     }
 
-    function resolveMissingGuess(selectedMember, clickedBtn) {
-      if (missingGame.phase !== "GUESS") return;
-      missingGame.phase = "RESOLVED";
+    function beginMissingRoundGameplay() {
+      clearTimeout(missingGame.revealTimer);
+      missingGame.round += 1;
+      missingGame.phase = "MEMORIZE";
 
-      const isCorrect = selectedMember.id === missingGame.missingMember.id;
-      const allBtns = document.querySelectorAll("#missing-grid .missing-choice-btn");
-      allBtns.forEach((b) => {
-        b.disabled = true;
-        if (b.textContent === missingGame.missingMember.name) {
-          b.classList.add("choice-pass");
-        }
-      });
+      document.getElementById("missing-round").textContent = String(missingGame.round);
+      document.getElementById("missing-phase").textContent = "MEMORIZE (3.0s)";
 
-      if (isCorrect) {
-        missingGame.score += 10;
-        document.getElementById("missing-score").textContent = String(missingGame.score);
-        document.getElementById("missing-phase").textContent = "PASS";
-        document.getElementById("missing-prompt").textContent = "তুমি একজন অসাধারণ ব্যক্তি";
-        document.getElementById("missing-outcome").textContent = `তুমি একজন অসাধারণ ব্যক্তি — ${missingGame.missingMember.name} was missing! (+10 pts)`;
-        audioManager.playFunnySfx("boing");
-        logActivity(`মারা দিতে কে গেছে?: তুমি একজন অসাধারণ ব্যক্তি (${missingGame.missingMember.name})`);
-      } else {
-        clickedBtn.classList.add("choice-fail");
-        document.getElementById("missing-phase").textContent = "FAIL";
-        document.getElementById("missing-prompt").textContent = `WRONG! Missing was ${missingGame.missingMember.name}`;
-        document.getElementById("missing-outcome").textContent = `Picked ${selectedMember.name}, but ${missingGame.missingMember.name} was missing.`;
-        audioManager.playFunnySfx("wahWah");
-        logActivity(`মারা দিতে কে গেছে?: Wrong — ${missingGame.missingMember.name} was missing.`);
+      const pool = [...COMMITTEE_CONFIG.members].sort(() => Math.random() - 0.5);
+      missingGame.missingMember = pool[0];
+      missingGame.shownMembers = pool.slice(1).sort(() => Math.random() - 0.5);
+
+      renderMissingShownGrid(missingGame.shownMembers);
+      document.getElementById("missing-outcome").textContent = `Round ${missingGame.round}: 9 of 10 members shown for 3000 ms...`;
+
+      missingGame.revealTimer = setTimeout(() => {
+        if (missingGame.phase !== "MEMORIZE") return;
+        missingGame.phase = "GUESSING";
+        document.getElementById("missing-phase").textContent = "PICK MISSING";
+        renderMissingGuessChoices();
+      }, 3000);
+    }
+
+    function startMissingRound(showCountdown = true) {
+      clearTimeout(missingGame.revealTimer);
+      expandGameCard("game-card-missing");
+
+      if (!showCountdown) {
+        beginMissingRoundGameplay();
+        return;
       }
-    }
 
-    function initGamesTab() {
-      buildFiveHoles();
-      buildBarrelStations();
-      renderWheelLabels();
-
-      document.getElementById("rui-start-btn").addEventListener("click", startRuiGame);
-      document.getElementById("rui-replay-btn").addEventListener("click", startRuiGame);
-
-      document.getElementById("hole-start-btn").addEventListener("click", startHoleGame);
-      document.getElementById("hole-replay-btn").addEventListener("click", startHoleGame);
-
-      document.getElementById("barrel-start-btn").addEventListener("click", startBarrelGame);
-      document.getElementById("barrel-replay-btn").addEventListener("click", startBarrelGame);
-
-      document.getElementById("wheel-spin-btn").addEventListener("click", spinWorkWheel);
-      document.getElementById("missing-start-btn").addEventListener("click", startMissingMemberRound);
-
-      document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          collapseExpandedGame();
-        });
+      missingGame.phase = "COUNTDOWN";
+      document.getElementById("missing-phase").textContent = "COUNTDOWN";
+      runThreeSecondCountdown("missing", "missing-countdown", "missing-countdown-num", () => {
+        beginMissingRoundGameplay();
       });
     }
 
     /* ==========================================================================
-       ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER
+       ROSTER, MEMORY WALL, SOUND ROOM, ABOUT & DOSSIER MODAL
        ========================================================================== */
     function renderRoster() {
       const grid = document.getElementById("roster-grid");
       grid.innerHTML = "";
-      COMMITTEE_CONFIG.members.forEach((m) => {
+
+      COMMITTEE_CONFIG.members.forEach((m, idx) => {
         const card = document.createElement("article");
         card.className = "roster-card";
 
@@ -5124,15 +5216,15 @@
         av.className = "roster-avatar";
         av.appendChild(createAvatarVisual(m));
 
-        const info = document.createElement("div");
-        info.innerHTML = `<h3 style="font-family:var(--font-display);font-size:1.15rem;">${m.name}</h3><div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--amber-sulfur);">${m.nickname}</div>`;
+        const meta = document.createElement("div");
+        meta.innerHTML = `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">MEMBER #${String(idx + 1).padStart(2, "0")}</div><h3 style="font-family:var(--font-display);font-size:1.25rem;">${m.name}</h3>`;
 
         top.appendChild(av);
-        top.appendChild(info);
+        top.appendChild(meta);
 
         const q = document.createElement("div");
         q.className = "roster-dialogue";
-        q.textContent = `"${getMemberLine(m)}"`;
+        q.textContent = `"${m.dialogue}"`;
 
         const actions = document.createElement("div");
         actions.className = "roster-actions";
@@ -5142,22 +5234,24 @@
         speakBtn.textContent = "Speak";
         speakBtn.addEventListener("click", () => {
           switchTab("scene-view");
-          triggerCharacter(m.id, { bypassCooldown: true });
+          setTimeout(() => triggerCharacter(m.id, { bypassCooldown: true }), 80);
         });
 
         const fightBtn = document.createElement("button");
         fightBtn.type = "button";
         fightBtn.textContent = "Fight";
-        fightBtn.addEventListener("click", () => startCharacterFight(m.id));
+        fightBtn.addEventListener("click", () => {
+          startCharacterFight(m.id, null);
+        });
 
-        const idBtn = document.createElement("button");
-        idBtn.type = "button";
-        idBtn.textContent = "Dossier";
-        idBtn.addEventListener("click", () => openDossier(m.id));
+        const fileBtn = document.createElement("button");
+        fileBtn.type = "button";
+        fileBtn.textContent = "Dossier";
+        fileBtn.addEventListener("click", () => openDossier(m.id));
 
         actions.appendChild(speakBtn);
         actions.appendChild(fightBtn);
-        actions.appendChild(idBtn);
+        actions.appendChild(fileBtn);
 
         card.appendChild(top);
         card.appendChild(q);
@@ -5170,24 +5264,25 @@
       const filtersEl = document.getElementById("memory-filters");
       const gridEl = document.getElementById("memory-grid");
       const cats = ["ALL", "INCIDENTS", "GATHERINGS", "EVIDENCE", "CHAOS"];
+
       filtersEl.innerHTML = "";
-      cats.forEach((c) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = `filter-chip ${state.memoryCategory === c ? "active" : ""}`;
-        b.textContent = c;
-        b.addEventListener("click", () => {
-          state.memoryCategory = c;
+      cats.forEach((cat) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `filter-chip ${state.memoryCategory === cat ? "active" : ""}`;
+        chip.textContent = cat;
+        chip.addEventListener("click", () => {
+          state.memoryCategory = cat;
           renderMemoryWall();
         });
-        filtersEl.appendChild(b);
+        filtersEl.appendChild(chip);
       });
 
-      gridEl.innerHTML = "";
       const list = state.memoryCategory === "ALL"
         ? COMMITTEE_CONFIG.memories
-        : COMMITTEE_CONFIG.memories.filter((x) => x.category === state.memoryCategory);
+        : COMMITTEE_CONFIG.memories.filter((item) => item.category === state.memoryCategory);
 
+      gridEl.innerHTML = "";
       list.forEach((item) => {
         const card = document.createElement("article");
         card.className = "memory-card";
@@ -5195,67 +5290,79 @@
         const mediaBox = document.createElement("div");
         mediaBox.className = "memory-media";
 
-        const ph = document.createElement("div");
-        ph.className = "memory-placeholder";
-        ph.textContent = `[SLOT: ${item.mediaPath}]`;
+        const placeholder = document.createElement("div");
+        placeholder.className = "memory-placeholder";
+        placeholder.textContent = `${item.title} // ${item.mediaPath}`;
+        mediaBox.appendChild(placeholder);
 
-        if (item.mediaType === "video") {
-          const vid = document.createElement("video");
-          vid.src = item.mediaPath;
-          vid.controls = true;
-          vid.preload = "metadata";
-          vid.addEventListener("error", () => {
-            vid.replaceWith(ph);
-          }, { once: true });
-          mediaBox.appendChild(vid);
-        } else {
-          const img = document.createElement("img");
-          img.src = item.mediaPath;
-          img.alt = item.title;
-          img.addEventListener("error", () => {
-            img.replaceWith(ph);
-          }, { once: true });
-          mediaBox.appendChild(img);
+        if (item.mediaPath) {
+          if (item.mediaType === "video") {
+            const vid = document.createElement("video");
+            vid.src = item.mediaPath;
+            vid.controls = true;
+            vid.preload = "metadata";
+            vid.style.display = "none";
+            vid.addEventListener("loadedmetadata", () => {
+              placeholder.remove();
+              vid.style.display = "block";
+            });
+            mediaBox.appendChild(vid);
+          } else {
+            const img = document.createElement("img");
+            img.src = item.mediaPath;
+            img.alt = item.title;
+            img.loading = "lazy";
+            img.style.display = "none";
+            img.addEventListener("load", () => {
+              placeholder.remove();
+              img.style.display = "block";
+            });
+            mediaBox.appendChild(img);
+          }
         }
 
-        const cap = document.createElement("div");
-        cap.style.fontFamily = "var(--font-mono)";
-        cap.style.fontSize = "0.78rem";
-        cap.textContent = `${item.title} — ${item.caption}`;
+        const meta = document.createElement("div");
+        meta.style.cssText = "display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);";
+        meta.innerHTML = `<span>${item.category}</span><span>${item.date}</span>`;
+
+        const title = document.createElement("h3");
+        title.style.fontFamily = "var(--font-display)";
+        title.style.fontSize = "1.1rem";
+        title.textContent = item.title;
+
+        const cap = document.createElement("p");
+        cap.style.cssText = "font-family:var(--font-mono);font-size:0.78rem;color:var(--cream-muted);";
+        cap.textContent = item.caption;
 
         card.appendChild(mediaBox);
+        card.appendChild(meta);
+        card.appendChild(title);
         card.appendChild(cap);
         gridEl.appendChild(card);
       });
     }
 
-    function renderSoundRoom() {
+    function renderSoundboard() {
       const grid = document.getElementById("soundboard-grid");
       grid.innerHTML = "";
+
       COMMITTEE_CONFIG.members.forEach((m) => {
         const pad = document.createElement("button");
         pad.type = "button";
         pad.className = "sound-pad";
         pad.innerHTML = `
-          <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">CHANNEL // ${m.id.toUpperCase()}</div>
-          <div style="font-family:var(--font-display);font-size:1.15rem;">${m.name}</div>
-          <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--cream-muted);">"${m.dialogue}"</div>
-          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--olive-bright);">MP3: ${m.soundPath}</div>
+          <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--amber-sulfur);">MP3 // ${m.soundPath}</div>
+          <div style="font-family:var(--font-display);font-size:1.2rem;">${m.name}</div>
+          <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--cream-muted);">"${m.dialogue}"</div>
         `;
         pad.addEventListener("click", () => {
           document.querySelectorAll(".sound-pad.is-playing").forEach((p) => p.classList.remove("is-playing"));
           pad.classList.add("is-playing");
           audioManager.playMemberSound(m, () => pad.classList.remove("is-playing"));
-          logActivity(`Sound Room played ${m.name}`);
+          logActivity(`SOUND ROOM: ${m.name}`);
         });
         grid.appendChild(pad);
       });
-
-      document.getElementById("sfx-airhorn-btn").addEventListener("click", () => audioManager.playFunnySfx("airhorn"));
-      document.getElementById("sfx-boing-btn").addEventListener("click", () => audioManager.playFunnySfx("boing"));
-      document.getElementById("sfx-bonk-btn").addEventListener("click", () => audioManager.playFunnySfx("bonk"));
-      document.getElementById("sfx-wahwah-btn").addEventListener("click", () => audioManager.playFunnySfx("wahWah"));
-      document.getElementById("sfx-riot-btn").addEventListener("click", () => startTenPersonRiot());
     }
 
     function renderAbout() {
@@ -5263,17 +5370,15 @@
       box.innerHTML = "";
       COMMITTEE_CONFIG.about.paragraphs.forEach((p) => {
         const el = document.createElement("p");
+        el.style.fontFamily = "var(--font-mono)";
+        el.style.fontSize = "0.9rem";
         el.textContent = p;
         box.appendChild(el);
       });
-      const notice = document.createElement("div");
-      notice.style.fontFamily = "var(--font-mono)";
-      notice.style.fontSize = "0.78rem";
-      notice.style.color = "var(--amber-sulfur)";
-      notice.style.border = "1px dashed var(--olive-muted)";
-      notice.style.padding = "0.75rem";
-      notice.textContent = COMMITTEE_CONFIG.about.placeholderNotice;
-      box.appendChild(notice);
+      const note = document.createElement("div");
+      note.style.cssText = "font-family:var(--font-mono);font-size:0.78rem;color:var(--amber-sulfur);background:var(--bg-panel);border:1px dashed var(--olive-muted);padding:0.75rem;";
+      note.textContent = COMMITTEE_CONFIG.about.placeholderNotice;
+      box.appendChild(note);
     }
 
     function openDossier(memberId) {
@@ -5281,28 +5386,28 @@
       if (!m) return;
       state.activeModalMember = m;
 
-      document.getElementById("dossier-code").textContent = `FILE // ${m.id.toUpperCase()}`;
+      document.getElementById("dossier-code").textContent = `SECTOR 10 FILE // ${m.id.toUpperCase()}`;
       document.getElementById("dossier-name").textContent = m.name;
-      document.getElementById("dossier-dialogue").textContent = `"${getMemberLine(m)}"`;
+      document.getElementById("dossier-dialogue").textContent = `"${m.dialogue}"`;
       document.getElementById("dossier-nickname").textContent = m.nickname;
       document.getElementById("dossier-desc").textContent = m.description;
       document.getElementById("dossier-personality").textContent = m.personality;
       document.getElementById("dossier-ability").textContent = m.ability;
 
-      const slot = document.getElementById("dossier-avatar-slot");
-      slot.innerHTML = "";
-      slot.appendChild(createAvatarVisual(m));
+      const avSlot = document.getElementById("dossier-avatar-slot");
+      avSlot.innerHTML = "";
+      avSlot.appendChild(createAvatarVisual(m));
 
-      const statsBox = document.getElementById("dossier-stats");
-      statsBox.innerHTML = "";
+      const statsEl = document.getElementById("dossier-stats");
+      statsEl.innerHTML = "";
       m.stats.forEach((s) => {
         const row = document.createElement("div");
         row.className = "stat-row";
         row.innerHTML = `
-          <div class="stat-row-head"><span>${s.label}</span><span>${s.value}%</span></div>
-          <div class="stat-track"><div class="stat-fill" style="width:${s.value}%;"></div></div>
+          <div class="stat-row-head"><span>${s.label}</span><span>${s.value}/100</span></div>
+          <div class="stat-track"><div class="stat-fill" style="width:${s.value}%"></div></div>
         `;
-        statsBox.appendChild(row);
+        statsEl.appendChild(row);
       });
 
       document.getElementById("dossier-backdrop").classList.add("open");
@@ -5314,103 +5419,118 @@
     }
 
     /* ==========================================================================
-       NAVIGATION, PROPS & TOUCH-ANYWHERE MP3 ENGINE
+       NAVIGATION, SECRET TRIGGERS & GLOBAL TOUCH-ANYWHERE MP3 LISTENER
        ========================================================================== */
     function switchTab(targetId) {
-      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.target === targetId));
-      document.querySelectorAll(".view-section").forEach((s) => s.classList.toggle("active", s.id === targetId));
-      if (targetId !== "games-view") {
-        cancelCountdown("rui", "rui-countdown");
-        cancelCountdown("hole", "hole-countdown");
-        cancelCountdown("barrel", "barrel-countdown");
-        cancelCountdown("wheel", "wheel-countdown");
-        cancelCountdown("missing", "missing-countdown");
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function bindProps() {
-      const map = [
-        { id: "prop-door", text: "SECTOR 10 DOOR — Bangs loudly.", sfx: "bonk" },
-        { id: "prop-barrel", text: "DRUM RATTLES — Hollow echo.", sfx: "boing" },
-        { id: "prop-crate", text: "CRATE CREAKS — Old wood.", sfx: "squeak" },
-        { id: "prop-lamp", text: "LAMP HUMS — High voltage buzz.", sfx: "slideWhistle" },
-        { id: "prop-antenna", text: "ANTENNA — Static chirp.", sfx: "sproing" },
-        { id: "prop-moon", text: "MOON GLOWS — Cold night.", sfx: "boing" },
-        { id: "prop-clouds-1", text: "CLOUDS DRIFT — Slow wind.", sfx: "slideWhistle" },
-        { id: "prop-clouds-2", text: "CLOUDS DRIFT — High haze.", sfx: "slideWhistle" },
-        { id: "prop-grass", text: "WEEDS RUSTLE — Something moved.", sfx: "squeak" }
-      ];
-      map.forEach((p) => {
-        const el = document.getElementById(p.id);
-        if (!el) return;
-        el.addEventListener("pointerdown", (e) => {
-          e.stopPropagation();
-          if (!audioManager.unlocked) audioManager.unlock(true);
-          bumpChaos(4);
-          el.classList.remove("prop-triggered");
-          void el.offsetWidth;
-          el.classList.add("prop-triggered");
-          audioManager.playFunnySfx(p.sfx);
-          logActivity(p.text);
-        });
+      document.querySelectorAll(".nav-tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.target === targetId);
+      });
+      document.querySelectorAll(".view-section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === targetId);
       });
     }
 
-    function bindTouchAnywhereMp3() {
-      const vp = document.getElementById("compound-viewport");
-      const stage = document.getElementById("compound-stage");
-      if (!vp || !stage) return;
-
-      vp.addEventListener("pointerdown", (e) => {
-        if (e.target.closest(".character-actor") || e.target.closest(".scene-prop") || e.target.closest(".brawl-banner")) {
-          return;
-        }
-        if (!audioManager.unlocked) audioManager.unlock(true);
-
-        const rect = stage.getBoundingClientRect();
-        const xPx = e.clientX - rect.left;
-        const yPx = e.clientY - rect.top;
-        spawnTouchRipple(stage, xPx, yPx);
-        bumpChaos(3);
-
-        const m = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
-        audioManager.playTouchSound(m);
-        spawnHitSpark(stage, xPx, yPx - 8, `${m.name.toUpperCase()} MP3!`);
-        logActivity(`TOUCH MP3 -> ${m.name} (${m.touchSoundPath || m.soundPath})`);
-      });
-    }
-
-    function bindGlobalEvents() {
+    function bindEvents() {
       document.getElementById("enter-with-sound").addEventListener("click", () => {
-        audioManager.unlock(true);
         document.getElementById("entry-gate").classList.add("hidden");
-        shuffleCompoundLayout(0);
+        audioManager.unlock(true);
         triggerCharacter("ragib", { bypassCooldown: true });
       });
 
       document.getElementById("enter-muted").addEventListener("click", () => {
-        audioManager.unlock(false);
         document.getElementById("entry-gate").classList.add("hidden");
-        shuffleCompoundLayout(0);
-        triggerCharacter("ragib", { silent: true, bypassCooldown: true });
+        audioManager.unlock(false);
       });
 
-      document.querySelectorAll(".nav-tab").forEach((t) => {
-        t.addEventListener("click", () => switchTab(t.dataset.target));
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.addEventListener("click", () => switchTab(tab.dataset.target));
       });
 
       document.getElementById("toggle-mute-btn").addEventListener("click", () => audioManager.toggleMute());
       document.getElementById("toggle-music-btn").addEventListener("click", () => audioManager.toggleMusic());
       document.getElementById("volume-control").addEventListener("input", (e) => audioManager.setVolume(e.target.value));
 
+      const stage = document.getElementById("compound-stage");
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".character-actor") || e.target.closest(".scene-prop")) return;
+        if (!audioManager.unlocked) audioManager.unlock(true);
+
+        const rect = stage.getBoundingClientRect();
+        const xPx = e.clientX - rect.left;
+        const yPx = e.clientY - rect.top;
+        spawnTouchRipple(stage, xPx, yPx);
+        bumpChaos(4);
+
+        const randomMember = COMMITTEE_CONFIG.members[Math.floor(Math.random() * COMMITTEE_CONFIG.members.length)];
+        audioManager.playTouchSound(randomMember);
+        spawnHitSpark(stage, xPx, yPx - 8, `${randomMember.name} MP3!`);
+        logActivity(`TOUCH TRIGGER -> ${randomMember.name.toUpperCase()} MP3`);
+      });
+
+      const propMessages = {
+        "prop-barrel": { msg: "Bipu claims ownership of this barrel.", sfx: "bonk" },
+        "prop-door": { msg: "Sector 10 door rattles.", sfx: "boing" },
+        "prop-lamp": { msg: "Streetlamp flickers over the alley.", sfx: "squeak" },
+        "prop-crate": { msg: "Unlabeled crate by the wall.", sfx: "pop" },
+        "prop-antenna": { msg: "Roof antenna picks up static.", sfx: "sproing" },
+        "prop-moon": { msg: "Low moon over Sector 10.", sfx: "boing" },
+        "prop-clouds-1": { msg: "Drifting cloud bank.", sfx: "slideWhistle" },
+        "prop-clouds-2": { msg: "High cloud bank.", sfx: "slideWhistle" },
+        "prop-grass": { msg: "Overgrown weeds.", sfx: "squeak" }
+      };
+
+      Object.keys(propMessages).forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!audioManager.unlocked) audioManager.unlock(true);
+          el.classList.remove("prop-triggered");
+          void el.offsetWidth;
+          el.classList.add("prop-triggered");
+          audioManager.playFunnySfx(propMessages[id].sfx);
+          bumpChaos(5);
+          logActivity(propMessages[id].msg);
+        });
+      });
+
       document.getElementById("btn-shuffle-layout").addEventListener("click", () => shuffleCompoundLayout());
       document.getElementById("btn-unleash-chaos").addEventListener("click", triggerUnleashChaos);
-      document.getElementById("btn-brawl-pair").addEventListener("click", () => startCharacterFight());
+      document.getElementById("btn-brawl-pair").addEventListener("click", () => startCharacterFight(null, null));
       document.getElementById("btn-full-riot").addEventListener("click", startTenPersonRiot);
       document.getElementById("btn-yeet-all").addEventListener("click", triggerYeetAll);
       document.getElementById("btn-roast-mode").addEventListener("click", toggleRoastMode);
       document.getElementById("btn-random-member").addEventListener("click", triggerRandomMember);
+
+      document.getElementById("rui-start-btn").addEventListener("click", startRuiGame);
+      document.getElementById("rui-replay-btn").addEventListener("click", startRuiGame);
+      document.getElementById("hole-start-btn").addEventListener("click", startHoleGame);
+      document.getElementById("hole-replay-btn").addEventListener("click", startHoleGame);
+      document.getElementById("barrel-start-btn").addEventListener("click", startBarrelGame);
+      document.getElementById("barrel-replay-btn").addEventListener("click", startBarrelGame);
+      document.getElementById("wheel-spin-btn").addEventListener("click", spinWorkWheel);
+      document.getElementById("missing-start-btn").addEventListener("click", () => startMissingRound(true));
+
+      document.querySelectorAll("[data-exit-expand]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          cancelCountdown("rui", "rui-countdown");
+          cancelCountdown("hole", "hole-countdown");
+          cancelCountdown("barrel", "barrel-countdown");
+          cancelCountdown("wheel", "wheel-countdown");
+          cancelCountdown("missing", "missing-countdown");
+          collapseExpandedGame();
+        });
+      });
+
+      document.getElementById("sfx-airhorn-btn").addEventListener("click", () => audioManager.playFunnySfx("airhorn"));
+      document.getElementById("sfx-boing-btn").addEventListener("click", () => audioManager.playFunnySfx("boing"));
+      document.getElementById("sfx-bonk-btn").addEventListener("click", () => audioManager.playFunnySfx("bonk"));
+      document.getElementById("sfx-wahwah-btn").addEventListener("click", () => audioManager.playFunnySfx("wahWah"));
+      document.getElementById("sfx-riot-btn").addEventListener("click", () => {
+        audioManager.playFunnySfx("airhorn");
+        setTimeout(() => audioManager.playFunnySfx("sproing"), 220);
+      });
 
       document.getElementById("dossier-close-btn").addEventListener("click", closeDossier);
       document.getElementById("dossier-backdrop").addEventListener("click", (e) => {
@@ -5426,243 +5546,445 @@
         if (state.activeModalMember) {
           const id = state.activeModalMember.id;
           closeDossier();
-          startCharacterFight(id);
+          startCharacterFight(id, null);
         }
       });
 
-      const brand = document.getElementById("brand-title");
-      const onBrandTap = () => {
+      document.getElementById("brand-title").addEventListener("click", () => {
         state.titleClicks += 1;
         if (state.titleClicks >= 5) {
           state.titleClicks = 0;
           document.body.classList.toggle("phosphor-mode");
           audioManager.playFunnySfx("sproing");
-          logActivity("PHOSPHOR MODE TOGGLED");
         }
-      };
-      brand.addEventListener("click", onBrandTap);
-      brand.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onBrandTap(); }
       });
 
-      document.addEventListener("keydown", (e) => {
+      window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           closeDossier();
+          cancelCountdown("rui", "rui-countdown");
+          cancelCountdown("hole", "hole-countdown");
+          cancelCountdown("barrel", "barrel-countdown");
+          cancelCountdown("wheel", "wheel-countdown");
+          cancelCountdown("missing", "missing-countdown");
           collapseExpandedGame();
-          return;
         }
-        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-        state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-6);
-        if (state.secretBuffer === "ten10") {
-          document.body.classList.toggle("protocol-ten");
-          audioManager.playFunnySfx("airhorn");
-          logActivity("PROTOCOL TEN TOGGLED");
+        if (e.key.length === 1) {
+          state.secretBuffer = (state.secretBuffer + e.key.toLowerCase()).slice(-12);
+          if (state.secretBuffer.endsWith("committee")) {
+            document.body.classList.toggle("protocol-ten");
+            audioManager.playFunnySfx("airhorn");
+          }
         }
       });
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
+    function initApp() {
       renderMainScene();
+      buildFiveHoles();
+      buildBarrelStations();
+      buildWorkWheelSlots();
       renderRoster();
       renderMemoryWall();
-      renderSoundRoom();
+      renderSoundboard();
       renderAbout();
-      initGamesTab();
-      bindProps();
-      bindTouchAnywhereMp3();
-      bindGlobalEvents();
+      bindEvents();
       startBlinkingLoop();
       startAutonomousLife();
-    });
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
   </script>
 
-<script>
-(() => {
-  "use strict";
+  <script>
+  // MULTIPLAYER LOBBY & TIC-TAC-TOE (Supabase Realtime)
+  (function () {
+    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Qbmzesn1TwYRPf65TTL5JQ_nZQ5p87t";
+    const MAX_PLAYERS = 10;
 
-  // Use the same Supabase project and Publishable key used in multiplayer.html.
-  const SUPABASE_URL = "https://ckfnspddxqikaytagbbo.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE";
+    const $ = (id) => document.getElementById(id);
+    const lobbyEl = $("mp-lobby");
+    const roomEl = $("mp-room");
+    const codeEl = $("mp-display-code");
+    const playersEl = $("mp-players");
+    const statusEl = $("mp-status");
+    const nickInput = $("mp-nickname");
+    const codeInput = $("mp-room-code");
 
-  const statusEl = document.getElementById("mp-status");
-  const lobbyEl = document.getElementById("mp-lobby");
-  const roomEl = document.getElementById("mp-room");
-  if (!statusEl || !window.supabase) return;
+    const tttRoleEl = $("mp-ttt-role");
+    const tttTurnEl = $("mp-ttt-turn");
+    const tttBoardEl = $("mp-ttt-board");
+    const tttScoreXEl = $("mp-ttt-score-x");
+    const tttScoreOEl = $("mp-ttt-score-o");
+    const tttScoreDEl = $("mp-ttt-score-d");
+    const tttResetBtn = $("mp-ttt-reset");
 
-  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-  let user = null;
-  let room = null;
-  let roomChannel = null;
+    const WIN_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
 
-  const setStatus = (message) => { statusEl.textContent = message; };
-  const nickname = () => document.getElementById("mp-nickname").value.trim();
-  const setBusy = (busy) => {
-    document.getElementById("mp-create").disabled = busy;
-    document.getElementById("mp-join").disabled = busy;
-  };
-  const makeCode = () => {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    return Array.from({length: 6}, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-  };
+    let client = null;
+    let channel = null;
+    let currentRoom = "";
+    let roster = [];
+    let tttState = {
+      board: Array(9).fill(null),
+      turn: "X",
+      winner: null,
+      winLine: [],
+      scores: { X: 0, O: 0, D: 0 }
+    };
 
-  async function ensureUser() {
-    const { data: sessionData, error: sessionError } = await client.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (sessionData.session?.user) {
-      user = sessionData.session.user;
-      return;
-    }
-    const { data, error } = await client.auth.signInAnonymously();
-    if (error) throw error;
-    user = data.user;
-  }
-
-  function validateNickname() {
-    const name = nickname();
-    if (!name) throw new Error("Enter your nickname first.");
-    if (name.length > 20) throw new Error("Nickname must be 20 characters or fewer.");
-    return name;
-  }
-
-  async function showRoom(roomData) {
-    room = roomData;
-    document.getElementById("mp-display-code").textContent = room.room_code;
-    lobbyEl.classList.add("mp-hidden");
-    roomEl.classList.remove("mp-hidden");
-    await refreshPlayers();
-    subscribeToRoom();
-    setStatus("Connected to room " + room.room_code + ".");
-  }
-
-  async function createRoom() {
-    const name = validateNickname();
-    setBusy(true);
-    try {
-      setStatus("Creating room…");
-      let created = null;
-      for (let attempt = 0; attempt < 4 && !created; attempt++) {
-        const code = makeCode();
-        const { data, error } = await client.from("game_rooms")
-          .insert({ room_code: code, host_id: user.id, status: "waiting" })
-          .select("id, room_code, host_id, status")
-          .single();
-        if (!error) created = data;
-        else if (error.code !== "23505") throw error;
+    const myId = (() => {
+      try {
+        let id = sessionStorage.getItem("committee_mp_id");
+        if (!id) {
+          id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+          sessionStorage.setItem("committee_mp_id", id);
+        }
+        return id;
+      } catch (_) {
+        return String(Math.random()).slice(2);
       }
-      if (!created) throw new Error("Could not generate a unique room code. Try again.");
-      const { error: playerError } = await client.from("room_players").insert({
-        room_id: created.id, user_id: user.id, nickname: name
-      });
-      if (playerError) throw playerError;
-      await showRoom(created);
-    } catch (error) {
-      setStatus("Could not create room: " + error.message);
-    } finally {
-      setBusy(false);
+    })();
+
+    function setStatus(msg) { statusEl.textContent = msg; }
+
+    function randomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const buf = new Uint8Array(6);
+      (crypto.getRandomValues ? crypto.getRandomValues(buf) : buf.map(() => Math.floor(Math.random() * 256)));
+      return Array.from(buf, (b) => chars[b % chars.length]).join("");
     }
-  }
 
-  async function joinRoom() {
-    const name = validateNickname();
-    const code = document.getElementById("mp-room-code").value.trim().toUpperCase();
-    if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error("Enter a valid six-character room code.");
-    setBusy(true);
-    try {
-      setStatus("Looking for room…");
-      const { data: found, error: findError } = await client.from("game_rooms")
-        .select("id, room_code, host_id, status")
-        .eq("room_code", code)
-        .eq("status", "waiting")
-        .maybeSingle();
-      if (findError) throw findError;
-      if (!found) throw new Error("Room not found or no longer accepting players.");
-      const { error: playerError } = await client.from("room_players").insert({
-        room_id: found.id, user_id: user.id, nickname: name
-      });
-      if (playerError) throw playerError;
-      await showRoom(found);
-    } catch (error) {
-      setStatus("Could not join room: " + error.message);
-    } finally {
-      setBusy(false);
+    function cleanCode(raw) { return (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); }
+
+    function cleanNick(raw) {
+      const s = (raw || "").replace(/\s+/g, " ").trim().slice(0, 20);
+      return s || "Member-" + myId.slice(0, 4);
     }
-  }
 
-  async function refreshPlayers() {
-    if (!room) return;
-    const { data, error } = await client.from("room_players")
-      .select("user_id, nickname")
-      .eq("room_id", room.id);
-    if (error) {
-      setStatus("Could not load players: " + error.message);
-      return;
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
     }
-    const list = document.getElementById("mp-players");
-    list.replaceChildren();
-    (data || []).forEach((player) => {
-      const row = document.createElement("div");
-      row.className = "mp-player";
-      const name = document.createElement("span");
-      name.textContent = player.nickname;
-      const role = document.createElement("span");
-      role.textContent = player.user_id === room.host_id ? "HOST" : "PLAYER";
-      role.style.color = "var(--amber-sulfur)";
-      row.append(name, role);
-      list.appendChild(row);
-    });
-  }
 
-  function subscribeToRoom() {
-    if (roomChannel) client.removeChannel(roomChannel);
-    roomChannel = client.channel("committee-room-" + room.id)
-      .on("postgres_changes", {
-        event: "*", schema: "public", table: "room_players",
-        filter: "room_id=eq." + room.id
-      }, refreshPlayers)
-      .subscribe((state) => {
-        if (state === "CHANNEL_ERROR") setStatus("Realtime connection failed. Check Supabase Realtime and policies.");
-      });
-  }
+    function getMyMark() {
+      if (!roster.length) return null;
+      const idx = roster.findIndex((p) => p.id === myId);
+      if (idx === 0) return "X";
+      if (idx === 1) return "O";
+      return null;
+    }
 
-  async function leaveRoom() {
-    if (!room || !user) return;
-    try {
-      if (roomChannel) {
-        await client.removeChannel(roomChannel);
-        roomChannel = null;
+    function getMarkName(mark) {
+      if (mark === "X") return roster[0] ? `${roster[0].name} (X)` : "Host (X)";
+      if (mark === "O") return roster[1] ? `${roster[1].name} (O)` : "Guest (O)";
+      return mark;
+    }
+
+    function evaluateBoard(board) {
+      for (const line of WIN_LINES) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], winLine: line };
+        }
       }
-      const { error } = await client.from("room_players").delete()
-        .eq("room_id", room.id).eq("user_id", user.id);
-      if (error) throw error;
-      room = null;
+      if (board.every((cell) => cell !== null)) {
+        return { winner: "D", winLine: [] };
+      }
+      return { winner: null, winLine: [] };
+    }
+
+    function renderTTTBoard() {
+      if (!tttBoardEl) return;
+      tttBoardEl.innerHTML = "";
+
+      const myMark = getMyMark();
+      const canPlayNow = !tttState.winner && myMark !== null && tttState.turn === myMark && roster.length >= 2;
+
+      if (tttRoleEl) {
+        tttRoleEl.textContent = myMark ? `YOU ARE: ${myMark}` : "ROLE: SPECTATOR";
+      }
+
+      if (tttScoreXEl) tttScoreXEl.textContent = String(tttState.scores.X);
+      if (tttScoreOEl) tttScoreOEl.textContent = String(tttState.scores.O);
+      if (tttScoreDEl) tttScoreDEl.textContent = String(tttState.scores.D);
+
+      if (tttTurnEl) {
+        if (tttState.winner === "D") {
+          tttTurnEl.textContent = "DRAW GAME! Hit NEW ROUND / REMATCH to play again.";
+        } else if (tttState.winner) {
+          tttTurnEl.textContent = `WINNER: ${getMarkName(tttState.winner)}!`;
+        } else if (roster.length < 2) {
+          tttTurnEl.textContent = "Waiting for your friend to join the room...";
+        } else if (!myMark) {
+          tttTurnEl.textContent = `Spectating — ${getMarkName(tttState.turn)}'s turn.`;
+        } else if (tttState.turn === myMark) {
+          tttTurnEl.textContent = `YOUR TURN (${myMark}) — Tap a square!`;
+        } else {
+          tttTurnEl.textContent = `Waiting for ${getMarkName(tttState.turn)} to move...`;
+        }
+      }
+
+      for (let idx = 0; idx < 9; idx += 1) {
+        const val = tttState.board[idx];
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "mp-ttt-cell";
+        cell.setAttribute("role", "gridcell");
+        cell.setAttribute("aria-label", `Square ${idx + 1}${val ? `, ${val}` : ", empty"}`);
+
+        if (val === "X") cell.classList.add("is-x");
+        if (val === "O") cell.classList.add("is-o");
+        if (tttState.winLine.includes(idx)) cell.classList.add("is-win");
+
+        cell.textContent = val || "";
+        cell.disabled = !canPlayNow || Boolean(val);
+
+        cell.addEventListener("click", () => handleTTTMove(idx));
+        tttBoardEl.appendChild(cell);
+      }
+    }
+
+    function broadcastEvent(eventName, payload) {
+      if (!channel) return;
+      channel.send({
+        type: "broadcast",
+        event: eventName,
+        payload: { ...payload, senderId: myId }
+      });
+    }
+
+    function applyTTTMove(index, mark, fromRemote = false) {
+      if (tttState.winner || tttState.board[index] !== null) return;
+      if (mark !== "X" && mark !== "O") return;
+
+      tttState.board[index] = mark;
+      const result = evaluateBoard(tttState.board);
+      tttState.winner = result.winner;
+      tttState.winLine = result.winLine;
+
+      if (result.winner === "X") tttState.scores.X += 1;
+      else if (result.winner === "O") tttState.scores.O += 1;
+      else if (result.winner === "D") tttState.scores.D += 1;
+      else tttState.turn = mark === "X" ? "O" : "X";
+
+      renderTTTBoard();
+
+      if (!fromRemote) {
+        broadcastEvent("ttt_move", { index, mark });
+      }
+    }
+
+    function handleTTTMove(index) {
+      const myMark = getMyMark();
+      if (!myMark || tttState.winner || tttState.board[index] !== null) return;
+      if (tttState.turn !== myMark || roster.length < 2) return;
+
+      applyTTTMove(index, myMark, false);
+    }
+
+    function resetTTTBoard(fromRemote = false) {
+      tttState.board = Array(9).fill(null);
+      tttState.turn = "X";
+      tttState.winner = null;
+      tttState.winLine = [];
+      renderTTTBoard();
+
+      if (!fromRemote) {
+        broadcastEvent("ttt_reset", { scores: tttState.scores });
+      }
+    }
+
+    function renderPlayers() {
+      playersEl.innerHTML = roster.map((p, i) => {
+        const markBadge = i === 0 ? "X // HOST" : i === 1 ? "O // P2" : "SPECTATOR";
+        return `<div class="mp-player"><span>${escapeHtml(p.name)}${p.id === myId ? " (you)" : ""}</span><span>${markBadge}</span></div>`;
+      }).join("");
+      renderTTTBoard();
+    }
+
+    function showRoom(code) {
+      currentRoom = code;
+      codeEl.textContent = code;
+      lobbyEl.classList.add("mp-hidden");
+      roomEl.classList.remove("mp-hidden");
+      tttState = {
+        board: Array(9).fill(null),
+        turn: "X",
+        winner: null,
+        winLine: [],
+        scores: { X: 0, O: 0, D: 0 }
+      };
+      renderPlayers();
+    }
+
+    function showLobby() {
+      currentRoom = "";
+      roster = [];
       roomEl.classList.add("mp-hidden");
       lobbyEl.classList.remove("mp-hidden");
-      setStatus("You left the room.");
-    } catch (error) {
-      setStatus("Could not leave room: " + error.message);
+      renderTTTBoard();
     }
-  }
 
-  document.getElementById("mp-create").addEventListener("click", () => {
-    createRoom().catch(error => setStatus(error.message));
-  });
-  document.getElementById("mp-join").addEventListener("click", () => {
-    joinRoom().catch(error => setStatus(error.message));
-  });
-  document.getElementById("mp-leave").addEventListener("click", leaveRoom);
-  document.getElementById("mp-copy").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(room.room_code);
-      setStatus("Room code copied.");
-    } catch {
-      setStatus("Copy failed. Select the code and copy it manually.");
+    async function leaveRoom() {
+      const ch = channel;
+      channel = null;
+      showLobby();
+      if (ch && client) {
+        try { await ch.untrack(); } catch (_) {}
+        try { await client.removeChannel(ch); } catch (_) {}
+      }
+      setStatus("Left the room.");
     }
-  });
 
-  ensureUser().then(() => setStatus("Connected. Create a room or join with a code."))
-    .catch(error => setStatus("Supabase sign-in failed: " + error.message));
-})();
-</script>
+    async function enterRoom(code, isHost) {
+      if (!SUPABASE_URL.startsWith("https://") || SUPABASE_URL.includes("YOUR_PROJECT_REF") || !SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")) {
+        setStatus("Add your Supabase project URL in the script first.");
+        return;
+      }
+      if (!window.supabase || !window.supabase.createClient) {
+        setStatus("Multiplayer client failed to load. Check your connection.");
+        return;
+      }
+      const name = cleanNick(nickInput.value);
+      nickInput.value = name;
+      await leaveRoom();
+      client = client || window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        realtime: { params: { eventsPerSecond: 10 } }
+      });
 
+      const ch = client.channel("committee-room-" + code, {
+        config: { presence: { key: myId }, broadcast: { self: false } }
+      });
+      channel = ch;
+      let joined = false;
+      const timer = setTimeout(() => {
+        if (!joined && channel === ch) {
+          leaveRoom();
+          setStatus("Connection timed out. Check your Supabase URL and Realtime settings.");
+        }
+      }, 10000);
+
+      const sync = () => {
+        const state = ch.presenceState();
+        const flat = [];
+        for (const [key, list] of Object.entries(state)) {
+          const meta = (list && list[0]) || {};
+          flat.push({ id: key, name: cleanNick(meta.name), joinedAt: meta.joinedAt || 0 });
+        }
+        flat.sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
+        if (flat.length > MAX_PLAYERS && flat.findIndex((p) => p.id === myId) >= MAX_PLAYERS) {
+          clearTimeout(timer);
+          leaveRoom();
+          setStatus("That room already has 10 players.");
+          return;
+        }
+        roster = flat.slice(0, MAX_PLAYERS);
+        renderPlayers();
+      };
+
+      ch.on("presence", { event: "sync" }, sync);
+
+      ch.on("broadcast", { event: "ttt_move" }, ({ payload }) => {
+        if (!payload || payload.senderId === myId) return;
+        applyTTTMove(payload.index, payload.mark, true);
+      });
+
+      ch.on("broadcast", { event: "ttt_reset" }, ({ payload }) => {
+        if (!payload || payload.senderId === myId) return;
+        if (payload.scores) {
+          tttState.scores = {
+            X: Number(payload.scores.X) || 0,
+            O: Number(payload.scores.O) || 0,
+            D: Number(payload.scores.D) || 0
+          };
+        }
+        resetTTTBoard(true);
+      });
+
+      ch.on("broadcast", { event: "ttt_request_state" }, ({ payload }) => {
+        if (!payload || payload.senderId === myId) return;
+        broadcastEvent("ttt_sync_state", { state: tttState });
+      });
+
+      ch.on("broadcast", { event: "ttt_sync_state" }, ({ payload }) => {
+        if (!payload || payload.senderId === myId || !payload.state) return;
+        tttState = {
+          board: Array.isArray(payload.state.board) ? payload.state.board.slice(0, 9) : Array(9).fill(null),
+          turn: payload.state.turn === "O" ? "O" : "X",
+          winner: payload.state.winner || null,
+          winLine: Array.isArray(payload.state.winLine) ? payload.state.winLine : [],
+          scores: {
+            X: Number(payload.state.scores && payload.state.scores.X) || 0,
+            O: Number(payload.state.scores && payload.state.scores.O) || 0,
+            D: Number(payload.state.scores && payload.state.scores.D) || 0
+          }
+        };
+        renderTTTBoard();
+      });
+
+      setStatus(isHost ? "Creating room..." : "Joining room " + code + "...");
+
+      ch.subscribe(async (status, err) => {
+        if (channel !== ch) return;
+        if (status === "SUBSCRIBED") {
+          const res = await ch.track({ name, joinedAt: Date.now() });
+          if (res && res !== "ok") {
+            clearTimeout(timer);
+            leaveRoom();
+            setStatus("Could not announce presence: " + res);
+            return;
+          }
+          clearTimeout(timer);
+          joined = true;
+          showRoom(code);
+          sync();
+          if (!isHost) {
+            broadcastEvent("ttt_request_state", {});
+          }
+          setStatus("Connected to room " + code + ".");
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          clearTimeout(timer);
+          leaveRoom();
+          setStatus("Connection error" + (err && err.message ? ": " + err.message : "."));
+        }
+      });
+    }
+
+    $("mp-create").addEventListener("click", () => enterRoom(randomCode(), true));
+    $("mp-join").addEventListener("click", () => {
+      const code = cleanCode(codeInput.value);
+      codeInput.value = code;
+      if (code.length < 4) { setStatus("Enter a valid room code first."); return; }
+      enterRoom(code, false);
+    });
+    codeInput.addEventListener("input", () => { codeInput.value = cleanCode(codeInput.value); });
+    $("mp-leave").addEventListener("click", leaveRoom);
+    $("mp-copy").addEventListener("click", async () => {
+      if (!currentRoom) return;
+      try {
+        await navigator.clipboard.writeText(currentRoom);
+        setStatus("Copied code " + currentRoom + ".");
+      } catch (_) {
+        setStatus("Room code: " + currentRoom);
+      }
+    });
+    if (tttResetBtn) {
+      tttResetBtn.addEventListener("click", () => resetTTTBoard(false));
+    }
+    window.addEventListener("pagehide", () => {
+      if (channel && client) {
+        try { channel.untrack(); } catch (_) {}
+        try { client.removeChannel(channel); } catch (_) {}
+      }
+    });
+  })();
+  </script>
 </body>
 </html>

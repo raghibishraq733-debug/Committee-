@@ -851,6 +851,22 @@
       flex-direction: column;
     }
 
+    /* Force horizontal orientation visually on portrait viewports if browser blocks orientation.lock() */
+    @media (orientation: portrait) {
+      .game-card.is-expanded-game.force-landscape-rot,
+      .shooter-box.is-horizontal-fullscreen.force-landscape-rot {
+        width: 100vh !important;
+        height: 100vw !important;
+        min-height: 100vw !important;
+        top: 50% !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) rotate(90deg) !important;
+        transform-origin: center center !important;
+      }
+    }
+
     .game-card-head {
       display: flex;
       align-items: center;
@@ -2475,21 +2491,21 @@
     <section id="multiplayer-view" class="view-section" aria-label="Multiplayer Lobby">
       <div class="section-header">
         <h2 class="section-title">MULTIPLAYER // SQUAD SHOOTER</h2>
-        <p class="section-subtitle">Pick 1 unique character each, auto-match 5v5/4v4/3v3/2v2/1v1, use cover obstacles, and fight through phases to 1 winner.</p>
+        <p class="section-subtitle">Pick 1 unique character (auto-used as your nickname), join or host with room code, and fight horizontally in full screen.</p>
       </div>
 
       <div class="mp-layout">
         <aside class="mp-members-col" aria-label="Characters Column">
           <div class="mp-col-title">MEMBERS // PICK ONE</div>
-          <div class="mp-col-sub">One character per player. Taken characters lock for others.</div>
+          <div class="mp-col-sub">Your chosen character becomes your nickname automatically.</div>
           <div id="mp-character-column" class="mp-char-list"></div>
         </aside>
 
         <div class="mp-panel">
           <div id="mp-lobby">
-            <label for="mp-nickname">YOUR NICKNAME</label>
-            <input id="mp-nickname" class="mp-field" maxlength="20" autocomplete="nickname"
-                   placeholder="Enter your name" />
+            <div style="font-family:var(--font-mono);font-size:0.82rem;color:var(--amber-sulfur);margin-bottom:0.65rem;">
+              ACTIVE IDENTITY: <strong id="mp-auto-nick-preview">NONE SELECTED (PICK A CHARACTER)</strong>
+            </div>
             <div class="mp-grid">
               <div>
                 <h3 style="color:var(--amber-sulfur);font-family:var(--font-display);">HOST A ROOM</h3>
@@ -2563,7 +2579,7 @@
             </div>
           </div>
 
-          <div id="mp-status" class="mp-status" role="status" aria-live="polite">Select a character from the column and connect to enter the lobby.</div>
+          <div id="mp-status" class="mp-status" role="status" aria-live="polite">Pick a character from the column (it becomes your nickname) and create or join a room.</div>
         </div>
       </div>
     </section>
@@ -2878,7 +2894,7 @@
     }
 
     /* ==========================================================================
-       AUDIO MANAGER (LOOPING MP3 BGM + TOUCH MP3 + SYNTH SFX)
+       AUDIO MANAGER (LOOPING MP3 BGM + RELIABLE FALLBACK + TOUCH MP3 + SYNTH SFX)
        ========================================================================== */
     class CommitteeAudioManager {
       constructor() {
@@ -2889,7 +2905,7 @@
         this.volume = COMMITTEE_CONFIG.settings.defaultVolume;
         this.activeSfxAudio = null;
         this.bgmAudio = null;
-        this.bgmUsingFallback = false;
+        this.bgmFailed = false;
         this.bgmInterval = null;
         this.bgmStep = 0;
         this.unlocked = false;
@@ -2907,10 +2923,14 @@
             this.masterGain.connect(this.ctx.destination);
           }
         }
-        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
         this.unlocked = true;
         this.updateControlsUI();
-        if (this.musicEnabled && !this.isMuted) this.startMusic();
+        if (this.musicEnabled && !this.isMuted) {
+          this.startMusic();
+        }
       }
 
       setVolume(val) {
@@ -2936,8 +2956,8 @@
 
       toggleMusic() {
         this.musicEnabled = !this.musicEnabled;
+        if (!this.unlocked) this.unlock(!this.isMuted);
         if (this.musicEnabled && !this.isMuted) {
-          this.bgmUsingFallback = false;
           this.startMusic();
         } else {
           this.stopMusic();
@@ -2981,7 +3001,7 @@
             rootOsc.type = "sine";
             rootOsc.frequency.setValueAtTime(bassRoots[bar], now);
             rootGain.gain.setValueAtTime(0.001, now);
-            rootGain.gain.linearRampToValueAtTime(0.065, now + 0.25);
+            rootGain.gain.linearRampToValueAtTime(0.07, now + 0.25);
             rootGain.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
             rootOsc.connect(rootGain);
             rootGain.connect(this.masterGain);
@@ -2996,7 +3016,7 @@
             osc.type = "sine";
             osc.frequency.setValueAtTime(noteFreq, now);
             gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(0.042, now + 0.04);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.04);
             gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.72);
             osc.connect(gain);
             gain.connect(this.masterGain);
@@ -3010,10 +3030,12 @@
 
       startMusic() {
         if (this.isMuted || !this.musicEnabled) return;
-        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
 
         const bgmUrl = resolveAssetUrl(COMMITTEE_CONFIG.settings.bgmLoopPath);
-        if (!bgmUrl) {
+        if (!bgmUrl || this.bgmFailed) {
           this.startSynthMusicFallback();
           return;
         }
@@ -3022,31 +3044,22 @@
           this.bgmAudio = new Audio(bgmUrl);
           this.bgmAudio.loop = true;
           this.bgmAudio.preload = "auto";
-          this.bgmAudio.addEventListener("canplaythrough", () => {
-            if (!this.isMuted && this.musicEnabled && this.bgmAudio.paused) {
-              this.bgmAudio.play().catch(() => {});
-            }
-          });
           this.bgmAudio.addEventListener("error", () => {
-            this.bgmUsingFallback = true;
+            this.bgmFailed = true;
             this.startSynthMusicFallback();
           });
-        } else if (this.bgmAudio.src !== bgmUrl) {
-          this.bgmAudio.src = bgmUrl;
-          this.bgmUsingFallback = false;
         }
 
         this.bgmAudio.volume = Math.min(1, this.volume * 0.75);
-        if (!this.bgmUsingFallback) {
-          const playPromise = this.bgmAudio.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(() => {
-              // Retry on next gesture if browser blocked autoplay; keep BGM ready
-              if (this.bgmAudio.readyState === 0) {
-                this.startSynthMusicFallback();
-              }
-            });
-          }
+        const p = this.bgmAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+          }).catch(() => {
+            // If file isn't found/playable in this environment, run synth loop so BGM always works
+            this.startSynthMusicFallback();
+          });
         } else {
           this.startSynthMusicFallback();
         }
@@ -3117,7 +3130,7 @@
 
       playFunnySfx(type = "boing") {
         if (!this.ctx || this.isMuted) return;
-        if (this.ctx.state === "suspended") this.ctx.resume();
+        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
         const now = this.ctx.currentTime;
 
         if (type === "gunshot") {
@@ -3291,6 +3304,8 @@
     const countdownTimers = {};
 
     async function enterHorizontalFullScreen(targetEl, isGameCard = false) {
+      if (!audioManager.unlocked) audioManager.unlock(true);
+
       if (isGameCard && targetEl) {
         const grid = document.getElementById("games-grid");
         if (grid) grid.classList.add("has-expanded-game");
@@ -3300,22 +3315,30 @@
             card.classList.add("is-expanded-game");
           } else {
             card.classList.add("is-hidden-by-expand");
-            card.classList.remove("is-expanded-game");
+            card.classList.remove("is-expanded-game", "force-landscape-rot");
           }
         });
       } else if (targetEl) {
         targetEl.classList.add("is-horizontal-fullscreen");
       }
 
+      let locked = false;
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          await screen.orientation.lock("landscape");
+          locked = true;
+        }
+      } catch (_) {
+        locked = false;
+      }
+
+      if (!locked && window.innerHeight > window.innerWidth && targetEl) {
+        targetEl.classList.add("force-landscape-rot");
+      }
+
       try {
         if (targetEl && targetEl.requestFullscreen && document.fullscreenElement !== targetEl) {
           await targetEl.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-        }
-      } catch (_) {}
-
-      try {
-        if (screen.orientation && typeof screen.orientation.lock === "function") {
-          await screen.orientation.lock("landscape").catch(() => {});
         }
       } catch (_) {}
     }
@@ -3336,10 +3359,10 @@
       const grid = document.getElementById("games-grid");
       if (grid) grid.classList.remove("has-expanded-game");
       document.querySelectorAll(".game-card").forEach((card) => {
-        card.classList.remove("is-hidden-by-expand", "is-expanded-game");
+        card.classList.remove("is-hidden-by-expand", "is-expanded-game", "force-landscape-rot");
       });
       const shooterBox = document.getElementById("shooter-box");
-      if (shooterBox) shooterBox.classList.remove("is-horizontal-fullscreen");
+      if (shooterBox) shooterBox.classList.remove("is-horizontal-fullscreen", "force-landscape-rot");
     }
 
     function runThreeSecondCountdown(key, overlayId, numId, onComplete) {
@@ -4403,12 +4426,11 @@
       document.getElementById("toggle-music-btn").addEventListener("click", () => audioManager.toggleMusic());
       document.getElementById("volume-control").addEventListener("input", (e) => audioManager.setVolume(e.target.value));
 
-      // Ensure BGM starts on first user gesture anywhere if enabled
       document.addEventListener("pointerdown", () => {
         if (!audioManager.unlocked) {
           audioManager.unlock(true);
-        } else if (audioManager.musicEnabled && !audioManager.isMuted && audioManager.bgmAudio && audioManager.bgmAudio.paused && !audioManager.bgmUsingFallback) {
-          audioManager.bgmAudio.play().catch(() => {});
+        } else if (audioManager.musicEnabled && !audioManager.isMuted && !audioManager.bgmInterval) {
+          audioManager.startMusic();
         }
       }, { passive: true });
     }
@@ -4512,6 +4534,14 @@
       return map;
     }
 
+    function updateAutoNickPreview() {
+      const preview = $mp("mp-auto-nick-preview");
+      const mem = getMemberById(mp.selectedCharId);
+      if (preview) {
+        preview.textContent = mem ? `${mem.name} (AUTO NICKNAME)` : "NONE SELECTED (PICK A CHARACTER)";
+      }
+    }
+
     function renderCharacterColumn() {
       const col = $mp("mp-character-column");
       if (!col) return;
@@ -4520,7 +4550,7 @@
 
       COMMITTEE_CONFIG.members.forEach((m) => {
         const owner = takenMap[m.id];
-        const isMine = owner && owner.id === mp.playerId;
+        const isMine = (owner && owner.id === mp.playerId) || (!owner && mp.selectedCharId === m.id);
         const isTakenByOther = Boolean(owner && owner.id !== mp.playerId);
 
         const btn = document.createElement("button");
@@ -4543,7 +4573,7 @@
 
         const st = document.createElement("div");
         st.className = "mp-char-pick-status";
-        if (isMine) st.textContent = "SELECTED (YOU)";
+        if (isMine) st.textContent = "SELECTED (NICKNAME)";
         else if (isTakenByOther) st.textContent = `LOCKED by ${owner.name}`;
         else st.textContent = "AVAILABLE";
 
@@ -4557,13 +4587,22 @@
           if (isTakenByOther || mp.matchState.active) return;
 
           mp.selectedCharId = m.id;
+          mp.nickname = m.name;
+          updateAutoNickPreview();
+
           const me = mp.players.find((p) => p.id === mp.playerId);
-          if (me) me.charId = m.id;
+          if (me) {
+            me.charId = m.id;
+            me.name = m.name;
+          }
 
           renderCharacterColumn();
           renderPlayers();
+          if (mp.channel) {
+            mp.channel.track(me).catch(() => {});
+          }
           broadcastMpState(true);
-          setMpStatus(`Locked character: ${m.name}`);
+          setMpStatus(`Selected ${m.name} — nickname set to "${m.name}" automatically.`);
         });
 
         col.appendChild(btn);
@@ -4668,7 +4707,7 @@
       if (!mp.isHost) return;
       const eligible = mp.players.filter((p) => Boolean(p.charId));
       if (eligible.length < 2) {
-        setMpStatus("Need at least 2 players with selected characters to start.");
+        setMpStatus("Need at least 2 players in the room to start.");
         return;
       }
 
@@ -4757,7 +4796,7 @@
           }
         });
         $mp("shooter-phase-pill").textContent = `PHASE ${mp.matchState.phaseNumber} // SPLIT ${half}v${half}`;
-        showShooterToast(`WINNERS SPLIT ${half}v${half} — HP & COVER RESET!`);
+        showShooterToast(`PHASE ${mp.matchState.phaseNumber}: ${half}v${half} SPLIT! HP & COVER RESET!`);
       }
 
       renderPlayers();
@@ -4765,326 +4804,38 @@
     }
 
     function declareGrandWinner(winnerPlayer) {
-      const mem = getMemberById(winnerPlayer.charId) || COMMITTEE_CONFIG.members[0];
+      if (!winnerPlayer) return;
       mp.matchState.active = false;
       mp.matchState.phase = "FINISHED";
-      mp.matchState.winner = mem;
-      $mp("shooter-phase-pill").textContent = "MATCH OVER // 1 WINNER";
-      exitHorizontalFullScreen();
-      showGrandWinnerShowcase(mem, winnerPlayer.name);
+      mp.matchState.winner = winnerPlayer.id;
+      mp.bullets = [];
+      $mp("shooter-phase-pill").textContent = "MATCH FINISHED";
+      showGrandWinnerShowcase(winnerPlayer);
+      renderPlayers();
       broadcastMpState(true);
     }
 
-    function showGrandWinnerShowcase(member, playerName) {
-      if (!member) return;
-      mp.lastWinnerMember = member;
+    function showGrandWinnerShowcase(winnerPlayer) {
+      const mem = getMemberById(winnerPlayer.charId) || COMMITTEE_CONFIG.members[0];
+      mp.lastWinnerMember = mem;
       const box = $mp("mp-win-showcase");
       const av = $mp("mp-win-avatar");
-      const tag = $mp("mp-win-tag");
       const nm = $mp("mp-win-name");
       const bub = $mp("mp-win-bubble");
       if (!box || !av || !nm || !bub) return;
 
       av.innerHTML = "";
-      av.appendChild(createAvatarVisual(member));
-      if (tag) tag.textContent = playerName ? `GRAND WINNER // ${playerName}` : "GRAND WINNER // FINAL SURVIVOR";
-      nm.textContent = member.name.toUpperCase();
-      bub.textContent = `"${member.dialogue}"`;
+      av.appendChild(createAvatarVisual(mem));
+      nm.textContent = `${winnerPlayer.name} (${mem.name})`;
+      bub.textContent = `"${mem.dialogue}"`;
       box.classList.remove("mp-hidden");
-
-      audioManager.playTouchSound(member);
+      audioManager.playTouchSound(mem);
     }
 
     function hideGrandWinnerShowcase() {
       const box = $mp("mp-win-showcase");
       if (box) box.classList.add("mp-hidden");
       mp.lastWinnerMember = null;
-    }
-
-    function enterRoomUi(code) {
-      mp.roomCode = code;
-      $mp("mp-lobby").classList.add("mp-hidden");
-      $mp("mp-room").classList.remove("mp-hidden");
-      $mp("mp-display-code").textContent = code;
-      renderPlayers();
-      startShooterLoop();
-    }
-
-    function resetRoomUi() {
-      mp.roomCode = "";
-      mp.isHost = false;
-      mp.players = [];
-      mp.bullets = [];
-      mp.obstacles = createArenaObstacles();
-      mp.matchState = { active: false, phase: "LOBBY", phaseNumber: 1, ffa: false, winner: null };
-      hideGrandWinnerShowcase();
-      exitHorizontalFullScreen();
-      $mp("mp-room").classList.add("mp-hidden");
-      $mp("mp-lobby").classList.remove("mp-hidden");
-      $mp("shooter-mode-label").textContent = "MATCH: WAITING";
-      $mp("shooter-phase-pill").textContent = "LOBBY";
-      renderCharacterColumn();
-    }
-
-    function hasSupabase() {
-      return window.supabase && typeof window.supabase.createClient === "function" &&
-             !SUPABASE_URL.includes("YOUR_PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
-    }
-
-    function makeCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-
-    function mergeIncomingPlayer(incoming) {
-      if (!incoming || !incoming.id) return;
-      const idx = mp.players.findIndex((p) => p.id === incoming.id);
-      if (idx >= 0) {
-        mp.players[idx] = { ...mp.players[idx], ...incoming };
-      } else {
-        mp.players.push({
-          hp: MAX_HP,
-          alive: true,
-          spectating: false,
-          team: "UNASSIGNED",
-          x: 200 + mp.players.length * 60,
-          y: 260,
-          aimAngle: 0,
-          ...incoming
-        });
-      }
-      if (incoming.id === mp.playerId && incoming.charId) {
-        mp.selectedCharId = incoming.charId;
-      }
-    }
-
-    function applyRemoteRoomSnapshot(payload) {
-      if (!payload || payload.senderId === mp.playerId) return;
-
-      if (payload.type === "player_joined" && payload.player) {
-        mergeIncomingPlayer(payload.player);
-        // Host re-broadcasts full roster so new joiner sees everyone immediately
-        if (mp.isHost) {
-          broadcastMpState(true);
-        }
-        renderPlayers();
-        return;
-      }
-
-      if (payload.type === "player_left" && payload.playerId) {
-        mp.players = mp.players.filter((p) => p.id !== payload.playerId);
-        renderPlayers();
-        return;
-      }
-
-      if (payload.type === "state_sync") {
-        if (Array.isArray(payload.players)) {
-          payload.players.forEach((remoteP) => {
-            if (!remoteP || !remoteP.id) return;
-            if (remoteP.id === mp.playerId && mp.matchState.active) {
-              // Keep local position & HP authoritative during active movement, sync team/spectate
-              const me = mp.players.find((x) => x.id === mp.playerId);
-              if (me) {
-                me.team = remoteP.team;
-                me.spectating = remoteP.spectating;
-                if (remoteP.charId) me.charId = remoteP.charId;
-              }
-            } else {
-              mergeIncomingPlayer(remoteP);
-            }
-          });
-        }
-        if (payload.matchState) {
-          const prevPhaseNum = mp.matchState.phaseNumber;
-          mp.matchState = { ...mp.matchState, ...payload.matchState };
-          if (mp.matchState.active) {
-            $mp("shooter-mode-label").textContent = "MATCH: SQUAD SHOOTER LIVE";
-            $mp("shooter-phase-pill").textContent = `PHASE ${mp.matchState.phaseNumber} // ${mp.matchState.phase}`;
-            if (payload.matchState.phaseNumber > prevPhaseNum) {
-              const me = mp.players.find((x) => x.id === mp.playerId);
-              if (me && !me.spectating) { me.hp = MAX_HP; me.alive = true; }
-              showShooterToast(`PHASE ${payload.matchState.phaseNumber} — HP & COVER RESET!`);
-            }
-          } else if (mp.matchState.phase === "FINISHED" && mp.matchState.winner) {
-            const winMember = getMemberById(mp.matchState.winner.id) || mp.matchState.winner;
-            const winPlayer = mp.players.find((p) => p.charId === winMember.id);
-            showGrandWinnerShowcase(winMember, winPlayer ? winPlayer.name : "");
-          }
-        }
-        if (Array.isArray(payload.obstacles)) {
-          mp.obstacles = payload.obstacles;
-        }
-        renderPlayers();
-        return;
-      }
-
-      if (payload.type === "player_pose") {
-        const target = mp.players.find((p) => p.id === payload.playerId);
-        if (target && payload.playerId !== mp.playerId) {
-          target.x = payload.x;
-          target.y = payload.y;
-          target.aimAngle = payload.aimAngle;
-          target.hp = payload.hp;
-          target.alive = payload.alive;
-        }
-        return;
-      }
-
-      if (payload.type === "bullet_shot" && payload.bullet) {
-        if (payload.bullet.ownerId !== mp.playerId) {
-          mp.bullets.push(payload.bullet);
-          mp.flashes.push({ x: payload.bullet.x, y: payload.bullet.y, ttl: 5 });
-        }
-        return;
-      }
-
-      if (payload.type === "player_hit" && payload.targetId === mp.playerId) {
-        const me = mp.players.find((p) => p.id === mp.playerId);
-        if (me && !me.spectating && me.alive) {
-          me.hp = Math.max(0, (me.hp ?? MAX_HP) - BULLET_DAMAGE);
-          if (me.hp <= 0) {
-            me.hp = 0;
-            me.alive = false;
-            showShooterToast("YOU WERE ELIMINATED!");
-          }
-          broadcastMpState(true);
-        }
-      }
-    }
-
-    function sendChannelEvent(payload) {
-      const fullPayload = { ...payload, senderId: mp.playerId };
-      if (mp.channel) {
-        mp.channel.send({ type: "broadcast", event: "room_state", payload: fullPayload });
-      }
-      if (mp.localBus) {
-        mp.localBus.postMessage({ roomCode: mp.roomCode, payload: fullPayload });
-      }
-    }
-
-    function broadcastMpState(force = false) {
-      const now = performance.now();
-      if (!force && now - mp.lastSyncTime < 90) return;
-      mp.lastSyncTime = now;
-      if (!mp.roomCode) return;
-
-      sendChannelEvent({
-        type: "state_sync",
-        players: mp.players,
-        matchState: mp.matchState,
-        obstacles: mp.obstacles
-      });
-    }
-
-    async function connectRoom(code, asHost) {
-      const nick = ($mp("mp-nickname").value || "").trim();
-      if (!nick) { setMpStatus("Enter a nickname first."); return; }
-      if (!mp.selectedCharId) {
-        setMpStatus("Pick one character from the MEMBERS column first.");
-        return;
-      }
-
-      const takenByOther = mp.players.find((p) => p.charId === mp.selectedCharId && p.id !== mp.playerId);
-      if (takenByOther) {
-        setMpStatus(`${getMemberById(mp.selectedCharId)?.name} is already taken by ${takenByOther.name}. Pick another.`);
-        return;
-      }
-
-      if (!audioManager.unlocked) audioManager.unlock(true);
-      mp.nickname = nick;
-      mp.isHost = asHost;
-
-      const mePlayer = {
-        id: mp.playerId,
-        name: nick,
-        charId: mp.selectedCharId,
-        isHost: asHost,
-        hp: MAX_HP,
-        alive: true,
-        spectating: false,
-        team: "UNASSIGNED",
-        x: asHost ? 150 : 780,
-        y: 260,
-        aimAngle: asHost ? 0 : Math.PI
-      };
-
-      mp.players = [mePlayer];
-      if (mp.channel && mp.client) {
-        try { await mp.client.removeChannel(mp.channel); } catch (_) {}
-        mp.channel = null;
-      }
-      if (mp.localBus) {
-        mp.localBus.close();
-        mp.localBus = null;
-      }
-
-      if (typeof BroadcastChannel !== "undefined") {
-        mp.localBus = new BroadcastChannel(`committee_room_${code}`);
-        mp.localBus.onmessage = (ev) => {
-          if (ev.data && ev.data.roomCode === mp.roomCode) {
-            applyRemoteRoomSnapshot(ev.data.payload);
-          }
-        };
-      }
-
-      if (!hasSupabase()) {
-        enterRoomUi(code);
-        setMpStatus(`Room ${code} ready (Local/Broadcast sync active; add Supabase keys for cross-device internet).`);
-        sendChannelEvent({ type: "player_joined", player: mePlayer });
-        return;
-      }
-
-      if (!mp.client) mp.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      setMpStatus("Connecting to room...");
-
-      const ch = mp.client.channel(`room:${code}`, { config: { presence: { key: mp.playerId } } });
-      ch.on("presence", { event: "sync" }, () => {
-        const presenceState = ch.presenceState();
-        const activeIds = new Set(Object.keys(presenceState));
-        Object.values(presenceState).forEach((arr) => {
-          arr.forEach((meta) => {
-            if (meta && meta.id) mergeIncomingPlayer(meta);
-          });
-        });
-        mp.players = mp.players.filter((p) => p.id === mp.playerId || activeIds.has(p.id));
-        renderPlayers();
-      });
-
-      ch.on("broadcast", { event: "room_state" }, ({ payload }) => applyRemoteRoomSnapshot(payload));
-
-      ch.subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-          mp.channel = ch;
-          await ch.track(mePlayer);
-          enterRoomUi(code);
-          setMpStatus(`Connected to room ${code}`);
-          sendChannelEvent({ type: "player_joined", player: mePlayer });
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setMpStatus(`Connection issue on ${code}. Retrying via local sync...`);
-          enterRoomUi(code);
-        }
-      });
-    }
-
-    async function leaveRoom() {
-      if (mp.roomCode) {
-        sendChannelEvent({ type: "player_left", playerId: mp.playerId });
-      }
-      if (mp.channel && mp.client) {
-        try { await mp.client.removeChannel(mp.channel); } catch (_) {}
-      }
-      if (mp.localBus) {
-        mp.localBus.close();
-        mp.localBus = null;
-      }
-      mp.channel = null;
-      if (mp.animFrameId) cancelAnimationFrame(mp.animFrameId);
-      resetRoomUi();
-      setMpStatus("Left room.");
     }
 
     function circleIntersectsRect(cx, cy, r, rect) {
@@ -5095,145 +4846,162 @@
       return (dx * dx + dy * dy) < (r * r);
     }
 
-    function tryShootBullet(player, angle) {
+    function resolveObstaclePush(p, radius = 20) {
+      for (const obs of mp.obstacles) {
+        if (obs.hp <= 0) continue;
+        if (circleIntersectsRect(p.x, p.y, radius, obs)) {
+          const closestX = Math.max(obs.x, Math.min(p.x, obs.x + obs.w));
+          const closestY = Math.max(obs.y, Math.min(p.y, obs.y + obs.h));
+          let dx = p.x - closestX;
+          let dy = p.y - closestY;
+          const dist = Math.hypot(dx, dy);
+          if (dist === 0) {
+            dx = p.x - (obs.x + obs.w / 2);
+            dy = p.y - (obs.y + obs.h / 2);
+          }
+          const len = Math.hypot(dx, dy) || 1;
+          const overlap = radius - Math.min(radius, dist);
+          p.x += (dx / len) * Math.max(1, overlap);
+          p.y += (dy / len) * Math.max(1, overlap);
+        }
+      }
+    }
+
+    function tryFireBullet(shooterPlayer, angle) {
+      if (!mp.matchState.active || !shooterPlayer || !shooterPlayer.alive || shooterPlayer.spectating) return;
       const now = performance.now();
-      if (now - mp.lastShotTime < 165) return;
+      if (now - mp.lastShotTime < 150) return;
       mp.lastShotTime = now;
 
-      const bx = player.x + Math.cos(angle) * 24;
-      const by = player.y + Math.sin(angle) * 24;
-      const bullet = {
+      const bx = shooterPlayer.x + Math.cos(angle) * 24;
+      const by = shooterPlayer.y + Math.sin(angle) * 24;
+      mp.bullets.push({
         id: "b_" + Math.random().toString(36).slice(2, 9),
-        ownerId: player.id,
-        team: player.team,
+        ownerId: shooterPlayer.id,
+        team: shooterPlayer.team,
         x: bx,
         y: by,
         vx: Math.cos(angle) * BULLET_SPEED,
         vy: Math.sin(angle) * BULLET_SPEED,
-        ttl: 95
-      };
-      mp.bullets.push(bullet);
-      mp.flashes.push({ x: bx, y: by, ttl: 5 });
+        dmg: BULLET_DAMAGE,
+        life: 95
+      });
+
+      mp.flashes.push({ x: bx, y: by, t: 6 });
       audioManager.playFunnySfx("gunshot");
-      sendChannelEvent({ type: "bullet_shot", bullet });
     }
 
-    function updateShooterSimulation() {
-      const canvas = $mp("shooter-canvas");
-      if (!canvas) return;
-      const w = canvas.width;
-      const h = canvas.height;
+    function stepShooterSimulation() {
       const me = mp.players.find((p) => p.id === mp.playerId);
 
-      if (me && !me.spectating && me.alive && mp.matchState.active) {
+      if (mp.matchState.active && me && me.alive && !me.spectating) {
         let mx = mp.moveVec.x;
         let my = mp.moveVec.y;
         if (mp.keys["KeyA"] || mp.keys["ArrowLeft"]) mx -= 1;
         if (mp.keys["KeyD"] || mp.keys["ArrowRight"]) mx += 1;
         if (mp.keys["KeyW"] || mp.keys["ArrowUp"]) my -= 1;
         if (mp.keys["KeyS"] || mp.keys["ArrowDown"]) my += 1;
-        const mag = Math.hypot(mx, my);
-        if (mag > 0) {
-          mx /= mag;
-          my /= mag;
-          const nextX = Math.max(24, Math.min(w - 24, me.x + mx * PLAYER_SPEED));
-          const blockedX = mp.obstacles.some((ob) => ob.hp > 0 && circleIntersectsRect(nextX, me.y, 18, ob));
-          if (!blockedX) me.x = nextX;
 
-          const nextY = Math.max(24, Math.min(h - 24, me.y + my * PLAYER_SPEED));
-          const blockedY = mp.obstacles.some((ob) => ob.hp > 0 && circleIntersectsRect(me.x, nextY, 18, ob));
-          if (!blockedY) me.y = nextY;
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.05) {
+          const scale = Math.min(1, mag) / mag;
+          me.x += mx * scale * PLAYER_SPEED;
+          me.y += my * scale * PLAYER_SPEED;
+          me.x = Math.max(26, Math.min(960 - 26, me.x));
+          me.y = Math.max(26, Math.min(540 - 26, me.y));
+          resolveObstaclePush(me, 20);
         }
 
-        const aimMag = Math.hypot(mp.aimVec.x, mp.aimVec.y);
-        if (aimMag > 0.18) {
+        if (Math.hypot(mp.aimVec.x, mp.aimVec.y) > 0.25) {
           me.aimAngle = Math.atan2(mp.aimVec.y, mp.aimVec.x);
-          tryShootBullet(me, me.aimAngle);
+          tryFireBullet(me, me.aimAngle);
         } else {
           me.aimAngle = mp.mouseAimAngle;
-          if (mp.mouseDown || mp.keys["Space"] || mp.shootingTouch) {
-            tryShootBullet(me, me.aimAngle);
+          if (mp.mouseDown || mp.shootingTouch || mp.keys["Space"]) {
+            tryFireBullet(me, me.aimAngle);
           }
         }
-
-        sendChannelEvent({
-          type: "player_pose",
-          playerId: me.id,
-          x: me.x,
-          y: me.y,
-          aimAngle: me.aimAngle,
-          hp: me.hp,
-          alive: me.alive
-        });
       }
 
-      for (let i = mp.bullets.length - 1; i >= 0; i -= 1) {
-        const b = mp.bullets[i];
-        b.x += b.vx;
-        b.y += b.vy;
-        b.ttl -= 1;
-
-        if (b.x < 0 || b.x > w || b.y < 0 || b.y > h || b.ttl <= 0) {
-          mp.bullets.splice(i, 1);
-          continue;
-        }
-
-        const hitObstacle = mp.obstacles.find((ob) => ob.hp > 0 && b.x >= ob.x && b.x <= ob.x + ob.w && b.y >= ob.y && b.y <= ob.y + ob.h);
-        if (hitObstacle) {
-          hitObstacle.hp = Math.max(0, hitObstacle.hp - BULLET_DAMAGE);
-          mp.sparks.push({ x: b.x, y: b.y, text: "COVER", ttl: 12 });
-          mp.bullets.splice(i, 1);
-          continue;
-        }
-
-        let hitSomeone = false;
-        for (const target of mp.players) {
-          if (!target.charId || target.spectating || !target.alive || target.id === b.ownerId) continue;
-          if (!mp.matchState.ffa && target.team === b.team) continue;
-          const dist = Math.hypot(target.x - b.x, target.y - b.y);
-          if (dist < 20) {
-            hitSomeone = true;
-            mp.sparks.push({ x: b.x, y: b.y, text: `-${BULLET_DAMAGE}`, ttl: 16 });
-            if (target.id === mp.playerId) {
-              target.hp = Math.max(0, (target.hp ?? MAX_HP) - BULLET_DAMAGE);
-              if (target.hp <= 0) {
-                target.hp = 0;
-                target.alive = false;
-              }
-              broadcastMpState(true);
-            } else {
-              sendChannelEvent({ type: "player_hit", targetId: target.id, attackerId: b.ownerId });
-            }
-            break;
-          }
-        }
-        if (hitSomeone) {
-          mp.bullets.splice(i, 1);
-        }
+      const hpHud = $mp("shooter-my-hp");
+      if (hpHud) {
+        if (!me || me.spectating) hpHud.textContent = "HP: SPECTATING";
+        else hpHud.textContent = `HP: ${Math.max(0, Math.round(me.hp ?? MAX_HP))} / ${MAX_HP}`;
       }
 
       if (mp.isHost && mp.matchState.active) {
-        advancePhaseIfNeededOnHost();
+        for (let i = mp.bullets.length - 1; i >= 0; i -= 1) {
+          const b = mp.bullets[i];
+          b.x += b.vx;
+          b.y += b.vy;
+          b.life -= 1;
+
+          if (b.x < 0 || b.x > 960 || b.y < 0 || b.y > 540 || b.life <= 0) {
+            mp.bullets.splice(i, 1);
+            continue;
+          }
+
+          let hitObstacle = false;
+          for (const obs of mp.obstacles) {
+            if (obs.hp <= 0) continue;
+            if (b.x >= obs.x && b.x <= obs.x + obs.w && b.y >= obs.y && b.y <= obs.y + obs.h) {
+              obs.hp = Math.max(0, obs.hp - b.dmg);
+              mp.sparks.push({ x: b.x, y: b.y, txt: "COVER!", t: 10 });
+              mp.bullets.splice(i, 1);
+              hitObstacle = true;
+              break;
+            }
+          }
+          if (hitObstacle) continue;
+
+          for (const target of mp.players) {
+            if (!target.charId || target.spectating || !target.alive || target.id === b.ownerId) continue;
+            if (!mp.matchState.ffa && target.team === b.team) continue;
+
+            const dist = Math.hypot(b.x - target.x, b.y - target.y);
+            if (dist < 23) {
+              target.hp = Math.max(0, (target.hp ?? MAX_HP) - b.dmg);
+              mp.sparks.push({ x: target.x, y: target.y - 16, txt: `-${b.dmg}`, t: 12 });
+              if (target.hp <= 0) {
+                target.alive = false;
+                mp.sparks.push({ x: target.x, y: target.y - 26, txt: "KNOCKED!", t: 20 });
+              }
+              mp.bullets.splice(i, 1);
+              advancePhaseIfNeededOnHost();
+              break;
+            }
+          }
+        }
       }
 
-      const hpLabel = $mp("shooter-my-hp");
-      if (hpLabel) {
-        if (!me || me.spectating) hpLabel.textContent = "HP: SPEC";
-        else hpLabel.textContent = `HP: ${Math.max(0, Math.round(me.hp ?? MAX_HP))} / ${MAX_HP}`;
+      for (let i = mp.flashes.length - 1; i >= 0; i -= 1) {
+        mp.flashes[i].t -= 1;
+        if (mp.flashes[i].t <= 0) mp.flashes.splice(i, 1);
+      }
+      for (let i = mp.sparks.length - 1; i >= 0; i -= 1) {
+        mp.sparks[i].y -= 1.2;
+        mp.sparks[i].t -= 1;
+        if (mp.sparks[i].t <= 0) mp.sparks.splice(i, 1);
+      }
+
+      const now = performance.now();
+      if (now - mp.lastSyncTime > 65) {
+        mp.lastSyncTime = now;
+        broadcastMpState(false);
       }
     }
 
-    function drawShooterArena() {
+    function drawShooterCanvas() {
       const canvas = $mp("shooter-canvas");
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
 
-      ctx.fillStyle = "#0e130e";
+      ctx.fillStyle = "#111611";
       ctx.fillRect(0, 0, w, h);
 
-      ctx.strokeStyle = "#1b231b";
+      ctx.strokeStyle = "rgba(115, 133, 92, 0.14)";
       ctx.lineWidth = 1;
       for (let gx = 0; gx < w; gx += 48) {
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
@@ -5242,248 +5010,527 @@
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
       }
 
-      // Draw cover obstacles
-      mp.obstacles.forEach((ob) => {
-        if (ob.hp <= 0) return;
-        const ratio = Math.max(0.2, ob.hp / ob.maxHp);
-        ctx.fillStyle = "#3c4732";
+      ctx.strokeStyle = "#343b30";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+
+      mp.obstacles.forEach((obs) => {
+        if (obs.hp <= 0) return;
+        const ratio = Math.max(0, obs.hp / obs.maxHp);
+        ctx.fillStyle = ratio > 0.45 ? "#483526" : "#5e2b1b";
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
         ctx.strokeStyle = "#d4a437";
         ctx.lineWidth = 2;
-        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
 
-        ctx.fillStyle = "#111410";
-        ctx.fillRect(ob.x + 4, ob.y - 10, ob.w - 8, 5);
-        ctx.fillStyle = ratio > 0.45 ? "#6ee787" : "#e46639";
-        ctx.fillRect(ob.x + 4, ob.y - 10, (ob.w - 8) * ratio, 5);
+        ctx.fillStyle = "#090a08";
+        ctx.fillRect(obs.x, obs.y - 8, obs.w, 5);
+        ctx.fillStyle = "#d4a437";
+        ctx.fillRect(obs.x, obs.y - 8, obs.w * ratio, 5);
       });
 
       mp.players.forEach((p) => {
         if (!p.charId || p.spectating) return;
         const mem = getMemberById(p.charId);
-        const isAlpha = p.team === "ALPHA";
-        const color = mp.matchState.ffa ? "#d4a437" : (isAlpha ? "#58a6ff" : "#e46639");
+        const color = mp.matchState.ffa ? "#d4a437" : (p.team === "ALPHA" ? "#58a6ff" : "#e46639");
 
         ctx.save();
         ctx.translate(p.x, p.y);
-        if (!p.alive) ctx.globalAlpha = 0.32;
+        if (!p.alive) ctx.globalAlpha = 0.35;
 
         ctx.beginPath();
-        ctx.arc(0, 0, 17, 0, Math.PI * 2);
-        ctx.fillStyle = "#1b2119";
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.fillStyle = "#1b2019";
         ctx.fill();
         ctx.lineWidth = 3;
         ctx.strokeStyle = color;
         ctx.stroke();
 
+        const angle = p.aimAngle || 0;
+        ctx.strokeStyle = "#e3ddc8";
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(p.aimAngle) * 12, Math.sin(p.aimAngle) * 12);
-        ctx.lineTo(Math.cos(p.aimAngle) * 26, Math.sin(p.aimAngle) * 26);
-        ctx.strokeStyle = "#f5d142";
-        ctx.lineWidth = 3.5;
+        ctx.moveTo(Math.cos(angle) * 14, Math.sin(angle) * 14);
+        ctx.lineTo(Math.cos(angle) * 28, Math.sin(angle) * 28);
         ctx.stroke();
 
-        ctx.globalAlpha = p.alive ? 1 : 0.45;
         ctx.fillStyle = "#e3ddc8";
-        ctx.font = "bold 11px monospace";
+        ctx.font = "bold 12px monospace";
         ctx.textAlign = "center";
-        ctx.fillText(`${p.name} (${mem ? mem.name : ""})`, 0, -28);
+        ctx.fillText(mem ? mem.name : p.name, 0, -28);
 
-        ctx.fillStyle = "#111410";
-        ctx.fillRect(-18, -23, 36, 5);
-        const hpPct = Math.max(0, Math.min(1, (p.hp ?? MAX_HP) / MAX_HP));
-        ctx.fillStyle = hpPct > 0.35 ? "#6ee787" : "#ff6b6b";
-        ctx.fillRect(-18, -23, 36 * hpPct, 5);
+        const hpRatio = Math.max(0, (p.hp ?? MAX_HP) / MAX_HP);
+        ctx.fillStyle = "#090a08";
+        ctx.fillRect(-20, 24, 40, 6);
+        ctx.fillStyle = hpRatio > 0.35 ? "#6ee787" : "#ff6b6b";
+        ctx.fillRect(-20, 24, 40 * hpRatio, 6);
 
         ctx.restore();
       });
 
       mp.bullets.forEach((b) => {
+        ctx.fillStyle = "#fff3a1";
         ctx.beginPath();
-        ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffe66d";
+        ctx.arc(b.x, b.y, 4.2, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      for (let i = mp.flashes.length - 1; i >= 0; i -= 1) {
-        const fl = mp.flashes[i];
+      mp.flashes.forEach((f) => {
+        ctx.fillStyle = "rgba(228, 102, 57, 0.7)";
         ctx.beginPath();
-        ctx.arc(fl.x, fl.y, 11, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(228, 102, 57, 0.65)";
+        ctx.arc(f.x, f.y, 11, 0, Math.PI * 2);
         ctx.fill();
-        fl.ttl -= 1;
-        if (fl.ttl <= 0) mp.flashes.splice(i, 1);
-      }
+      });
 
-      for (let i = mp.sparks.length - 1; i >= 0; i -= 1) {
-        const sp = mp.sparks[i];
-        ctx.fillStyle = "#ffd166";
+      mp.sparks.forEach((sp) => {
+        ctx.fillStyle = "#d4a437";
         ctx.font = "bold 12px monospace";
         ctx.textAlign = "center";
-        ctx.fillText(sp.text, sp.x, sp.y - (16 - sp.ttl));
-        sp.ttl -= 1;
-        if (sp.ttl <= 0) mp.sparks.splice(i, 1);
-      }
+        ctx.fillText(sp.txt, sp.x, sp.y);
+      });
     }
 
     function startShooterLoop() {
       if (mp.animFrameId) cancelAnimationFrame(mp.animFrameId);
       const tick = () => {
-        updateShooterSimulation();
-        drawShooterArena();
+        stepShooterSimulation();
+        drawShooterCanvas();
         mp.animFrameId = requestAnimationFrame(tick);
       };
       mp.animFrameId = requestAnimationFrame(tick);
     }
 
     function setupShooterControls() {
-      window.addEventListener("keydown", (e) => { mp.keys[e.code] = true; });
-      window.addEventListener("keyup", (e) => { mp.keys[e.code] = false; });
+      window.addEventListener("keydown", (e) => {
+        mp.keys[e.code] = true;
+      });
+      window.addEventListener("keyup", (e) => {
+        mp.keys[e.code] = false;
+      });
 
       const canvas = $mp("shooter-canvas");
       if (canvas) {
-        canvas.addEventListener("pointermove", (e) => {
+        const updateMouseAim = (clientX, clientY) => {
           const me = mp.players.find((p) => p.id === mp.playerId);
           if (!me) return;
           const rect = canvas.getBoundingClientRect();
-          const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
-          const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
+          const cx = ((clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+          const cy = ((clientY - rect.top) / Math.max(1, rect.height)) * canvas.height;
           mp.mouseAimAngle = Math.atan2(cy - me.y, cx - me.x);
+        };
+
+        canvas.addEventListener("pointermove", (e) => {
+          updateMouseAim(e.clientX, e.clientY);
         });
-        canvas.addEventListener("pointerdown", () => { mp.mouseDown = true; });
-        window.addEventListener("pointerup", () => { mp.mouseDown = false; });
+        canvas.addEventListener("pointerdown", (e) => {
+          if (!audioManager.unlocked) audioManager.unlock(true);
+          updateMouseAim(e.clientX, e.clientY);
+          mp.mouseDown = true;
+          const me = mp.players.find((p) => p.id === mp.playerId);
+          if (me) tryFireBullet(me, mp.mouseAimAngle);
+        });
+        window.addEventListener("pointerup", () => {
+          mp.mouseDown = false;
+        });
       }
 
       const movePad = $mp("hud-move-pad");
       const moveKnob = $mp("hud-move-knob");
+      let movePointerId = null;
+
       if (movePad && moveKnob) {
-        let moveTouchId = null;
-        const maxR = 36;
-        const updateMove = (clientX, clientY) => {
-          const r = movePad.getBoundingClientRect();
-          const dx = clientX - (r.left + r.width / 2);
-          const dy = clientY - (r.top + r.height / 2);
-          const dist = Math.hypot(dx, dy);
-          const clamped = Math.min(maxR, dist);
-          const ang = Math.atan2(dy, dx);
-          const kx = dist > 0 ? Math.cos(ang) * clamped : 0;
-          const ky = dist > 0 ? Math.sin(ang) * clamped : 0;
-          moveKnob.style.transform = `translate(${kx}px, ${ky}px)`;
-          mp.moveVec.x = kx / maxR;
-          mp.moveVec.y = ky / maxR;
-        };
         const resetMove = () => {
-          moveTouchId = null;
+          movePointerId = null;
+          mp.moveVec = { x: 0, y: 0 };
           moveKnob.style.transform = "translate(0px, 0px)";
-          mp.moveVec.x = 0;
-          mp.moveVec.y = 0;
         };
-        movePad.addEventListener("touchstart", (e) => {
-          e.preventDefault();
-          const t = e.changedTouches[0];
-          moveTouchId = t.identifier;
-          updateMove(t.clientX, t.clientY);
-        }, { passive: false });
-        movePad.addEventListener("touchmove", (e) => {
-          e.preventDefault();
-          for (const t of e.changedTouches) {
-            if (t.identifier === moveTouchId) updateMove(t.clientX, t.clientY);
-          }
-        }, { passive: false });
-        movePad.addEventListener("touchend", resetMove);
-        movePad.addEventListener("touchcancel", resetMove);
+        movePad.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (!audioManager.unlocked) audioManager.unlock(true);
+          movePointerId = e.pointerId;
+          movePad.setPointerCapture(e.pointerId);
+        });
+        movePad.addEventListener("pointermove", (e) => {
+          if (e.pointerId !== movePointerId) return;
+          const rect = movePad.getBoundingClientRect();
+          const maxR = rect.width * 0.36;
+          let dx = e.clientX - (rect.left + rect.width / 2);
+          let dy = e.clientY - (rect.top + rect.height / 2);
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          moveKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          mp.moveVec = { x: dx / maxR, y: dy / maxR };
+        });
+        movePad.addEventListener("pointerup", resetMove);
+        movePad.addEventListener("pointercancel", resetMove);
       }
 
       const shootPad = $mp("hud-shoot-pad");
       const shootKnob = $mp("hud-shoot-knob");
+      let shootPointerId = null;
+
       if (shootPad && shootKnob) {
-        let shootTouchId = null;
-        const maxR = 36;
-        const updateAim360 = (clientX, clientY) => {
-          const r = shootPad.getBoundingClientRect();
-          const dx = clientX - (r.left + r.width / 2);
-          const dy = clientY - (r.top + r.height / 2);
-          const dist = Math.hypot(dx, dy);
-          const clamped = Math.min(maxR, dist);
-          const ang = Math.atan2(dy, dx);
-          const kx = dist > 0 ? Math.cos(ang) * clamped : 0;
-          const ky = dist > 0 ? Math.sin(ang) * clamped : 0;
-          shootKnob.style.transform = `translate(${kx}px, ${ky}px)`;
-          if (dist > 6) {
-            mp.aimVec.x = Math.cos(ang);
-            mp.aimVec.y = Math.sin(ang);
-            mp.shootingTouch = true;
-          } else {
-            mp.aimVec.x = 0;
-            mp.aimVec.y = 0;
-            mp.shootingTouch = false;
-          }
-        };
-        const resetShoot360 = () => {
-          shootTouchId = null;
-          shootKnob.style.transform = "translate(0px, 0px)";
-          mp.aimVec.x = 0;
-          mp.aimVec.y = 0;
+        const resetShoot = () => {
+          shootPointerId = null;
+          mp.aimVec = { x: 0, y: 0 };
           mp.shootingTouch = false;
+          shootKnob.style.transform = "translate(0px, 0px)";
         };
-        shootPad.addEventListener("touchstart", (e) => {
-          e.preventDefault();
-          const t = e.changedTouches[0];
-          shootTouchId = t.identifier;
-          updateAim360(t.clientX, t.clientY);
-        }, { passive: false });
-        shootPad.addEventListener("touchmove", (e) => {
-          e.preventDefault();
-          for (const t of e.changedTouches) {
-            if (t.identifier === shootTouchId) updateAim360(t.clientX, t.clientY);
+        shootPad.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (!audioManager.unlocked) audioManager.unlock(true);
+          shootPointerId = e.pointerId;
+          shootPad.setPointerCapture(e.pointerId);
+          mp.shootingTouch = true;
+        });
+        shootPad.addEventListener("pointermove", (e) => {
+          if (e.pointerId !== shootPointerId) return;
+          const rect = shootPad.getBoundingClientRect();
+          const maxR = rect.width * 0.36;
+          let dx = e.clientX - (rect.left + rect.width / 2);
+          let dy = e.clientY - (rect.top + rect.height / 2);
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          shootKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          if (dist > 6) {
+            mp.aimVec = { x: dx / dist, y: dy / dist };
+            mp.shootingTouch = true;
           }
-        }, { passive: false });
-        shootPad.addEventListener("touchend", resetShoot360);
-        shootPad.addEventListener("touchcancel", resetShoot360);
+        });
+        shootPad.addEventListener("pointerup", resetShoot);
+        shootPad.addEventListener("pointercancel", resetShoot);
       }
+
+      $mp("mp-win-replay-audio")?.addEventListener("click", () => {
+        if (mp.lastWinnerMember) audioManager.playTouchSound(mp.lastWinnerMember);
+      });
+
+      $mp("mp-exit-shooter-fs")?.addEventListener("click", () => {
+        exitHorizontalFullScreen();
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function randomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    }
+
+    function hasSupabaseConfig() {
+      return typeof window.supabase !== "undefined" &&
+        !SUPABASE_URL.includes("YOUR_PROJECT") &&
+        !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY");
+    }
+
+    function getLocalBus(code) {
+      if (typeof BroadcastChannel === "undefined") return null;
+      if (mp.localBus && mp.localBus.name === `committee_mp_${code}`) return mp.localBus;
+      if (mp.localBus) mp.localBus.close();
+      const bc = new BroadcastChannel(`committee_mp_${code}`);
+      bc.onmessage = (ev) => handleRemoteMessage(ev.data);
+      mp.localBus = bc;
+      return bc;
+    }
+
+    function sendRoomMessage(payload) {
+      const msg = { ...payload, senderId: mp.playerId, roomCode: mp.roomCode };
+      const bc = getLocalBus(mp.roomCode);
+      if (bc) bc.postMessage(msg);
+      if (mp.channel) {
+        mp.channel.send({ type: "broadcast", event: "mp_msg", payload: msg }).catch(() => {});
+      }
+    }
+
+    function broadcastMpState(forceFull = false) {
+      if (!mp.roomCode) return;
+      const me = mp.players.find((p) => p.id === mp.playerId);
+      if (!me) return;
+
+      if (mp.isHost || forceFull) {
+        sendRoomMessage({
+          type: "full_state",
+          players: mp.players,
+          bullets: mp.bullets,
+          obstacles: mp.obstacles,
+          matchState: mp.matchState
+        });
+      } else {
+        sendRoomMessage({
+          type: "player_pose",
+          player: {
+            id: me.id,
+            name: me.name,
+            charId: me.charId,
+            team: me.team,
+            x: me.x,
+            y: me.y,
+            aimAngle: me.aimAngle,
+            hp: me.hp,
+            alive: me.alive,
+            spectating: me.spectating,
+            isHost: me.isHost
+          }
+        });
+      }
+    }
+
+    function handleRemoteMessage(msg) {
+      if (!msg || msg.roomCode !== mp.roomCode) return;
+
+      if (msg.type === "hello") {
+        // Someone joined the room: add/update them in roster and send full state
+        const incoming = msg.player;
+        if (incoming && incoming.id) {
+          const existingIdx = mp.players.findIndex((p) => p.id === incoming.id);
+          if (existingIdx >= 0) {
+            mp.players[existingIdx] = { ...mp.players[existingIdx], ...incoming };
+          } else {
+            mp.players.push(incoming);
+          }
+          renderPlayers();
+        }
+        if (mp.isHost) {
+          broadcastMpState(true);
+        }
+        return;
+      }
+
+      if (msg.type === "full_state") {
+        if (Array.isArray(msg.players)) {
+          // Preserve our own local position/aim if match is active so movement stays snappy
+          const localMe = mp.players.find((p) => p.id === mp.playerId);
+          mp.players = msg.players.map((remoteP) => {
+            if (remoteP.id === mp.playerId && localMe && mp.matchState.active) {
+              return {
+                ...remoteP,
+                x: localMe.x,
+                y: localMe.y,
+                aimAngle: localMe.aimAngle,
+                charId: localMe.charId || remoteP.charId,
+                name: localMe.name || remoteP.name
+              };
+            }
+            return remoteP;
+          });
+          const meInList = mp.players.find((p) => p.id === mp.playerId);
+          if (meInList) {
+            mp.isHost = Boolean(meInList.isHost);
+            if (meInList.charId) {
+              mp.selectedCharId = meInList.charId;
+              mp.nickname = meInList.name;
+            }
+          }
+        }
+        if (Array.isArray(msg.bullets) && !mp.isHost) mp.bullets = msg.bullets;
+        if (Array.isArray(msg.obstacles) && !mp.isHost) mp.obstacles = msg.obstacles;
+        if (msg.matchState) {
+          const prevWinner = mp.matchState.winner;
+          mp.matchState = msg.matchState;
+          if (mp.matchState.active) {
+            $mp("shooter-mode-label").textContent = "MATCH: SQUAD SHOOTER LIVE";
+            $mp("shooter-phase-pill").textContent = `${mp.matchState.phase} // PHASE ${mp.matchState.phaseNumber}`;
+            hideGrandWinnerShowcase();
+          } else if (mp.matchState.winner && mp.matchState.winner !== prevWinner) {
+            const winP = mp.players.find((p) => p.id === mp.matchState.winner);
+            if (winP) showGrandWinnerShowcase(winP);
+          }
+        }
+        renderPlayers();
+        return;
+      }
+
+      if (msg.type === "player_pose" && msg.player) {
+        const idx = mp.players.findIndex((p) => p.id === msg.player.id);
+        if (idx >= 0) {
+          const cur = mp.players[idx];
+          mp.players[idx] = {
+            ...cur,
+            name: msg.player.name,
+            charId: msg.player.charId,
+            team: msg.player.team,
+            x: mp.isHost ? cur.x : msg.player.x,
+            y: mp.isHost ? cur.y : msg.player.y,
+            aimAngle: msg.player.aimAngle,
+            hp: mp.isHost ? cur.hp : msg.player.hp,
+            alive: mp.isHost ? cur.alive : msg.player.alive,
+            spectating: msg.player.spectating
+          };
+        } else {
+          mp.players.push(msg.player);
+        }
+        renderPlayers();
+      }
+    }
+
+    async function connectRoom(code, asHost) {
+      if (!mp.selectedCharId) {
+        setMpStatus("Pick a character from the column first — it becomes your nickname automatically.");
+        return;
+      }
+
+      const chosenMember = getMemberById(mp.selectedCharId);
+      mp.nickname = chosenMember ? chosenMember.name : mp.selectedCharId;
+      mp.roomCode = code;
+      mp.isHost = asHost;
+
+      const meObj = {
+        id: mp.playerId,
+        name: mp.nickname,
+        charId: mp.selectedCharId,
+        isHost: asHost,
+        team: "UNASSIGNED",
+        x: asHost ? 140 : 820,
+        y: 270,
+        aimAngle: asHost ? 0 : Math.PI,
+        hp: MAX_HP,
+        alive: true,
+        spectating: false
+      };
+
+      const existingIdx = mp.players.findIndex((p) => p.id === mp.playerId);
+      if (existingIdx >= 0) mp.players[existingIdx] = meObj;
+      else mp.players.push(meObj);
+
+      $mp("mp-lobby").classList.add("mp-hidden");
+      $mp("mp-room").classList.remove("mp-hidden");
+      $mp("mp-display-code").textContent = code;
+      renderPlayers();
+      startShooterLoop();
+
+      getLocalBus(code);
+      sendRoomMessage({ type: "hello", player: meObj });
+
+      if (!hasSupabaseConfig()) {
+        setMpStatus(`Room ${code} active as ${mp.nickname} (Local/Broadcast sync active).`);
+        return;
+      }
+
+      try {
+        if (!mp.client) mp.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        if (mp.channel) await mp.channel.unsubscribe();
+
+        const ch = mp.client.channel(`room:${code}`, {
+          config: { presence: { key: mp.playerId }, broadcast: { self: false } }
+        });
+
+        ch.on("presence", { event: "sync" }, () => {
+          const presenceState = ch.presenceState();
+          const activeList = [];
+          Object.values(presenceState).forEach((arr) => {
+            if (Array.isArray(arr) && arr[0]) activeList.push(arr[0]);
+          });
+          if (activeList.length > 0) {
+            // Merge presence with any local/broadcast players
+            const merged = [...activeList];
+            mp.players.forEach((lp) => {
+              if (!merged.some((x) => x.id === lp.id)) merged.push(lp);
+            });
+            mp.players = merged;
+            const amIHost = mp.players.find((p) => p.id === mp.playerId)?.isHost;
+            if (typeof amIHost === "boolean") mp.isHost = amIHost;
+            renderPlayers();
+          }
+        });
+
+        ch.on("broadcast", { event: "mp_msg" }, ({ payload }) => {
+          handleRemoteMessage(payload);
+        });
+
+        ch.subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            await ch.track(meObj);
+            await ch.send({
+              type: "broadcast",
+              event: "mp_msg",
+              payload: { type: "hello", player: meObj, senderId: mp.playerId, roomCode: code }
+            });
+            setMpStatus(`Connected to room ${code} as ${mp.nickname}.`);
+          }
+        });
+
+        mp.channel = ch;
+      } catch (err) {
+        setMpStatus(`Room ${code} connected locally (${err.message || "realtime fallback"}).`);
+      }
+    }
+
+    async function leaveRoom() {
+      if (mp.channel) {
+        try { await mp.channel.unsubscribe(); } catch (_) {}
+        mp.channel = null;
+      }
+      if (mp.localBus) {
+        try { mp.localBus.close(); } catch (_) {}
+        mp.localBus = null;
+      }
+      if (mp.animFrameId) {
+        cancelAnimationFrame(mp.animFrameId);
+        mp.animFrameId = null;
+      }
+      exitHorizontalFullScreen();
+      mp.roomCode = "";
+      mp.isHost = false;
+      mp.players = [];
+      mp.bullets = [];
+      mp.matchState = { active: false, phase: "LOBBY", phaseNumber: 1, ffa: false, winner: null };
+      hideGrandWinnerShowcase();
+      $mp("mp-room").classList.add("mp-hidden");
+      $mp("mp-lobby").classList.remove("mp-hidden");
+      renderCharacterColumn();
+      setMpStatus("Left room. Pick a character and create or join a room.");
     }
 
     function setupMultiplayer() {
       renderCharacterColumn();
+      updateAutoNickPreview();
       setupShooterControls();
 
-      $mp("mp-create").addEventListener("click", () => connectRoom(makeCode(), true));
-      $mp("mp-join").addEventListener("click", () => {
-        const code = ($mp("mp-room-code").value || "").trim().toUpperCase();
-        if (code.length !== 6) { setMpStatus("Enter a valid six-character code."); return; }
+      $mp("mp-create")?.addEventListener("click", () => {
+        if (!audioManager.unlocked) audioManager.unlock(true);
+        connectRoom(randomCode(), true);
+      });
+
+      $mp("mp-join")?.addEventListener("click", () => {
+        if (!audioManager.unlocked) audioManager.unlock(true);
+        const code = ($mp("mp-room-code")?.value || "").trim().toUpperCase();
+        if (code.length !== 6) {
+          setMpStatus("Enter a valid 6-character room code.");
+          return;
+        }
         connectRoom(code, false);
       });
-      $mp("mp-copy").addEventListener("click", () => {
-        navigator.clipboard?.writeText(mp.roomCode);
-        setMpStatus(`Copied code ${mp.roomCode}.`);
+
+      $mp("mp-copy")?.addEventListener("click", () => {
+        if (!mp.roomCode) return;
+        navigator.clipboard?.writeText(mp.roomCode).catch(() => {});
+        setMpStatus(`Copied room code ${mp.roomCode}.`);
       });
-      $mp("mp-start-match").addEventListener("click", startMatchOnHost);
-      $mp("mp-exit-shooter-fs").addEventListener("click", exitHorizontalFullScreen);
-      $mp("mp-leave").addEventListener("click", leaveRoom);
-      $mp("mp-win-replay-audio").addEventListener("click", () => {
-        if (mp.lastWinnerMember) audioManager.playTouchSound(mp.lastWinnerMember);
-      });
+
+      $mp("mp-start-match")?.addEventListener("click", startMatchOnHost);
+      $mp("mp-leave")?.addEventListener("click", leaveRoom);
     }
 
     /* ==========================================================================
-       BOOT SEQUENCE
+       INITIALIZE
        ========================================================================== */
-    function initCommitteeApp() {
+    function initCommittee() {
       renderMainScene();
       renderMemoryWall();
       renderAbout();
-      setupAudioDeck();
       setupNavigation();
       setupStageTouchAndProps();
+      setupModalAndEasterEggs();
+      setupAudioDeck();
       setupGames();
       setupMultiplayer();
-      setupModalAndEasterEggs();
       startBlinkingLoop();
       startAutonomousLife();
-      setTimeout(() => triggerCharacter("ragib", { silent: true, quietLog: true }), 450);
     }
 
-    document.addEventListener("DOMContentLoaded", initCommitteeApp);
+    initCommittee();
   </script>
 </body>
 </html>

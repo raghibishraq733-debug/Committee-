@@ -738,7 +738,7 @@
           </div>
 
           <p id="bracketSummaryText" class="rounded-xl bg-[#eeebe3]/80 border border-slate-900/10 p-3 text-[11px] text-slate-600 leading-relaxed">
-            Rooms stay open after every match! For a rematch, every player checks Ready (or the host can remove unready players).
+            Rooms stay open after every match! Starting a match or rematch enters a real-time 3-second landscape countdown for everyone.
           </p>
         </div>
       </div>
@@ -771,6 +771,13 @@
 
         <div id="arenaStage" class="arena-stage">
           <canvas id="arenaCanvas"></canvas>
+
+          <!-- Real-Time 3-Second Match Countdown Overlay -->
+          <div id="matchCountdownOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-sm text-white pointer-events-none select-none">
+            <div class="text-xs font-extrabold uppercase tracking-[0.25em] text-amber-300 mb-2">Landscape Match Starting</div>
+            <div id="countdownDigit" class="text-7xl sm:text-8xl font-black tracking-tight text-white drop-shadow-lg">3</div>
+            <div id="countdownSubtext" class="mt-2 text-xs sm:text-sm font-semibold text-slate-200">Get ready in real-time...</div>
+          </div>
 
           <!-- Inset In-Arena HUD -->
           <div id="arenaTopHud" class="hud-inset-top hidden">
@@ -1058,7 +1065,14 @@
     // 3. CUSTOMIZABLE AUDIO ENGINE & WEBSITE LOOPING BGM (LOW VOLUME)
     // =========================================================================
     const DEFAULT_BGM_PATH = 'assets/bgm/theme.mp3';
-    const BGM_VOLUME = 0.12; // Very low background sound
+    const BGM_CANDIDATE_PATHS = [
+      'assets/bgm/theme.mp3',
+      './assets/bgm/theme.mp3',
+      '/assets/bgm/theme.mp3',
+      'assets/theme.mp3',
+      'bgm/theme.mp3'
+    ];
+    const BGM_VOLUME = 0.14; // Low background sound
 
     const SFX_DEFINITIONS = [
       { key: 'ui_click',       label: 'Webpage Button & Nav Click',     defaultPath: 'assets/sfx/ui-click.mp3' },
@@ -1089,8 +1103,19 @@
 
     function getBgmPath() {
       if (uploadedBlobUrls['website_bgm']) return uploadedBlobUrls['website_bgm'];
-      if (customAudioPaths['website_bgm']) return customAudioPaths['website_bgm'];
+      if (customAudioPaths['website_bgm'] && customAudioPaths['website_bgm'].trim()) {
+        return customAudioPaths['website_bgm'].trim();
+      }
       return DEFAULT_BGM_PATH;
+    }
+
+    function getBgmFallbackCandidates() {
+      const primary = getBgmPath();
+      const list = [primary];
+      for (const c of BGM_CANDIDATE_PATHS) {
+        if (!list.includes(c)) list.push(c);
+      }
+      return list;
     }
 
     function getSfxPath(key) {
@@ -1120,31 +1145,34 @@
     let bgmEnabled = true;
     let bgmAudioEl = null;
     let currentBgmLoadedSrc = '';
+    let bgmCandidateIndex = 0;
 
     function isGameActiveNow() {
-      return typeof arenaState !== 'undefined' && arenaState.status === 'ACTIVE';
+      return typeof arenaState !== 'undefined' && (arenaState.status === 'ACTIVE' || arenaState.status === 'COUNTDOWN');
     }
 
-    function syncWebsiteBgmPlayback() {
-      const shouldPlay = bgmEnabled && !isGameActiveNow();
-      if (!shouldPlay) {
-        if (bgmAudioEl && !bgmAudioEl.paused) {
-          bgmAudioEl.pause();
-        }
-        return;
-      }
+    function tryPlayBgmCandidate(candidates, idx) {
+      if (!bgmEnabled || isGameActiveNow()) return;
+      if (idx >= candidates.length) return;
+      const src = candidates[idx];
+      bgmCandidateIndex = idx;
 
-      const desiredSrc = getBgmPath();
-      if (!desiredSrc) return;
-
-      if (!bgmAudioEl || currentBgmLoadedSrc !== desiredSrc) {
+      if (!bgmAudioEl || currentBgmLoadedSrc !== src) {
         if (bgmAudioEl) {
           bgmAudioEl.pause();
+          bgmAudioEl.src = '';
         }
-        bgmAudioEl = new Audio(desiredSrc);
+        bgmAudioEl = new Audio(src);
         bgmAudioEl.loop = true;
+        bgmAudioEl.preload = 'auto';
         bgmAudioEl.volume = BGM_VOLUME;
-        currentBgmLoadedSrc = desiredSrc;
+        currentBgmLoadedSrc = src;
+
+        bgmAudioEl.addEventListener('error', () => {
+          if (bgmCandidateIndex + 1 < candidates.length) {
+            tryPlayBgmCandidate(candidates, bgmCandidateIndex + 1);
+          }
+        }, { once: true });
       }
 
       bgmAudioEl.volume = BGM_VOLUME;
@@ -1158,13 +1186,32 @@
       }
     }
 
-    // Unlock BGM on first user gesture anywhere on the site if enabled
-    ['pointerdown', 'keydown'].forEach(evtName => {
+    function syncWebsiteBgmPlayback() {
+      const shouldPlay = bgmEnabled && !isGameActiveNow();
+      if (!shouldPlay) {
+        if (bgmAudioEl && !bgmAudioEl.paused) {
+          bgmAudioEl.pause();
+        }
+        return;
+      }
+
+      const candidates = getBgmFallbackCandidates();
+      tryPlayBgmCandidate(candidates, 0);
+    }
+
+    // Unlock & start BGM on first user gesture anywhere on the site if enabled
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evtName => {
       window.addEventListener(evtName, () => {
         if (bgmEnabled && !isGameActiveNow()) {
           syncWebsiteBgmPlayback();
         }
       }, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && bgmEnabled && !isGameActiveNow()) {
+        syncWebsiteBgmPlayback();
+      }
     });
 
     let audioCtx = null;
@@ -1379,6 +1426,9 @@
       fullscreenToggleBtn: document.getElementById('fullscreenToggleBtn'),
       arenaStage: document.getElementById('arenaStage'),
       arenaCanvas: document.getElementById('arenaCanvas'),
+      matchCountdownOverlay: document.getElementById('matchCountdownOverlay'),
+      countdownDigit: document.getElementById('countdownDigit'),
+      countdownSubtext: document.getElementById('countdownSubtext'),
       arenaTopHud: document.getElementById('arenaTopHud'),
       hudMyAvatar: document.getElementById('hudMyAvatar'),
       hudMyHp: document.getElementById('hudMyHp'),
@@ -1517,6 +1567,7 @@
       customAudioPaths['website_bgm'] = el.bgmPathInput.value.trim();
       persistCustomAudioPaths();
       currentBgmLoadedSrc = '';
+      bgmCandidateIndex = 0;
       syncWebsiteBgmPlayback();
     });
 
@@ -1525,6 +1576,7 @@
       if (!file) return;
       uploadedBlobUrls['website_bgm'] = URL.createObjectURL(file);
       currentBgmLoadedSrc = '';
+      bgmCandidateIndex = 0;
       bgmEnabled = true;
       updateBgmToggleButtonUI();
       syncWebsiteBgmPlayback();
@@ -1533,6 +1585,7 @@
     el.testBgmBtn.addEventListener('click', () => {
       bgmEnabled = true;
       currentBgmLoadedSrc = '';
+      bgmCandidateIndex = 0;
       updateBgmToggleButtonUI();
       syncWebsiteBgmPlayback();
     });
@@ -1617,6 +1670,7 @@
       customAudioPaths = {};
       for (const k of Object.keys(uploadedBlobUrls)) delete uploadedBlobUrls[k];
       currentBgmLoadedSrc = '';
+      bgmCandidateIndex = 0;
       persistCustomAudioPaths();
       renderSoundStudio();
       syncWebsiteBgmPlayback();
@@ -1719,7 +1773,8 @@
     let bestArenaScore = Number(localStorage.getItem('committee_best_score') || 0);
 
     let arenaState = {
-      status: 'LOBBY', // 'LOBBY' | 'ACTIVE' | 'CHAMPION'
+      status: 'LOBBY', // 'LOBBY' | 'COUNTDOWN' | 'ACTIVE' | 'CHAMPION'
+      countdownEndsAt: 0,
       phase: 0,
       mode: 'NONE',    // 'TEAM' | 'FFA' | 'NONE'
       roundStartedAt: 0,
@@ -1893,6 +1948,21 @@
       return presenceRoster.every(p => Boolean(p.memberId && MEMBER_MAP[p.memberId] && p.isReady));
     }
 
+    function updateCountdownOverlayUI() {
+      if (!el.matchCountdownOverlay) return;
+      if (arenaState.status !== 'COUNTDOWN') {
+        el.matchCountdownOverlay.classList.add('hidden');
+        return;
+      }
+      el.matchCountdownOverlay.classList.remove('hidden');
+      const remMs = Math.max(0, (arenaState.countdownEndsAt || 0) - Date.now());
+      const secondsLeft = Math.max(1, Math.ceil(remMs / 1000));
+      el.countdownDigit.textContent = String(secondsLeft);
+      el.countdownSubtext.textContent = `Phase ${arenaState.phase || 1} starts in ${secondsLeft}...`;
+    }
+
+    setInterval(updateCountdownOverlayUI, 100);
+
     function renderDraftAndLobby() {
       hostPeerId = computeHostPeerId();
       isHost = Boolean(hostPeerId && hostPeerId === localPeerId);
@@ -1913,9 +1983,10 @@
       el.roomPlayersCountLabel.textContent = String(presenceRoster.length);
       el.roomBadgeCode.textContent = currentRoomCode ? `ROOM ${currentRoomCode}` : 'NO ROOM';
 
+      const isBusy = arenaState.status === 'ACTIVE' || arenaState.status === 'COUNTDOWN';
       const me = getLocalPresenceEntry();
       const myReady = Boolean(me && me.isReady);
-      el.toggleReadyBtn.disabled = !connected || !me || !me.memberId || arenaState.status === 'ACTIVE';
+      el.toggleReadyBtn.disabled = !connected || !me || !me.memberId || isBusy;
       el.toggleReadyBtn.textContent = myReady ? '✓ Ready' : 'Check Ready';
       el.toggleReadyBtn.className = myReady
         ? 'btn-tactile rounded-xl border border-[#5c8374] bg-[#e3ece7] px-3.5 py-2 text-xs font-extrabold text-[#2f4e43] cursor-pointer'
@@ -1927,7 +1998,7 @@
         const owner = draftedMap[m.id];
         const isMine = owner && owner.peerId === localPeerId;
         const lockedByOther = Boolean(owner && owner.peerId !== localPeerId);
-        const disabled = !connected || lockedByOther || arenaState.status === 'ACTIVE';
+        const disabled = !connected || lockedByOther || isBusy;
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1968,8 +2039,8 @@
         for (const p of presenceRoster) {
           const m = p.memberId ? MEMBER_MAP[p.memberId] : null;
           const aPlayer = arenaState.players[p.peerId];
-          const isPlayerReady = Boolean(p.memberId && p.isReady);
-          const canHostKick = isHost && p.peerId !== localPeerId && arenaState.status !== 'ACTIVE' && !isPlayerReady;
+          const isPlayerReady = Boolean(p.memberId && MEMBER_MAP[p.memberId] && p.isReady);
+          const canHostKick = isHost && p.peerId !== localPeerId && !isBusy && !isPlayerReady;
 
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between gap-2 rounded-xl border border-slate-900/10 bg-white px-2.5 py-1.5 text-xs';
@@ -1982,7 +2053,7 @@
               ${p.peerId === hostPeerId ? '<span class="rounded-md bg-[#efe6da] px-1.5 py-0.5 text-[10px] font-bold text-[#7c5338]">HOST</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${arenaState.status === 'ACTIVE' && aPlayer
+              ${isBusy && aPlayer
                 ? `<span class="text-[11px] font-semibold text-slate-600">${aPlayer.alive ? `${aPlayer.team} · ${Math.ceil(aPlayer.hp)}HP` : 'OUT'}</span>`
                 : isPlayerReady
                   ? `<span class="rounded-md bg-[#e3ece7] px-2 py-0.5 text-[10px] font-extrabold text-[#2f4e43]">✓ READY</span>`
@@ -1998,14 +2069,15 @@
         }
       }
 
-      // Host can only launch when >= 2 players and EVERY player in the room is Ready
-      const allReady = areAllRoomPlayersReady();
-      const canLaunch = Boolean(connected && isHost && allReady && arenaState.status !== 'ACTIVE');
+      // Host can launch whenever >= 2 players are in room and not currently in countdown/active match
+      const draftedCount = presenceRoster.filter(p => Boolean(p.memberId && MEMBER_MAP[p.memberId])).length;
+      const canLaunch = Boolean(connected && isHost && draftedCount >= 2 && !isBusy);
       el.launchArenaBtn.disabled = !canLaunch;
       el.launchArenaBtn.textContent = hasCompletedAtLeastOneMatch ? 'Start Rematch' : 'Start Match';
 
       updateBracketUI();
       updateChampionRematchOverlayUI();
+      updateCountdownOverlayUI();
       updateHudVisibilityAndStats();
     }
 
@@ -2021,7 +2093,13 @@
         el.phaseBadge.textContent = 'LOBBY';
         el.arenaPhasePill.textContent = 'STANDBY';
         el.hudRoundTag.textContent = 'LOBBY';
-        el.bracketSummaryText.textContent = 'Rooms stay open after every match! Check Ready once you pick a character. Host can remove unready players.';
+        el.bracketSummaryText.textContent = 'Rooms stay open after every match! Starting a match or rematch enters a real-time 3-second landscape countdown for everyone.';
+      } else if (arenaState.status === 'COUNTDOWN') {
+        const remSec = Math.max(1, Math.ceil(((arenaState.countdownEndsAt || Date.now()) - Date.now()) / 1000));
+        el.phaseBadge.textContent = `COUNTDOWN (${remSec}s)`;
+        el.arenaPhasePill.textContent = `STARTING IN ${remSec}s`;
+        el.hudRoundTag.textContent = `START ${remSec}s`;
+        el.bracketSummaryText.textContent = `Landscape mode locked! Real-time 3-second countdown: ${remSec}...`;
       } else if (arenaState.status === 'ACTIVE') {
         const modeLabel = arenaState.mode === 'FFA' ? 'SUDDEN-DEATH FFA' : 'HOUSE TEAM SIEGE';
         el.phaseBadge.textContent = `P${arenaState.phase} · ${modeLabel}`;
@@ -2034,7 +2112,7 @@
         el.phaseBadge.textContent = 'POST-GAME';
         el.arenaPhasePill.textContent = 'STANDINGS';
         el.hudRoundTag.textContent = 'FINISHED';
-        el.bracketSummaryText.textContent = 'Match finished! Room is still active — everyone check Ready for a rematch.';
+        el.bracketSummaryText.textContent = 'Match finished! Room is still active — host can start a rematch anytime.';
       }
 
       const aliveCount = Object.values(arenaState.players).filter(p => p.alive && p.team !== 'SPECTATOR').length;
@@ -2071,7 +2149,7 @@
       presenceRoster = Array.from(dedup.values());
       renderDraftAndLobby();
 
-      if (isHost && arenaState.status === 'ACTIVE') {
+      if (isHost && (arenaState.status === 'ACTIVE' || arenaState.status === 'COUNTDOWN')) {
         startHostLoop();
       }
     }
@@ -2101,7 +2179,6 @@
           presenceRoster[idx].isReady = nextReady;
         }
         if (isLocalOfflineRoom && nextMemberId) {
-          // Ensure local sparring bots exist and mirror ready status for smooth offline testing
           const existingBots = presenceRoster.filter(p => p.isLocalBot);
           if (existingBots.length === 0) {
             const availableBots = COMMITTEE_MEMBERS.filter(m => m.id !== nextMemberId);
@@ -2129,7 +2206,7 @@
         showBanner('Create or join a room first before locking a menace.', 'warn');
         return;
       }
-      if (arenaState.status === 'ACTIVE') {
+      if (arenaState.status === 'ACTIVE' || arenaState.status === 'COUNTDOWN') {
         showBanner('Match is live—no mid-fight character swaps.', 'warn');
         return;
       }
@@ -2141,7 +2218,6 @@
         return;
       }
 
-      // Selecting a character automatically checks Ready so the player is ready immediately
       await trackLocalPresence({ memberId, isReady: true });
     }
 
@@ -2191,6 +2267,7 @@
       renderPosCache.clear();
       arenaState = {
         status: 'LOBBY',
+        countdownEndsAt: 0,
         phase: 0,
         mode: 'NONE',
         roundStartedAt: 0,
@@ -2205,6 +2282,7 @@
       };
       lastChampionAnnouncedPeerId = null;
       el.championOverlay.classList.add('hidden');
+      updateCountdownOverlayUI();
       setRealtimeStatus('ready', 'Ready');
       syncWebsiteBgmPlayback();
       updateBgmToggleButtonUI();
@@ -2280,7 +2358,6 @@
         });
 
         channel.on('broadcast', { event: 'reset_ready' }, async () => {
-          // Reset local ready status to false after every match so rematch requires explicit Ready check
           await trackLocalPresence({ isReady: false });
         });
 
@@ -2302,10 +2379,12 @@
               }
               lastExplosionSeenCount = (arenaState.explosions || []).length;
             }
-            if (prevStatus !== 'ACTIVE' && arenaState.status === 'ACTIVE') {
+            if (prevStatus !== arenaState.status && (arenaState.status === 'COUNTDOWN' || arenaState.status === 'ACTIVE')) {
+              switchPage('arena', true, true);
               enterLandscapeFullscreen();
             }
             handleArenaStateSideEffects(prevChampId);
+            updateCountdownOverlayUI();
             syncWebsiteBgmPlayback();
             updateBgmToggleButtonUI();
             renderDraftAndLobby();
@@ -2422,6 +2501,7 @@
         }
       } catch (_) {}
 
+      resizeArenaCanvas();
       updateHudVisibilityAndStats();
     }
 
@@ -2438,6 +2518,7 @@
         }
       } catch (_) {}
 
+      resizeArenaCanvas();
       updateHudVisibilityAndStats();
     }
 
@@ -2571,14 +2652,18 @@
     }
 
     function startPhase1TeamBattle() {
-      if (!areAllRoomPlayersReady()) {
-        showBanner('Every player in the room must check Ready before starting! (Host can remove unready players).', 'warn');
-        return;
+      stopHostLoop();
+
+      // Ensure every drafted player in the room is marked ready when host starts match or rematch
+      for (const p of presenceRoster) {
+        if (p.memberId && MEMBER_MAP[p.memberId]) {
+          p.isReady = true;
+        }
       }
 
       const draftedPlayers = presenceRoster.filter(p => p.memberId && MEMBER_MAP[p.memberId]);
       if (draftedPlayers.length < 2) {
-        showBanner('Need at least 2 ready operatives to start.', 'warn');
+        showBanner('Need at least 2 players with characters picked to start.', 'warn');
         return;
       }
 
@@ -2595,6 +2680,8 @@
       const bravoGroup = combatants.slice(half);
       const playersObj = {};
       const now = Date.now();
+      const countdownDurationMs = 3000;
+      const matchStartAt = now + countdownDurationMs;
 
       lastKnownAimAngle = 0;
 
@@ -2607,7 +2694,7 @@
           vx: 0, vy: 0, aimAngle: 0, lastShotAt: 0, lastGrenadeAt: 0,
           grenadesLeft: MAX_GRENADES_PER_PLAYER,
           score: 0, combo: 0, lastHitAt: 0, kills: 0, damageDealt: 0, eliminatedAt: 0,
-          spawnGraceUntil: now + SPAWN_GRACE_MS
+          spawnGraceUntil: matchStartAt + SPAWN_GRACE_MS
         };
       });
 
@@ -2620,7 +2707,7 @@
           vx: 0, vy: 0, aimAngle: Math.PI, lastShotAt: 0, lastGrenadeAt: 0,
           grenadesLeft: MAX_GRENADES_PER_PLAYER,
           score: 0, combo: 0, lastHitAt: 0, kills: 0, damageDealt: 0, eliminatedAt: 0,
-          spawnGraceUntil: now + SPAWN_GRACE_MS
+          spawnGraceUntil: matchStartAt + SPAWN_GRACE_MS
         };
       });
 
@@ -2649,10 +2736,11 @@
       }
 
       arenaState = {
-        status: 'ACTIVE',
+        status: 'COUNTDOWN',
+        countdownEndsAt: matchStartAt,
         phase: 1,
         mode: 'TEAM',
-        roundStartedAt: now,
+        roundStartedAt: matchStartAt,
         players: playersObj,
         bullets: [],
         grenades: [],
@@ -2665,16 +2753,20 @@
       floatingPopups = [];
       particles = [];
       muzzleFlashes = [];
-      lastPickupSpawnAt = now;
+      renderPosCache.clear();
+      lastPickupSpawnAt = matchStartAt;
       lastExplosionSeenCount = 0;
       lastChampionAnnouncedPeerId = null;
       el.championOverlay.classList.add('hidden');
 
-      // Stop website BGM automatically when entering the game
+      switchPage('arena', true, true);
+
+      // Pause website BGM automatically when entering countdown/active game
       syncWebsiteBgmPlayback();
       updateBgmToggleButtonUI();
 
       enterLandscapeFullscreen();
+      updateCountdownOverlayUI();
       renderDraftAndLobby();
       broadcastArenaState();
       startHostLoop();
@@ -2730,7 +2822,7 @@
         });
 
         arenaState = {
-          status: 'ACTIVE', phase: nextPhase, mode: 'TEAM',
+          status: 'ACTIVE', countdownEndsAt: 0, phase: nextPhase, mode: 'TEAM',
           roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [],
           obstacles: buildArenaObstacles(nextPhase), pickups: [], champion: null, standings: []
         };
@@ -2757,7 +2849,7 @@
         });
 
         arenaState = {
-          status: 'ACTIVE', phase: nextPhase, mode: 'FFA',
+          status: 'ACTIVE', countdownEndsAt: 0, phase: nextPhase, mode: 'FFA',
           roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [],
           obstacles: buildArenaObstacles(nextPhase), pickups: [], champion: null, standings: []
         };
@@ -2804,6 +2896,7 @@
       const standings = computeMatchStandings(winnerPlayer);
 
       arenaState.status = 'CHAMPION';
+      arenaState.countdownEndsAt = 0;
       arenaState.bullets = [];
       arenaState.grenades = [];
       arenaState.champion = {
@@ -2816,40 +2909,21 @@
       };
       arenaState.standings = standings;
 
-      // Keep the room alive! Reset everyone's Ready flag so they must check Ready for a rematch.
-      resetAllPlayersReadyForRematch();
+      // Keep players ready in the room so host can start a rematch right away
+      for (const p of presenceRoster) {
+        if (p.memberId && MEMBER_MAP[p.memberId]) {
+          p.isReady = true;
+        }
+      }
 
       // Resume website BGM now that the active match ended
       syncWebsiteBgmPlayback();
       updateBgmToggleButtonUI();
 
+      updateCountdownOverlayUI();
       handleArenaStateSideEffects(null);
       renderDraftAndLobby();
       broadcastArenaState();
-    }
-
-    function resetAllPlayersReadyForRematch() {
-      // Reset local player's ready state; keep local bots ready so solo offline rematch is easy
-      for (const p of presenceRoster) {
-        p.isReady = Boolean(p.isLocalBot);
-      }
-      if (roomChannel && !isLocalOfflineRoom) {
-        const me = getLocalPresenceEntry();
-        if (me) {
-          roomChannel.track({
-            peerId: localPeerId,
-            name: localDisplayName,
-            memberId: me.memberId,
-            isReady: false,
-            joinedAt: me.joinedAt
-          }).catch(() => {});
-        }
-        roomChannel.send({
-          type: 'broadcast',
-          event: 'reset_ready',
-          payload: { fromPeerId: localPeerId }
-        }).catch(() => {});
-      }
     }
 
     function updateChampionRematchOverlayUI() {
@@ -2858,7 +2932,6 @@
       const myReady = Boolean(me && me.isReady);
       const readyCount = presenceRoster.filter(p => p.memberId && p.isReady).length;
       const totalCount = presenceRoster.length;
-      const allReady = areAllRoomPlayersReady();
 
       el.rematchReadyRatio.textContent = `${readyCount}/${totalCount}`;
 
@@ -2875,15 +2948,15 @@
       if (isHost) {
         el.startRematchBtn.classList.remove('hidden');
         el.returnLobbyBtn.classList.remove('hidden');
-        el.startRematchBtn.disabled = !allReady;
-        el.rematchHintText.textContent = allReady
-          ? 'All players ready! Hit Start Rematch.'
-          : 'Waiting for all players to check Ready (or kick unready in Roster).';
+        el.startRematchBtn.disabled = totalCount < 2;
+        el.rematchHintText.textContent = totalCount >= 2
+          ? 'Hit Start Rematch for a 3s landscape countdown!'
+          : 'Need at least 2 players in room.';
       } else {
         el.startRematchBtn.classList.add('hidden');
         el.returnLobbyBtn.classList.add('hidden');
         el.rematchHintText.textContent = myReady
-          ? 'Waiting for host to start the rematch...'
+          ? 'Ready! Waiting for host to start the rematch...'
           : 'Check Ready above to join the rematch!';
       }
     }
@@ -2898,7 +2971,6 @@
         el.championName.textContent = m.name;
         el.championQuip.textContent = `${m.name} ${pickQuip(m.id)} to claim হাতির হোল!`;
 
-        // Render Simple Match Statistics & 5-Tier Bengali Ranks
         const standings = (arenaState.standings && arenaState.standings.length)
           ? arenaState.standings
           : computeMatchStandings(arenaState.players[champ.peerId]);
@@ -2938,9 +3010,11 @@
           lastChampionAnnouncedPeerId = champ.peerId;
           playMainSound(champ.memberId);
         }
-      } else if (arenaState.status === 'LOBBY') {
+      } else if (arenaState.status === 'LOBBY' || arenaState.status === 'COUNTDOWN' || arenaState.status === 'ACTIVE') {
         el.championOverlay.classList.add('hidden');
-        lastChampionAnnouncedPeerId = null;
+        if (arenaState.status !== 'CHAMPION') {
+          lastChampionAnnouncedPeerId = null;
+        }
       }
     }
 
@@ -2948,11 +3022,12 @@
       if (!isHost) return;
       stopHostLoop();
       arenaState = {
-        status: 'LOBBY', phase: 0, mode: 'NONE', roundStartedAt: 0,
+        status: 'LOBBY', countdownEndsAt: 0, phase: 0, mode: 'NONE', roundStartedAt: 0,
         players: {}, bullets: [], grenades: [], explosions: [], obstacles: [], pickups: [], champion: null, standings: []
       };
       lastChampionAnnouncedPeerId = null;
       el.championOverlay.classList.add('hidden');
+      updateCountdownOverlayUI();
       syncWebsiteBgmPlayback();
       updateBgmToggleButtonUI();
       renderDraftAndLobby();
@@ -3033,7 +3108,27 @@
     }
 
     function stepHostSimulation(nowMs) {
-      if (!isHost || arenaState.status !== 'ACTIVE') return;
+      if (!isHost) return;
+
+      if (arenaState.status === 'COUNTDOWN') {
+        lastHostTickTime = nowMs;
+        if (nowMs >= (arenaState.countdownEndsAt || 0)) {
+          arenaState.status = 'ACTIVE';
+          arenaState.roundStartedAt = nowMs;
+          lastPickupSpawnAt = nowMs;
+          updateCountdownOverlayUI();
+          syncWebsiteBgmPlayback();
+          updateBgmToggleButtonUI();
+          renderDraftAndLobby();
+          broadcastArenaState();
+        } else {
+          updateCountdownOverlayUI();
+          broadcastArenaState();
+        }
+        return;
+      }
+
+      if (arenaState.status !== 'ACTIVE') return;
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastHostTickTime) / 1000));
       lastHostTickTime = nowMs;
 
@@ -3733,7 +3828,7 @@
         ctx2d.fillText('CHECK READY & START HOUSE SIEGE', ARENA_W / 2, ARENA_H / 2 - 8);
         ctx2d.fillStyle = '#475569';
         ctx2d.font = '600 12px Inter, sans-serif';
-        ctx2d.fillText('100 HP Players · 500 HP Destructible Furniture · 5 Left-Hand Grenades', ARENA_W / 2, ARENA_H / 2 + 16);
+        ctx2d.fillText('3s Landscape Countdown · 100 HP Players · 500 HP Furniture', ARENA_W / 2, ARENA_H / 2 + 16);
         ctx2d.restore();
       }
 
@@ -4001,9 +4096,10 @@
       ensureAudioContext();
       playGameSfx('ui_click');
       if (!isHost) return;
-      if (!areAllRoomPlayersReady()) {
-        showBanner('All players must check Ready before starting the rematch.', 'warn');
-        return;
+      for (const p of presenceRoster) {
+        if (p.memberId && MEMBER_MAP[p.memberId]) {
+          p.isReady = true;
+        }
       }
       startPhase1TeamBattle();
     });

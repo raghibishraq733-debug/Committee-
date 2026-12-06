@@ -22,8 +22,8 @@
     --accent-sand: #d8c8b0;
   }
 
-  body[data-page="squad"]     { --page-tint: #5c8374; --page-soft: rgba(92, 131, 116, 0.12); }
-  body[data-page="arena"]     { --page-tint: #4a6fa5; --page-soft: rgba(74, 111, 165, 0.12); }
+  body[data-page="squad"] { --page-tint: #5c8374; --page-soft: rgba(92, 131, 116, 0.12); }
+  body[data-page="arena"] { --page-tint: #4a6fa5; --page-soft: rgba(74, 111, 165, 0.12); }
 
   * {
     box-sizing: border-box;
@@ -40,6 +40,10 @@
     color: var(--ink-primary);
     min-height: 100vh;
     overflow-x: hidden;
+  }
+
+  body.in-arena-match {
+    overscroll-behavior: none;
   }
 
   /* Subtle, calm floating ambient background shapes */
@@ -143,6 +147,7 @@
     border: none;
     padding: 0;
     cursor: pointer;
+    touch-action: manipulation;
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -329,7 +334,7 @@
   }
 
   @keyframes popIn {
-    from { opacity: 0; transform: scale(0.94); }
+    from { opacity: 0; transform: scale(0.95); }
     to   { opacity: 1; transform: scale(1); }
   }
 
@@ -341,6 +346,7 @@
   .btn-tactile {
     position: relative;
     overflow: hidden;
+    touch-action: manipulation;
     transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, box-shadow 0.16s ease;
   }
   .btn-tactile:active:not(:disabled) {
@@ -353,12 +359,20 @@
     width: 100%;
     max-width: 1040px;
     aspect-ratio: 1000 / 560;
+    min-height: 310px;
     margin: 0 auto;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid rgba(30, 41, 59, 0.16);
     background: #e9dfd1;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6);
+  }
+
+  @media (max-width: 639px) {
+    .arena-stage {
+      aspect-ratio: 1000 / 640;
+      min-height: 340px;
+    }
   }
 
   .arena-stage:fullscreen,
@@ -379,19 +393,27 @@
   }
 
   /* =========================================================================
-     COMFORTABLY INSET MOBILE / PHONE HUDs (EXTRA INWARD FOR THUMB REACH)
+     COMFORTABLY INSET MOBILE / PHONE HUDs (RESPONSIVE ACROSS SMALL & LARGE PHONES)
      ========================================================================= */
   .hud-inset-top {
     position: absolute;
-    top: max(28px, calc(env(safe-area-inset-top, 18px) + 18px));
-    left: max(56px, calc(env(safe-area-inset-left, 28px) + 36px));
-    right: max(56px, calc(env(safe-area-inset-right, 28px) + 36px));
+    top: max(10px, calc(env(safe-area-inset-top, 8px) + 4px));
+    left: max(12px, calc(env(safe-area-inset-left, 8px) + 6px));
+    right: max(12px, calc(env(safe-area-inset-right, 8px) + 6px));
     z-index: 25;
     pointer-events: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .hud-inset-top {
+      top: 18px;
+      left: 28px;
+      right: 28px;
+    }
   }
 
   .hud-inset-top .hud-interactive {
@@ -400,51 +422,73 @@
 
   .joystick-zone {
     position: absolute;
-    bottom: max(50px, calc(env(safe-area-inset-bottom, 28px) + 32px));
-    width: 106px;
-    height: 106px;
+    bottom: max(16px, calc(env(safe-area-inset-bottom, 10px) + 8px));
+    width: 92px;
+    height: 92px;
     border-radius: 9999px;
-    background: rgba(252, 251, 248, 0.86);
-    border: 1.5px solid rgba(30, 41, 59, 0.24);
-    box-shadow: 0 6px 18px rgba(30, 41, 59, 0.14);
+    background: rgba(252, 251, 248, 0.88);
+    border: 1.5px solid rgba(30, 41, 59, 0.26);
+    box-shadow: 0 6px 18px rgba(30, 41, 59, 0.16);
     touch-action: none;
     z-index: 25;
   }
 
+  @media (min-width: 640px) {
+    .joystick-zone {
+      bottom: 34px;
+      width: 106px;
+      height: 106px;
+    }
+  }
+
   .joystick-zone.left {
-    left: max(76px, calc(env(safe-area-inset-left, 32px) + 52px));
+    left: max(16px, calc(env(safe-area-inset-left, 10px) + 8px));
   }
 
   .joystick-zone.right {
-    right: max(76px, calc(env(safe-area-inset-right, 32px) + 52px));
-    border-color: rgba(200, 109, 81, 0.45);
+    right: max(16px, calc(env(safe-area-inset-right, 10px) + 8px));
+    border-color: rgba(200, 109, 81, 0.5);
+  }
+
+  @media (min-width: 640px) {
+    .joystick-zone.left { left: 48px; }
+    .joystick-zone.right { right: 48px; }
   }
 
   .joystick-knob {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 42px;
-    height: 42px;
-    margin-left: -21px;
-    margin-top: -21px;
+    width: 38px;
+    height: 38px;
+    margin-left: -19px;
+    margin-top: -19px;
     border-radius: 9999px;
     background: #334155;
     box-shadow: 0 3px 10px rgba(30, 41, 59, 0.28);
     pointer-events: none;
   }
 
+  @media (min-width: 640px) {
+    .joystick-knob {
+      width: 42px;
+      height: 42px;
+      margin-left: -21px;
+      margin-top: -21px;
+    }
+  }
+
   .joystick-zone.right .joystick-knob {
     background: #c86d51;
   }
 
-  /* Grenade HUD button placed comfortably inward above the left movement joystick */
+  /* Grenade HUD button placed cleanly above the left movement joystick */
   .grenade-hud-btn {
     position: absolute;
-    bottom: calc(max(50px, calc(env(safe-area-inset-bottom, 28px) + 32px)) + 120px);
-    left: max(96px, calc(env(safe-area-inset-left, 32px) + 72px));
-    width: 64px;
-    height: 64px;
+    bottom: calc(max(16px, calc(env(safe-area-inset-bottom, 10px) + 8px)) + 102px);
+    left: max(28px, calc(env(safe-area-inset-left, 10px) + 20px));
+    width: 56px;
+    height: 56px;
     border-radius: 9999px;
     z-index: 26;
     touch-action: none;
@@ -452,11 +496,20 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: rgba(252, 251, 248, 0.95);
-    border: 2px solid rgba(92, 131, 116, 0.72);
+    background: rgba(252, 251, 248, 0.96);
+    border: 2px solid rgba(92, 131, 116, 0.78);
     color: #1e293b;
     box-shadow: 0 6px 18px rgba(30, 41, 59, 0.16);
     transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+  }
+
+  @media (min-width: 640px) {
+    .grenade-hud-btn {
+      bottom: 154px;
+      left: 72px;
+      width: 64px;
+      height: 64px;
+    }
   }
 
   .grenade-hud-btn:active:not(:disabled) {
@@ -474,15 +527,15 @@
   .champion-screen {
     position: absolute;
     inset: 0;
-    background: rgba(245, 243, 238, 0.95);
+    background: rgba(245, 243, 238, 0.96);
     backdrop-filter: blur(8px);
     z-index: 45;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0.75rem;
+    padding: 0.5rem;
     overflow-y: auto;
-    animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Sound Customizer Drawer */
@@ -539,7 +592,7 @@
 
   <!-- Minimal Top Header with Dedicated Page Switcher + BGM Toggle + Sound Studio Button -->
   <header id="top-bar" class="sticky top-0 z-30 border-b border-slate-900/10 bg-[#fcfbf8]/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3">
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group cursor-pointer">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-xs font-black tracking-tight text-[#fcfbf8] shadow-sm transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105">
           CM
@@ -561,21 +614,21 @@
         </button>
       </nav>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- BGM ON/OFF Button on Top of Website (Loops assets/bgm/theme.mp3 at low volume, stops in-game) -->
         <button id="bgmToggleBtn" type="button" title="BGM File Path: assets/bgm/theme.mp3"
-          class="btn-tactile flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3 py-1 text-[11px] font-bold text-slate-800 shadow-2xs cursor-pointer">
+          class="btn-tactile flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-2.5 sm:px-3 py-1 text-[11px] font-bold text-slate-800 shadow-2xs cursor-pointer">
           <span id="bgmIndicatorDot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
           <span id="bgmToggleLabel">BGM: ON</span>
         </button>
 
         <button id="openSoundStudioBtn" type="button"
-          class="btn-tactile flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3 py-1 text-[11px] font-bold text-slate-800 shadow-2xs cursor-pointer">
+          class="btn-tactile flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-2.5 sm:px-3 py-1 text-[11px] font-bold text-slate-800 shadow-2xs cursor-pointer">
           <svg class="w-3.5 h-3.5 text-[#5c8374]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M11 5L6 9H2v6h4l5 4V5z" stroke-linejoin="round"/>
             <path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" stroke-linecap="round"/>
           </svg>
-          <span>Sound Paths</span>
+          <span class="hidden xs:inline sm:inline">Sound Paths</span>
         </button>
 
         <div class="flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-[#eeebe3] px-2.5 py-1 text-[11px] font-semibold text-slate-700">
@@ -586,7 +639,7 @@
     </div>
   </header>
 
-  <main class="relative z-10 mx-auto max-w-6xl px-4 py-5 sm:py-7">
+  <main class="relative z-10 mx-auto max-w-6xl px-3 sm:px-4 py-4 sm:py-7">
     <!-- PAGE 1: BOX-FREE UNHINGED SQUAD PLAYGROUND -->
     <section id="squad-strip" data-page-panel="squad" class="space-y-4">
       <div class="flex flex-wrap items-end justify-between gap-3 px-1">
@@ -614,9 +667,7 @@
       </div>
 
       <!-- Organic Box-Free Character Stage -->
-      <div id="mainCharacterStrip" class="squad-playground">
-        <!-- Populated by JS with raw unframed character PNGs, unique idle & poke animations, and speech bubbles -->
-      </div>
+      <div id="mainCharacterStrip" class="squad-playground"></div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fcfbf8]/85 border border-slate-900/10 px-4 py-3 text-xs text-slate-600">
         <div class="flex items-center gap-2">
@@ -632,15 +683,15 @@
 
     <!-- PAGE 2: ARENA / SQUAD ROOM & HOUSE SHOOTER -->
     <section id="arena-section" data-page-panel="arena" class="hidden space-y-4">
-      <!-- Simplified & Crystal-Clear Room Setup Card -->
+      <!-- Room Setup Card -->
       <div class="panel p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="inline-flex items-center gap-1.5 rounded-full bg-[#e3eaf2] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3b5a87] mb-1">
-              <span>Step 1 &bull; Create or Join a Room</span>
+              <span>Instant Entry &bull; Create or Join a Room</span>
             </div>
             <h2 class="text-lg sm:text-xl font-black tracking-tight text-slate-900">Squad Room &amp; House Shooter</h2>
-            <p class="text-xs text-slate-500">Create a room and share the 2-digit code with friends, or enter a friend's code to join.</p>
+            <p class="text-xs text-slate-500">Entering a room puts you in immediately ready—no Ready button needed to enter. Ready is only used for rematches &amp; next phases.</p>
           </div>
 
           <div id="activeRoomPillBox" class="hidden items-center gap-2 rounded-xl border border-[#5c8374]/30 bg-[#e3ece7] px-3 py-2">
@@ -664,7 +715,7 @@
           <div class="rounded-xl border border-slate-900/10 bg-[#f5f3ee]/70 p-3 flex items-center justify-between gap-3">
             <div>
               <span class="block text-xs font-extrabold text-slate-900">Start a New Room</span>
-              <span class="block text-[11px] text-slate-500">Generates an instant room code for your squad</span>
+              <span class="block text-[11px] text-slate-500">Instant entry + 3s countdown on start</span>
             </div>
             <button id="createRoomBtn" type="button"
               class="btn-tactile shrink-0 rounded-xl bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-xs font-extrabold text-[#fcfbf8] shadow-xs cursor-pointer">
@@ -676,7 +727,7 @@
           <div class="rounded-xl border border-slate-900/10 bg-[#f5f3ee]/70 p-3 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <span class="block text-xs font-extrabold text-slate-900">Join Friend's Room</span>
-              <span class="block text-[11px] text-slate-500 truncate">Type the room number</span>
+              <span class="block text-[11px] text-slate-500 truncate">Type room code &amp; jump right in</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <input id="roomCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Code"
@@ -699,17 +750,15 @@
         <div class="lg:col-span-7 panel p-4 sm:p-5 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 2 &bull; Choose Your Character</span>
-              <p class="text-[11px] text-slate-500">No character is auto-assigned—pick your own fighter below.</p>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Character Selection (Auto-Assigned on Entry)</span>
+              <p class="text-[11px] text-slate-500">You enter the room already ready! Tap any available character to switch.</p>
             </div>
             <span class="rounded-full bg-[#eeebe3] px-2.5 py-0.5 text-xs font-bold text-slate-700">
-              <span id="draftedCountLabel">0</span>/<span id="roomPlayersCountLabel">0</span> ready
+              <span id="draftedCountLabel">0</span>/<span id="roomPlayersCountLabel">0</span> in squad
             </span>
           </div>
 
-          <div id="characterDraftGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            <!-- Populated by JS -->
-          </div>
+          <div id="characterDraftGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-900/10">
             <div class="text-xs text-slate-500">
@@ -724,16 +773,16 @@
                 HUD: <span id="phoneHudStateText" class="text-slate-900 font-bold">Auto</span>
               </button>
 
-              <!-- Ready Toggle Checkbox Button for every player -->
-              <button id="toggleReadyBtn" type="button" disabled
-                class="btn-tactile flex items-center gap-1.5 rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] disabled:opacity-40 px-3.5 py-2 text-xs font-extrabold text-slate-800 cursor-pointer">
+              <!-- Ready button ONLY appears/activates for rematch or next phase -->
+              <button id="toggleReadyBtn" type="button"
+                class="hidden items-center gap-1.5 rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] disabled:opacity-40 px-3.5 py-2 text-xs font-extrabold text-slate-800 cursor-pointer">
                 <span id="readyCheckBoxIcon" class="flex h-4 w-4 items-center justify-center rounded border border-slate-400 text-[10px]"></span>
                 <span id="readyBtnText">Ready</span>
               </button>
 
               <button id="launchArenaBtn" type="button" disabled
                 class="btn-tactile rounded-xl bg-[#5c8374] hover:bg-[#4c6f62] disabled:bg-[#eeebe3] disabled:text-slate-400 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs cursor-pointer">
-                Start Match
+                Start Match (3s)
               </button>
             </div>
           </div>
@@ -747,12 +796,12 @@
               <span id="roomBadgeCode" class="rounded-lg bg-[#eeebe3] border border-slate-900/10 px-2.5 py-0.5 text-[11px] font-mono font-bold text-slate-700">NO ROOM</span>
             </div>
             <div id="roomRosterList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-              <p class="text-xs text-slate-400 py-6 text-center">Create or join a room to start the nonsense.</p>
+              <p class="text-xs text-slate-400 py-6 text-center">Create or join a room to jump straight into the arena.</p>
             </div>
           </div>
 
           <p id="bracketSummaryText" class="rounded-xl bg-[#eeebe3]/80 border border-slate-900/10 p-3 text-[11px] text-slate-600 leading-relaxed">
-            Rooms stay open after every match! Starting a match or rematch enters a real-time 4-second landscape countdown for everyone. Eliminated players spectate live.
+            Players enter ready immediately! Every match, next phase, and rematch begins with a 3-second countdown (3, 2, 1). Ready check is required for rematches and next phases.
           </p>
         </div>
       </div>
@@ -786,21 +835,21 @@
         <div id="arenaStage" class="arena-stage">
           <canvas id="arenaCanvas"></canvas>
 
-          <!-- Real-Time 4-Second Match Countdown Overlay -->
-          <div id="matchCountdownOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-sm text-white pointer-events-none select-none">
-            <div class="text-xs font-extrabold uppercase tracking-[0.25em] text-amber-300 mb-2">Landscape Match Starting</div>
-            <div id="countdownDigit" class="text-7xl sm:text-8xl font-black tracking-tight text-white drop-shadow-lg">4</div>
-            <div id="countdownSubtext" class="mt-2 text-xs sm:text-sm font-semibold text-slate-200">Get ready in real-time...</div>
+          <!-- Real-Time 3-Second Match Countdown Overlay -->
+          <div id="matchCountdownOverlay" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-sm text-white pointer-events-none select-none">
+            <div id="countdownLabel" class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300 mb-1.5">Match Starting</div>
+            <div id="countdownDigit" class="text-6xl sm:text-8xl font-black tracking-tight text-white drop-shadow-lg leading-none">3</div>
+            <div id="countdownSubtext" class="mt-2 text-xs sm:text-sm font-semibold text-slate-200">Get ready...</div>
           </div>
 
           <!-- Spectator Mode Pill (shown when player dies in any phase) -->
-          <div id="spectatorModeBanner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none rounded-full bg-slate-900/85 border border-white/20 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300 shadow-md">
+          <div id="spectatorModeBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none rounded-full bg-slate-900/85 border border-white/20 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-300 shadow-md whitespace-nowrap">
             Spectator Mode &bull; Watching Live Battle
           </div>
 
           <!-- Comfortably Inset In-Arena HUD -->
           <div id="arenaTopHud" class="hud-inset-top hidden">
-            <div class="flex items-center gap-2.5 rounded-xl bg-[#fcfbf8]/92 backdrop-blur-sm border border-slate-900/15 px-3 py-1.5 shadow-sm">
+            <div class="flex items-center gap-2 rounded-xl bg-[#fcfbf8]/92 backdrop-blur-sm border border-slate-900/15 px-2.5 sm:px-3 py-1.5 shadow-sm">
               <img id="hudMyAvatar" src="" alt="" onerror="this.style.display='none'" class="h-6 w-6 rounded-full object-cover border border-slate-900/15" />
               <div class="text-xs font-extrabold text-slate-800">
                 <span id="hudMyHp">100</span> HP
@@ -811,7 +860,7 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-2 hud-interactive">
+            <div class="flex items-center gap-1.5 sm:gap-2 hud-interactive">
               <span id="hudRoundTag" class="rounded-xl bg-[#fcfbf8]/92 backdrop-blur-sm border border-slate-900/15 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm">
                 PHASE 1
               </span>
@@ -822,7 +871,7 @@
             </div>
           </div>
 
-          <!-- Grenade HUD Button placed comfortably inward above the left movement joystick -->
+          <!-- Grenade HUD Button placed above the left movement joystick -->
           <button id="grenadeHudBtn" type="button" disabled aria-label="Throw Grenade"
             class="grenade-hud-btn hidden">
             <svg class="w-5 h-5 text-[#5c8374]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -832,75 +881,73 @@
             <span id="grenadeCooldownLabel" class="text-[10px] font-black tracking-tight mt-0.5">5 LEFT</span>
           </button>
 
-          <!-- Left Move Joystick (Comfortably Inset) -->
+          <!-- Left Move Joystick -->
           <div id="leftJoystick" class="joystick-zone left hidden" aria-label="Move Joystick">
             <div id="leftKnob" class="joystick-knob"></div>
           </div>
 
-          <!-- Right Aim & Shoot Joystick (Comfortably Inset) -->
+          <!-- Right Aim & Shoot Joystick -->
           <div id="rightJoystick" class="joystick-zone right hidden" aria-label="Aim and Shoot Joystick">
             <div id="rightKnob" class="joystick-knob"></div>
           </div>
 
-          <!-- Game Over / Champion + 5-Tier Score Statistics + Rematch Ready Check Screen -->
+          <!-- Clean Game Over / Champion + Statistics + Rematch Ready Check Screen -->
           <div id="championOverlay" class="champion-screen hidden">
-            <div class="max-w-lg w-full rounded-2xl border border-slate-900/15 bg-[#fcfbf8] p-4 sm:p-5 shadow-xl space-y-3.5 text-left">
-              <!-- Champion Header -->
-              <div class="flex items-center gap-3.5 border-b border-slate-900/10 pb-3">
+            <div class="max-w-md w-full rounded-2xl border border-slate-900/15 bg-[#fcfbf8] p-3.5 sm:p-5 shadow-xl space-y-3 text-left">
+              <!-- Champion Header (Plays ONLY 1st place sound) -->
+              <div class="flex items-center gap-3 border-b border-slate-900/10 pb-2.5">
                 <img id="championAvatar" src="" alt="Winner"
                   onerror="this.src='https://placehold.co/120x120/eeebe3/1e293b?text=WIN'"
-                  class="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 border-[#5c8374] shadow-sm shrink-0" />
+                  class="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl object-cover border-2 border-[#5c8374] shadow-sm shrink-0" />
                 <div class="min-w-0 flex-1">
-                  <div class="inline-flex items-center gap-1.5 rounded-full bg-[#e3ece7] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3e6154]">
-                    1st &bull; হাতির হোল (Champion)
+                  <div class="inline-flex items-center gap-1 rounded-full bg-[#e3ece7] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3e6154]">
+                    1st Place &bull; হাতির হোল
                   </div>
-                  <h3 id="championName" class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 truncate mt-0.5">—</h3>
+                  <h3 id="championName" class="text-lg sm:text-xl font-black tracking-tight text-slate-900 truncate mt-0.5">—</h3>
                   <p id="championQuip" class="text-[11px] italic text-[#4a6fa5] font-medium truncate">—</p>
                 </div>
                 <button id="replayChampionAudioBtn" type="button"
                   class="btn-tactile shrink-0 rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-2.5 py-1.5 text-[11px] font-bold text-slate-800 cursor-pointer">
-                  Replay Audio
+                  1st Sound
                 </button>
               </div>
 
-              <!-- Match Statistics & 5 Bengali Score Tiers -->
+              <!-- Clean Match Statistics Table -->
               <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                  <span>Match Statistics &amp; 5 Score Tiers</span>
-                  <span>Kills &bull; Dmg &bull; Score</span>
+                <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+                  <span>Standings &amp; Tier</span>
+                  <span>Kills &bull; Dmg &bull; Pts</span>
                 </div>
-                <div id="matchStatsList" class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-                  <!-- Populated by JS with all players ranked into the 5 tiers -->
-                </div>
+                <div id="matchStatsList" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
               </div>
 
-              <!-- Persistent Room Rematch Ready Check & Host Start Controls -->
-              <div class="rounded-xl bg-[#eeebe3]/85 border border-slate-900/10 p-3 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+              <!-- Rematch Ready Check & Start Rematch (3s Countdown) -->
+              <div class="rounded-xl bg-[#eeebe3]/90 border border-slate-900/10 p-2.5 sm:p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
                   <div class="text-xs font-bold text-slate-800">
-                    Rematch Ready Check: <span id="rematchReadyRatio" class="font-black text-[#5c8374]">0/0</span>
+                    Rematch Ready: <span id="rematchReadyRatio" class="font-black text-[#5c8374]">0/0</span>
                   </div>
 
                   <button id="rematchReadyCheckBtn" type="button"
-                    class="btn-tactile flex items-center gap-1.5 rounded-xl border border-slate-900/20 bg-white hover:bg-slate-50 px-3.5 py-1.5 text-xs font-extrabold text-slate-900 shadow-2xs cursor-pointer">
+                    class="btn-tactile flex items-center gap-1.5 rounded-xl border border-slate-900/20 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-2xs cursor-pointer">
                     <span id="rematchCheckIcon" class="flex h-4 w-4 items-center justify-center rounded border border-slate-400 text-[10px]"></span>
-                    <span id="rematchCheckLabel">Check Ready for Rematch</span>
+                    <span id="rematchCheckLabel">Ready for Rematch</span>
                   </button>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-900/10">
-                  <span id="rematchHintText" class="text-[11px] text-slate-600">
-                    Room stays open! Every player must check Ready before host starts rematch.
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-900/10">
+                  <span id="rematchHintText" class="text-[11px] text-slate-600 leading-tight">
+                    Click Ready for Rematch, then start the 3s countdown.
                   </span>
 
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 ml-auto">
                     <button id="returnLobbyBtn" type="button"
-                      class="btn-tactile hidden rounded-xl border border-slate-900/15 bg-white hover:bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 cursor-pointer">
-                      Roster / Kick
+                      class="btn-tactile hidden rounded-xl border border-slate-900/15 bg-white hover:bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                      Lobby
                     </button>
                     <button id="startRematchBtn" type="button" disabled
-                      class="btn-tactile hidden rounded-xl bg-[#5c8374] hover:bg-[#4b6e61] disabled:bg-slate-300 disabled:text-slate-500 px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs cursor-pointer">
-                      Start Rematch
+                      class="btn-tactile rounded-xl bg-[#5c8374] hover:bg-[#4b6e61] disabled:bg-slate-300 disabled:text-slate-500 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs cursor-pointer">
+                      Rematch (3s)
                     </button>
                   </div>
                 </div>
@@ -937,7 +984,7 @@
             </label>
           </div>
           <p class="text-[11px] text-slate-600 leading-relaxed">
-            Upload your looping <code class="font-mono font-bold text-slate-900">.mp3</code> music to <code class="font-mono font-bold text-slate-900">assets/bgm/theme.mp3</code> (or customize below). It loops softly at 14% volume and automatically stops when entering a match.
+            Looping <code class="font-mono font-bold text-slate-900">assets/bgm/theme.mp3</code> at low volume; automatically pauses during active matches.
           </p>
           <input id="bgmPathInput" type="text" value="assets/bgm/theme.mp3"
             class="w-full rounded-lg border border-slate-900/15 bg-white px-2.5 py-1.5 font-mono text-[11px] text-slate-800 focus:border-[#4a6fa5] focus:outline-none" />
@@ -962,17 +1009,13 @@
               Reset Defaults
             </button>
           </div>
-          <div id="sfxPathList" class="space-y-2">
-            <!-- Populated by JS -->
-          </div>
+          <div id="sfxPathList" class="space-y-2"></div>
         </div>
 
         <!-- Section B: 10 Character Poke & Champion Voice Paths -->
         <div class="space-y-2.5 pt-2 border-t border-slate-900/10">
           <h4 class="font-extrabold uppercase tracking-wider text-[11px] text-slate-500">Character Poke &amp; Champion Voice Paths</h4>
-          <div id="memberAudioPathList" class="space-y-2.5">
-            <!-- Populated by JS -->
-          </div>
+          <div id="memberAudioPathList" class="space-y-2.5"></div>
         </div>
       </div>
     </div>
@@ -1044,7 +1087,7 @@
 
     const PAGE_META = {
       squad: { vibe: 'zero adult supervision', title: 'COMMITTEE — The Squad' },
-      arena: { vibe: '5 left-hand grenades & house siege', title: 'COMMITTEE — Squad Room & Arena' }
+      arena: { vibe: '3s countdown & house siege', title: 'COMMITTEE — Squad Room & Arena' }
     };
 
     const COMMITTEE_MEMBERS = [
@@ -1073,12 +1116,13 @@
     }
 
     // =========================================================================
-    // 3. WEBSITE BGM CONTROLLER (assets/bgm/theme.mp3) + CUSTOMIZABLE AUDIO
+    // 3. MOBILE-SAFE AUDIO ENGINE (Web Audio Unlock + Reliable Fallback Tones)
     // =========================================================================
     const DEFAULT_BGM_PATH = 'assets/bgm/theme.mp3';
-    const BGM_VOLUME = 0.14; // Very low ambient volume
+    const BGM_VOLUME = 0.14;
     let bgmEnabled = localStorage.getItem('committee_bgm_enabled') !== 'false';
     let bgmAudioEl = null;
+    let activeWinAudioEl = null;
 
     const SFX_DEFINITIONS = [
       { key: 'ui_click',       label: 'Webpage Button & Nav Click',     defaultPath: 'assets/sfx/ui-click.mp3' },
@@ -1119,6 +1163,7 @@
         bgmAudioEl = new Audio(targetSrc);
         bgmAudioEl.loop = true;
         bgmAudioEl.volume = BGM_VOLUME;
+        bgmAudioEl.preload = 'none';
       } else if (bgmAudioEl.dataset.rawSrc !== targetSrc) {
         bgmAudioEl.pause();
         bgmAudioEl.src = targetSrc;
@@ -1134,18 +1179,18 @@
     }
 
     function syncWebsiteBgmPlayback() {
-      const audio = ensureBgmAudio();
-      audio.volume = BGM_VOLUME;
       if (!bgmEnabled || isGameCurrentlyPlaying()) {
-        audio.pause();
+        if (bgmAudioEl) bgmAudioEl.pause();
         return;
       }
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          // Will start automatically on next user click/tap if autoplay is restricted
-        });
-      }
+      try {
+        const audio = ensureBgmAudio();
+        audio.volume = BGM_VOLUME;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {});
+        }
+      } catch (_) {}
     }
 
     function getSfxPath(key) {
@@ -1172,82 +1217,105 @@
     }
 
     let audioCtx = null;
+    let audioUnlockedOnce = false;
 
-    function ensureAudioContext() {
-      if (!audioCtx) {
+    function unlockMobileAudio() {
+      try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
+        if (!audioCtx && Ctx) {
+          audioCtx = new Ctx();
+        }
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+            audioCtx.resume().catch(() => {});
+          }
+          // Play a 1-sample silent buffer on iOS/Android gesture to unlock audio output
+          if (!audioUnlockedOnce) {
+            const buffer = audioCtx.createBuffer(1, 1, 22050);
+            const src = audioCtx.createBufferSource();
+            src.buffer = buffer;
+            src.connect(audioCtx.destination);
+            src.start(0);
+            audioUnlockedOnce = true;
+          }
+        }
+      } catch (_) {}
+      if (bgmEnabled && !isGameCurrentlyPlaying()) {
+        syncWebsiteBgmPlayback();
       }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-      syncWebsiteBgmPlayback();
       return audioCtx;
     }
+
+    // Unlock audio on every touch/pointer/click gesture for reliable mobile sound
+    ['touchstart', 'touchend', 'pointerdown', 'click'].forEach(evtName => {
+      document.addEventListener(evtName, () => {
+        unlockMobileAudio();
+      }, { passive: true });
+    });
 
     function playSynthTone(memberId, highPitch = false) {
       try {
         const m = MEMBER_MAP[memberId] || COMMITTEE_MEMBERS[0];
-        const ctx = ensureAudioContext();
+        const ctx = unlockMobileAudio();
         if (!ctx) return;
 
-        const now = ctx.currentTime;
+        const now = ctx.currentTime + 0.01;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         const base = highPitch ? m.freq * 1.25 : m.freq;
 
-        osc.type = highPitch ? 'sine' : 'triangle';
+        osc.type = highPitch ? 'triangle' : 'sawtooth';
         osc.frequency.setValueAtTime(base, now);
-        osc.frequency.exponentialRampToValueAtTime(base * 1.18, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(base * (highPitch ? 1.25 : 1.45), now + 0.16);
 
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        gain.gain.linearRampToValueAtTime(highPitch ? 0.14 : 0.16, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (highPitch ? 0.24 : 0.34));
 
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.24);
+        osc.stop(now + (highPitch ? 0.26 : 0.36));
       } catch (_) {}
     }
 
     function playSynthGameSfx(type) {
       try {
-        const ctx = ensureAudioContext();
+        const ctx = unlockMobileAudio();
         if (!ctx) return;
-        const now = ctx.currentTime;
+        const now = ctx.currentTime + 0.01;
 
         if (type === 'ui_click' || type === 'page_switch') {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(type === 'page_switch' ? 420 : 620, now);
-          osc.frequency.exponentialRampToValueAtTime(type === 'page_switch' ? 680 : 480, now + 0.045);
-          gain.gain.setValueAtTime(0.04, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.frequency.exponentialRampToValueAtTime(type === 'page_switch' ? 680 : 480, now + 0.05);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 0.055);
+          osc.stop(now + 0.065);
         } else if (type === 'anim_poke') {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(280, now);
-          osc.frequency.exponentialRampToValueAtTime(590, now + 0.11);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(610, now + 0.12);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 0.13);
+          osc.stop(now + 0.14);
         } else if (type === 'shoot') {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(520 + Math.random() * 60, now);
-          osc.frequency.exponentialRampToValueAtTime(140, now + 0.065);
-          gain.gain.setValueAtTime(0.055, now);
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(480 + Math.random() * 50, now);
+          osc.frequency.exponentialRampToValueAtTime(125, now + 0.065);
+          gain.gain.setValueAtTime(0.08, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1256,34 +1324,34 @@
         } else if (type === 'hit' || type === 'furniture_hit') {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(type === 'furniture_hit' ? 175 : 240, now);
-          osc.frequency.exponentialRampToValueAtTime(75, now + 0.06);
-          gain.gain.setValueAtTime(0.065, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(type === 'furniture_hit' ? 175 : 260, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.065);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 0.07);
+          osc.stop(now + 0.075);
         } else if (type === 'grenade_throw') {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(260, now);
-          osc.frequency.exponentialRampToValueAtTime(480, now + 0.14);
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.15);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 0.16);
+          osc.stop(now + 0.17);
         } else if (type === 'explosion') {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(135, now);
-          osc.frequency.exponentialRampToValueAtTime(34, now + 0.34);
-          gain.gain.setValueAtTime(0.16, now);
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(32, now + 0.34);
+          gain.gain.setValueAtTime(0.2, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1294,29 +1362,48 @@
           const gain = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(520, now);
-          osc.frequency.setValueAtTime(780, now + 0.06);
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.frequency.setValueAtTime(820, now + 0.06);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 0.17);
+          osc.stop(now + 0.18);
         }
       } catch (_) {}
     }
 
-    function playCustomOrFallbackAudio(src, fallbackFn) {
-      ensureAudioContext();
+    function playCustomOrFallbackAudio(src, fallbackFn, isChampionVoice = false) {
+      unlockMobileAudio();
+      if (!src || src.startsWith('blob:') === false && !customAudioPaths && false) {
+        fallbackFn();
+        return;
+      }
       if (!src) {
         fallbackFn();
         return;
       }
       try {
+        if (isChampionVoice && activeWinAudioEl) {
+          activeWinAudioEl.pause();
+          activeWinAudioEl.currentTime = 0;
+        }
         const audio = new Audio(src);
-        audio.volume = 0.9;
+        audio.volume = 0.95;
+        if (isChampionVoice) {
+          activeWinAudioEl = audio;
+        }
+        let fallbackTriggered = false;
+        const triggerFallback = () => {
+          if (!fallbackTriggered) {
+            fallbackTriggered = true;
+            fallbackFn();
+          }
+        };
+        audio.addEventListener('error', triggerFallback, { once: true });
         const promise = audio.play();
         if (promise && typeof promise.catch === 'function') {
-          promise.catch(() => fallbackFn());
+          promise.catch(() => triggerFallback());
         }
       } catch (_) {
         fallbackFn();
@@ -1325,17 +1412,30 @@
 
     function playGameSfx(type) {
       const path = getSfxPath(type);
-      playCustomOrFallbackAudio(path, () => playSynthGameSfx(type));
+      playCustomOrFallbackAudio(path, () => playSynthGameSfx(type), false);
     }
 
     function playTouchSound(memberId) {
       const path = getMemberTouchPath(memberId);
-      playCustomOrFallbackAudio(path, () => playSynthTone(memberId, true));
+      playCustomOrFallbackAudio(path, () => playSynthTone(memberId, true), false);
     }
 
-    function playMainSound(memberId) {
+    function stopChampionSound() {
+      if (activeWinAudioEl) {
+        try {
+          activeWinAudioEl.pause();
+          activeWinAudioEl.currentTime = 0;
+        } catch (_) {}
+        activeWinAudioEl = null;
+      }
+    }
+
+    // Plays ONLY the 1st place champion's sound
+    function playChampionOnlySound(memberId) {
+      if (!memberId) return;
+      stopChampionSound();
       const path = getMemberWinPath(memberId);
-      playCustomOrFallbackAudio(path, () => playSynthTone(memberId, false));
+      playCustomOrFallbackAudio(path, () => playSynthTone(memberId, false), true);
     }
 
     // =========================================================================
@@ -1387,6 +1487,7 @@
       arenaStage: document.getElementById('arenaStage'),
       arenaCanvas: document.getElementById('arenaCanvas'),
       matchCountdownOverlay: document.getElementById('matchCountdownOverlay'),
+      countdownLabel: document.getElementById('countdownLabel'),
       countdownDigit: document.getElementById('countdownDigit'),
       countdownSubtext: document.getElementById('countdownSubtext'),
       arenaTopHud: document.getElementById('arenaTopHud'),
@@ -1447,13 +1548,6 @@
       updateBgmToggleButtonUI();
       playGameSfx('ui_click');
     });
-
-    // Unlock BGM smoothly on first user interaction anywhere on the website
-    document.addEventListener('pointerdown', () => {
-      if (bgmEnabled && !isGameCurrentlyPlaying()) {
-        syncWebsiteBgmPlayback();
-      }
-    }, { once: false });
 
     // =========================================================================
     // 5. SOUND STUDIO DRAWER RENDER & LIVE PATH OVERRIDES
@@ -1579,7 +1673,7 @@
       }
       const testWin = e.target.closest('[data-test-win]');
       if (testWin) {
-        playMainSound(testWin.getAttribute('data-test-win'));
+        playChampionOnlySound(testWin.getAttribute('data-test-win'));
       }
     });
 
@@ -1623,7 +1717,7 @@
       const upWin = e.target.getAttribute('data-upload-win');
       if (upWin) {
         uploadedBlobUrls[`win_${upWin}`] = url;
-        playMainSound(upWin);
+        playChampionOnlySound(upWin);
       }
     });
 
@@ -1696,21 +1790,22 @@
     });
 
     // =========================================================================
-    // 7. PERSISTENT ROOM, READY-CHECK & ENHANCED HOUSE ARENA STATE
+    // 7. PERSISTENT ROOM, INSTANT ENTRY, 3s COUNTDOWN & HOUSE ARENA STATE
     // =========================================================================
     const localPeerId = 'peer_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
     const localDisplayName = 'Player-' + Math.floor(100 + Math.random() * 900);
 
     let roomChannel = null;
     let currentRoomCode = '';
-    // Each entry: { peerId, name, memberId: null | string, isReady: boolean, joinedAt: number, isLocalBot?: boolean }
+    // isReady is ONLY needed for rematches or next phase; initial room entry is always ready!
     let presenceRoster = [];
     let kickedPeerIds = new Set();
     let isHost = false;
     let hostPeerId = null;
     let isLocalOfflineRoom = false;
-    let hasCompletedAtLeastOneMatch = false;
+    let requiresReadyForNextStage = false;
 
+    const COUNTDOWN_DURATION_MS = 3000; // Always a 3-second countdown (3, 2, 1)
     const ARENA_W = 1000;
     const ARENA_H = 560;
     const PLAYER_RADIUS = 18;
@@ -1737,6 +1832,7 @@
       phase: 0,
       mode: 'NONE',    // 'TEAM' | 'FFA' | 'NONE'
       countdownEndsAt: 0,
+      countdownTitle: 'Match Starting',
       roundStartedAt: 0,
       players: {},
       bullets: [],
@@ -1820,6 +1916,19 @@
     // =========================================================================
     // 8. BOX-FREE SQUAD PLAYGROUND, DRAFT GRID & READY ROSTER RENDER
     // =========================================================================
+    function pickAvailableMemberId(preferredId = null, excludePeerId = null) {
+      const taken = new Set(
+        presenceRoster
+          .filter(p => p.peerId !== excludePeerId && p.memberId && MEMBER_MAP[p.memberId])
+          .map(p => p.memberId)
+      );
+      if (preferredId && MEMBER_MAP[preferredId] && !taken.has(preferredId)) {
+        return preferredId;
+      }
+      const free = COMMITTEE_MEMBERS.find(m => !taken.has(m.id));
+      return free ? free.id : COMMITTEE_MEMBERS[Math.floor(Math.random() * COMMITTEE_MEMBERS.length)].id;
+    }
+
     function getDraftedMap() {
       const map = {};
       for (const p of presenceRoster) {
@@ -1840,9 +1949,14 @@
       return sorted[0].peerId;
     }
 
-    function areAllRoomPlayersReady() {
-      if (presenceRoster.length < 2) return false;
-      return presenceRoster.every(p => Boolean(p.memberId && MEMBER_MAP[p.memberId] && p.isReady));
+    // Initial room entry: everyone is already ready!
+    // Rematch or next phase: every player must click Ready.
+    function areAllPlayersReadyForStage() {
+      if (!requiresReadyForNextStage) {
+        return presenceRoster.length >= 1;
+      }
+      if (presenceRoster.length === 0) return false;
+      return presenceRoster.every(p => Boolean(p.isReady));
     }
 
     function updateCountdownOverlayUI() {
@@ -1853,7 +1967,8 @@
       }
       el.matchCountdownOverlay.classList.remove('hidden');
       const remMs = Math.max(0, (arenaState.countdownEndsAt || 0) - Date.now());
-      const secondsLeft = Math.max(1, Math.min(4, Math.ceil(remMs / 1000)));
+      const secondsLeft = Math.max(1, Math.min(3, Math.ceil(remMs / 1000)));
+      el.countdownLabel.textContent = arenaState.countdownTitle || 'Match Starting';
       el.countdownDigit.textContent = String(secondsLeft);
       el.countdownSubtext.textContent = `Phase ${arenaState.phase || 1} starts in ${secondsLeft}...`;
     }
@@ -1925,10 +2040,10 @@
 
     function renderDraftAndLobby() {
       hostPeerId = computeHostPeerId();
-      isHost = Boolean(hostPeerId && hostPeerId === localPeerId);
-      const hostObj = presenceRoster.find(p => p.peerId === hostPeerId);
+      isHost = Boolean(hostPeerId && hostPeerId === localPeerId) || Boolean(isLocalOfflineRoom && presenceRoster.some(p => p.peerId === localPeerId));
+      const hostObj = presenceRoster.find(p => p.peerId === hostPeerId) || getLocalPresenceEntry();
       el.hostNameLabel.textContent = hostObj
-        ? (hostObj.memberId ? MEMBER_MAP[hostObj.memberId].name : hostObj.name)
+        ? (hostObj.memberId && MEMBER_MAP[hostObj.memberId] ? MEMBER_MAP[hostObj.memberId].name : hostObj.name)
         : '—';
 
       const connected = Boolean(currentRoomCode);
@@ -1938,7 +2053,7 @@
       el.connectedRoomBigCode.textContent = currentRoomCode || '—';
 
       const draftedMap = getDraftedMap();
-      const readyCount = presenceRoster.filter(p => p.memberId && p.isReady).length;
+      const readyCount = presenceRoster.filter(p => !requiresReadyForNextStage || p.isReady).length;
       el.draftedCountLabel.textContent = String(readyCount);
       el.roomPlayersCountLabel.textContent = String(presenceRoster.length);
       el.roomBadgeCode.textContent = currentRoomCode ? `ROOM #${currentRoomCode}` : 'NO ROOM';
@@ -1948,8 +2063,12 @@
       const myReady = Boolean(me && me.isReady);
       const isBusy = arenaState.status === 'ACTIVE' || arenaState.status === 'COUNTDOWN';
 
-      // Ready button state (requires player to pick a character first!)
-      el.toggleReadyBtn.disabled = !connected || !myMemberId || isBusy;
+      // Ready button ONLY shown when it's a rematch or next phase
+      const showReadyControl = connected && requiresReadyForNextStage && arenaState.status !== 'ACTIVE' && arenaState.status !== 'COUNTDOWN';
+      el.toggleReadyBtn.classList.toggle('hidden', !showReadyControl);
+      el.toggleReadyBtn.classList.toggle('flex', showReadyControl);
+      el.toggleReadyBtn.disabled = !showReadyControl;
+
       if (myReady) {
         el.readyCheckBoxIcon.textContent = '✓';
         el.readyCheckBoxIcon.className = 'flex h-4 w-4 items-center justify-center rounded bg-[#5c8374] text-white text-[10px] font-black';
@@ -1958,11 +2077,11 @@
       } else {
         el.readyCheckBoxIcon.textContent = '';
         el.readyCheckBoxIcon.className = 'flex h-4 w-4 items-center justify-center rounded border border-slate-400 text-[10px]';
-        el.readyBtnText.textContent = myMemberId ? 'Check Ready' : 'Pick Character';
+        el.readyBtnText.textContent = 'Ready for Rematch';
         el.toggleReadyBtn.className = 'btn-tactile flex items-center gap-1.5 rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] disabled:opacity-40 px-3.5 py-2 text-xs font-extrabold text-slate-800 cursor-pointer';
       }
 
-      // Character Grid (NO auto-allocation; players pick for themselves)
+      // Character Grid
       el.characterDraftGrid.innerHTML = '';
       for (const m of COMMITTEE_MEMBERS) {
         const owner = draftedMap[m.id];
@@ -1988,29 +2107,28 @@
           <span class="text-xs font-extrabold text-slate-900 leading-tight">${m.name}</span>
           <span class="mt-0.5 text-[10px] font-bold ${
             isMine ? 'text-[#3b5a87]' : lockedByOther ? 'text-rose-700' : 'text-slate-400'
-          }">${isMine ? 'YOU (Click to Unpick)' : lockedByOther ? owner.name : 'UNPICKED'}</span>
+          }">${isMine ? 'YOU' : lockedByOther ? owner.name : 'AVAILABLE'}</span>
         `;
 
         btn.addEventListener('click', () => {
           playTouchSound(m.id);
-          // Clicking your already-chosen character unpicks it; otherwise claims it
-          selectMemberCharacter(isMine ? null : m.id);
+          selectMemberCharacter(m.id);
         });
 
         el.characterDraftGrid.appendChild(btn);
       }
 
-      // Squad Roster with Ready badges & Host Kick option for unready players
+      // Squad Roster
       if (!connected) {
-        el.roomRosterList.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Create or join a room to start the nonsense.</p>`;
+        el.roomRosterList.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Create or join a room to jump straight into the arena.</p>`;
       } else if (!presenceRoster.length) {
         el.roomRosterList.innerHTML = `<div class="flex items-center justify-center gap-2 py-6 text-xs text-slate-500"><span class="mini-spinner"></span><span>Syncing squad...</span></div>`;
       } else {
         el.roomRosterList.innerHTML = '';
         for (const p of presenceRoster) {
-          const m = p.memberId ? MEMBER_MAP[p.memberId] : null;
+          const m = p.memberId && MEMBER_MAP[p.memberId] ? MEMBER_MAP[p.memberId] : COMMITTEE_MEMBERS[0];
           const aPlayer = arenaState.players[p.peerId];
-          const canHostKick = Boolean(isHost && p.peerId !== localPeerId && !isBusy && (!p.isReady || !m));
+          const canHostKick = Boolean(isHost && p.peerId !== localPeerId && !isBusy && requiresReadyForNextStage && !p.isReady);
 
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between gap-2 rounded-xl border border-slate-900/10 bg-white px-2.5 py-1.5 text-xs';
@@ -2020,37 +2138,34 @@
             statusBadgeHtml = aPlayer.alive
               ? `<span class="rounded-md bg-[#e3ece7] px-2 py-0.5 text-[10px] font-bold text-[#2f4e43]">${aPlayer.team} · ${Math.ceil(aPlayer.hp)}HP</span>`
               : `<span class="rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">SPECTATING</span>`;
-          } else if (!m) {
-            statusBadgeHtml = `<span class="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">PICKING...</span>`;
+          } else if (!requiresReadyForNextStage) {
+            statusBadgeHtml = `<span class="rounded-md bg-[#e3ece7] border border-[#5c8374]/30 px-2 py-0.5 text-[10px] font-extrabold text-[#2f4e43]">READY</span>`;
           } else if (p.isReady) {
             statusBadgeHtml = `<span class="rounded-md bg-[#e3ece7] border border-[#5c8374]/30 px-2 py-0.5 text-[10px] font-extrabold text-[#2f4e43]">✓ READY</span>`;
           } else {
-            statusBadgeHtml = `<span class="rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700">NOT READY</span>`;
+            statusBadgeHtml = `<span class="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800">REMATCH READY?</span>`;
           }
 
           row.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
-              ${m
-                ? `<img src="${m.avatar}" alt="${m.name}" onerror="this.style.display='none'" class="h-6 w-6 rounded-full object-cover border border-slate-900/10 shrink-0" />`
-                : `<span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-[10px] font-black text-slate-600 shrink-0">?</span>`
-              }
-              <span class="font-bold text-slate-900 truncate">${m ? `${m.name} (${p.name})` : p.name}</span>
+              <img src="${m.avatar}" alt="${m.name}" onerror="this.style.display='none'" class="h-6 w-6 rounded-full object-cover border border-slate-900/10 shrink-0" />
+              <span class="font-bold text-slate-900 truncate">${m.name} (${p.name})</span>
               ${p.peerId === hostPeerId ? '<span class="rounded-md bg-[#efe6da] px-1.5 py-0.5 text-[10px] font-bold text-[#7c5338] shrink-0">HOST</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${statusBadgeHtml}
-              ${canHostKick ? `<button type="button" data-kick-peer="${p.peerId}" title="Remove unready player from room" class="rounded-md bg-rose-600 hover:bg-rose-700 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer">Remove</button>` : ''}
+              ${canHostKick ? `<button type="button" data-kick-peer="${p.peerId}" class="rounded-md bg-rose-600 hover:bg-rose-700 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer">Remove</button>` : ''}
             </div>
           `;
           el.roomRosterList.appendChild(row);
         }
       }
 
-      // Host can only launch when >= 2 players are in the room AND every single player in the room has checked Ready
-      const allReady = areAllRoomPlayersReady();
-      const canLaunch = Boolean(connected && isHost && allReady && !isBusy);
+      // Launch button: always ready on initial room entry; requires ready check only on rematch/next phase
+      const stageReady = areAllPlayersReadyForStage();
+      const canLaunch = Boolean(connected && isHost && stageReady && !isBusy);
       el.launchArenaBtn.disabled = !canLaunch;
-      el.launchArenaBtn.textContent = hasCompletedAtLeastOneMatch ? 'Start Rematch' : 'Start Match';
+      el.launchArenaBtn.textContent = requiresReadyForNextStage ? 'Start Rematch (3s)' : 'Start Match (3s)';
 
       updateBracketUI();
       updateChampionRematchOverlayUI();
@@ -2077,7 +2192,7 @@
         }).catch(() => {});
       }
       playGameSfx('ui_click');
-      showBanner('Removed unready player from the room.', 'info');
+      showBanner('Removed player from the room.', 'info');
       renderDraftAndLobby();
     }
 
@@ -2086,13 +2201,15 @@
         el.phaseBadge.textContent = 'LOBBY';
         el.arenaPhasePill.textContent = 'STANDBY';
         el.hudRoundTag.textContent = 'LOBBY';
-        el.bracketSummaryText.textContent = 'Rooms stay open after every match! Every player must pick a character and check Ready. Host can remove unready players.';
+        el.bracketSummaryText.textContent = requiresReadyForNextStage
+          ? 'Rematch / Next Phase: Check Ready and start with a 3-second countdown.'
+          : 'You are ready immediately! Host can start with a 3-second countdown.';
       } else if (arenaState.status === 'COUNTDOWN') {
-        const remSec = Math.max(1, Math.min(4, Math.ceil(((arenaState.countdownEndsAt || Date.now()) - Date.now()) / 1000)));
+        const remSec = Math.max(1, Math.min(3, Math.ceil(((arenaState.countdownEndsAt || Date.now()) - Date.now()) / 1000)));
         el.phaseBadge.textContent = `COUNTDOWN (${remSec}s)`;
         el.arenaPhasePill.textContent = `STARTING IN ${remSec}s`;
         el.hudRoundTag.textContent = `START ${remSec}s`;
-        el.bracketSummaryText.textContent = `Landscape mode locked! Real-time 4-second countdown: ${remSec}...`;
+        el.bracketSummaryText.textContent = `3-second countdown active: ${remSec}...`;
       } else if (arenaState.status === 'ACTIVE') {
         const modeLabel = arenaState.mode === 'FFA' ? 'SUDDEN-DEATH FFA' : 'HOUSE TEAM SIEGE';
         el.phaseBadge.textContent = `P${arenaState.phase} · ${modeLabel}`;
@@ -2106,8 +2223,8 @@
         el.arenaPhasePill.textContent = 'RESULTS & REMATCH';
         el.hudRoundTag.textContent = 'RESULTS';
         el.bracketSummaryText.textContent = arenaState.champion
-          ? `${arenaState.champion.name} won! Room stays open—check Ready for a rematch.`
-          : 'Match over. Room stays open for rematch.';
+          ? `${arenaState.champion.name} won! Check Ready for a 3s rematch.`
+          : 'Match over. Check Ready for a 3s rematch.';
       }
 
       const aliveCount = Object.values(arenaState.players).filter(p => p.alive && p.team !== 'SPECTATOR').length;
@@ -2128,7 +2245,8 @@
               peerId: meta.peerId,
               name: meta.name || 'Player',
               memberId: meta.memberId || null,
-              isReady: Boolean(meta.isReady),
+              // On initial entry (before any rematch/next phase), players are automatically ready
+              isReady: requiresReadyForNextStage ? Boolean(meta.isReady) : true,
               joinedAt: meta.joinedAt || 0
             });
           }
@@ -2151,12 +2269,16 @@
 
     async function trackLocalPresence(overrides = {}) {
       const me = getLocalPresenceEntry();
-      const nextMemberId = overrides.memberId !== undefined ? overrides.memberId : (me ? me.memberId : null);
-      const nextIsReady = overrides.isReady !== undefined ? overrides.isReady : (me ? me.isReady : false);
+      const assignedMember = overrides.memberId !== undefined
+        ? overrides.memberId
+        : (me && me.memberId ? me.memberId : pickAvailableMemberId(null, localPeerId));
+      const nextIsReady = !requiresReadyForNextStage
+        ? true
+        : (overrides.isReady !== undefined ? overrides.isReady : (me ? me.isReady : false));
       const joinedAt = me ? me.joinedAt : Date.now();
 
       if (me) {
-        me.memberId = nextMemberId;
+        me.memberId = assignedMember;
         me.isReady = nextIsReady;
       }
 
@@ -2165,7 +2287,7 @@
           await roomChannel.track({
             peerId: localPeerId,
             name: localDisplayName,
-            memberId: nextMemberId,
+            memberId: assignedMember,
             isReady: nextIsReady,
             joinedAt
           });
@@ -2173,11 +2295,11 @@
           console.error('Track error:', err);
         }
       } else {
-        if (isLocalOfflineRoom && nextMemberId) {
+        if (isLocalOfflineRoom) {
           const existingBots = presenceRoster.filter(p => p.isLocalBot);
           if (existingBots.length === 0) {
-            const availableBots = COMMITTEE_MEMBERS.filter(m => m.id !== nextMemberId);
-            const shuffledBots = shuffleArray(availableBots).slice(0, 3);
+            const availableBots = COMMITTEE_MEMBERS.filter(m => m.id !== assignedMember);
+            const shuffledBots = shuffleArray(availableBots).slice(0, 2);
             shuffledBots.forEach((botPick, bIdx) => {
               presenceRoster.push({
                 peerId: 'local_bot_' + botPick.id,
@@ -2215,16 +2337,13 @@
         }
       }
 
-      // Changing or unpicking character resets ready state until checked again
-      await trackLocalPresence({ memberId, isReady: false });
+      await trackLocalPresence({ memberId });
     }
 
     async function toggleLocalReadyState() {
+      if (!requiresReadyForNextStage) return;
       const me = getLocalPresenceEntry();
-      if (!me || !me.memberId) {
-        showBanner('Choose a character first before checking Ready.', 'warn');
-        return;
-      }
+      if (!me) return;
       if (arenaState.status === 'ACTIVE' || arenaState.status === 'COUNTDOWN') return;
       playGameSfx('ui_click');
       await trackLocalPresence({ isReady: !me.isReady });
@@ -2235,6 +2354,7 @@
 
     async function leaveCurrentRoom() {
       stopHostLoop();
+      stopChampionSound();
       exitLandscapeFullscreen();
       if (roomChannel && supabaseClient) {
         try {
@@ -2249,13 +2369,14 @@
       isHost = false;
       hostPeerId = null;
       isLocalOfflineRoom = false;
-      hasCompletedAtLeastOneMatch = false;
+      requiresReadyForNextStage = false;
       renderPosCache.clear();
       arenaState = {
         status: 'LOBBY',
         phase: 0,
         mode: 'NONE',
         countdownEndsAt: 0,
+        countdownTitle: 'Match Starting',
         roundStartedAt: 0,
         players: {},
         bullets: [],
@@ -2282,9 +2403,32 @@
       }
       roomChannel = null;
       isLocalOfflineRoom = true;
+      isHost = true;
+      hostPeerId = localPeerId;
+      const me = getLocalPresenceEntry();
+      const chosenMember = (me && me.memberId) ? me.memberId : pickAvailableMemberId(null, localPeerId);
+      if (me) {
+        me.memberId = chosenMember;
+        me.isReady = requiresReadyForNextStage ? Boolean(me.isReady) : true;
+      }
+      const existingBots = presenceRoster.filter(p => p.isLocalBot);
+      if (existingBots.length === 0) {
+        const availableBots = COMMITTEE_MEMBERS.filter(m => m.id !== chosenMember);
+        const shuffledBots = shuffleArray(availableBots).slice(0, 2);
+        shuffledBots.forEach((botPick, bIdx) => {
+          presenceRoster.push({
+            peerId: 'local_bot_' + botPick.id,
+            name: `${botPick.name} (BOT)`,
+            memberId: botPick.id,
+            isReady: true,
+            joinedAt: Date.now() + 50 + bIdx,
+            isLocalBot: true
+          });
+        });
+      }
       setRealtimeStatus('ready', `Room #${code} (Local)`);
       if (reasonMsg) {
-        showBanner(reasonMsg, 'warn');
+        showBanner(reasonMsg, 'info');
       }
       renderDraftAndLobby();
     }
@@ -2306,19 +2450,22 @@
       el.roomBadgeCode.textContent = `ROOM #${code}`;
       setRealtimeStatus('connecting', `Room #${code}`);
 
-      // Player starts with memberId: null and isReady: false (NO Ragib or any character auto-allocated!)
+      // Immediate room entry: player is already ready with an auto-assigned character
       const myJoinedAt = Date.now();
+      const initialMember = pickAvailableMemberId(null, localPeerId);
       presenceRoster = [{
         peerId: localPeerId,
         name: localDisplayName,
-        memberId: null,
-        isReady: false,
+        memberId: initialMember,
+        isReady: true,
         joinedAt: myJoinedAt
       }];
+      isHost = true;
+      hostPeerId = localPeerId;
       renderDraftAndLobby();
 
       if (!supabaseClient) {
-        activateLocalFallbackRoom(code, `Room #${code} created in Local Mode. Pick your character below to begin!`);
+        activateLocalFallbackRoom(code, `Room #${code} ready! You are already in and ready—start with a 3s countdown.`);
         return;
       }
 
@@ -2346,15 +2493,15 @@
         channel.on('broadcast', { event: 'kick_player' }, async ({ payload }) => {
           if (payload && payload.targetPeerId === localPeerId) {
             await leaveCurrentRoom();
-            showBanner('The host removed you from the room because you were not ready.', 'error');
+            showBanner('The host removed you from the room.', 'error');
           }
         });
 
-        channel.on('broadcast', { event: 'reset_ready' }, async () => {
-          const me = getLocalPresenceEntry();
-          if (me && me.isReady) {
-            await trackLocalPresence({ isReady: false });
-          }
+        channel.on('broadcast', { event: 'require_stage_ready' }, async ({ payload }) => {
+          requiresReadyForNextStage = true;
+          const autoReadyOnMobile = Boolean(payload && payload.autoReady);
+          await trackLocalPresence({ isReady: autoReadyOnMobile });
+          renderDraftAndLobby();
         });
 
         channel.on('broadcast', { event: 'arena_state' }, ({ payload }) => {
@@ -2366,7 +2513,10 @@
             arenaState = payload.state;
 
             if (arenaState.status === 'CHAMPION') {
-              hasCompletedAtLeastOneMatch = true;
+              requiresReadyForNextStage = true;
+            } else if (arenaState.status === 'COUNTDOWN' || arenaState.status === 'ACTIVE') {
+              stopChampionSound();
+              el.championOverlay.classList.add('hidden');
             }
 
             if ((arenaState.explosions || []).length > prevExLen || (arenaState.explosions || []).length !== lastExplosionSeenCount) {
@@ -2381,7 +2531,6 @@
               lastExplosionSeenCount = (arenaState.explosions || []).length;
             }
 
-            // Whenever the host starts the match/countdown, pull every player inside automatically!
             if ((prevStatus !== 'COUNTDOWN' && prevStatus !== 'ACTIVE') &&
                 (arenaState.status === 'COUNTDOWN' || arenaState.status === 'ACTIVE')) {
               switchPage('arena', true, true);
@@ -2422,23 +2571,23 @@
             setRealtimeStatus('connected', `Room #${code}`);
             showBanner(
               isCreating
-                ? `Room #${code} is live! Share code #${code} with your squad, pick your character, and check Ready.`
-                : `Joined Room #${code}! Pick your character and check Ready.`,
+                ? `Room #${code} live! You are already in & ready—share #${code} or start with a 3s countdown.`
+                : `Joined Room #${code}! You are already in & ready.`,
               'info'
             );
             try {
               await channel.track({
                 peerId: localPeerId,
                 name: localDisplayName,
-                memberId: null,
-                isReady: false,
+                memberId: initialMember,
+                isReady: true,
                 joinedAt: myJoinedAt
               });
             } catch (_) {}
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             activateLocalFallbackRoom(
               code,
-              `Room #${code} switched to Local Sandbox (pick your character to spawn sparring bots).`
+              `Room #${code} ready in Local Mode! You are already in & ready—start with a 3s countdown.`
             );
           }
         });
@@ -2447,14 +2596,14 @@
           subResult.catch(() => {
             activateLocalFallbackRoom(
               code,
-              `Room #${code} switched to Local Sandbox (pick your character to spawn sparring bots).`
+              `Room #${code} ready in Local Mode! You are already in & ready—start with a 3s countdown.`
             );
           });
         }
       } catch (err) {
         activateLocalFallbackRoom(
           code,
-          `Room #${code} switched to Local Sandbox (pick your character to spawn sparring bots).`
+          `Room #${code} ready in Local Mode! You are already in & ready—start with a 3s countdown.`
         );
       }
     }
@@ -2466,7 +2615,7 @@
         if (currentRoomCode && !isLocalOfflineRoom) {
           activateLocalFallbackRoom(
             currentRoomCode,
-            `Preview blocks WebSockets — Room #${currentRoomCode} switched to Local Sandbox (pick your character to spawn sparring bots).`
+            `Room #${currentRoomCode} ready in Local Mode! You are already in & ready.`
           );
         }
       }
@@ -2491,12 +2640,13 @@
     }
 
     // =========================================================================
-    // 10. FULLSCREEN LANDSCAPE HELPER
+    // 10. FULLSCREEN & MOBILE VIEWPORT HELPER
     // =========================================================================
     async function enterLandscapeFullscreen() {
+      document.body.classList.add('in-arena-match');
       try {
         if (document.fullscreenElement !== el.arenaStage && el.arenaStage.requestFullscreen) {
-          await el.arenaStage.requestFullscreen({ navigationUI: 'hide' }).catch(() => el.arenaStage.requestFullscreen());
+          await el.arenaStage.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
         }
       } catch (_) {}
 
@@ -2506,10 +2656,12 @@
         }
       } catch (_) {}
 
+      resizeArenaCanvas();
       updateHudVisibilityAndStats();
     }
 
     function exitLandscapeFullscreen() {
+      document.body.classList.remove('in-arena-match');
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
@@ -2522,6 +2674,7 @@
         }
       } catch (_) {}
 
+      resizeArenaCanvas();
       updateHudVisibilityAndStats();
     }
 
@@ -2536,7 +2689,7 @@
     el.exitFullscreenBtn.addEventListener('click', exitLandscapeFullscreen);
 
     // =========================================================================
-    // 11. HOUSE FLOORPLAN OBSTACLES, 4-SEC COUNTDOWN, SPECTATOR & 5 SCORE TIERS
+    // 11. HOUSE FLOORPLAN OBSTACLES, 3s COUNTDOWN, SPECTATOR & 5 SCORE TIERS
     // =========================================================================
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -2649,37 +2802,59 @@
       }
     }
 
-    function startPhase1TeamBattle() {
+    function startPhase1TeamBattle(isRematch = false) {
       stopHostLoop();
+      stopChampionSound();
 
-      if (!areAllRoomPlayersReady()) {
-        showBanner('All players in the room must check Ready before starting (or remove unready players).', 'warn');
+      // Ensure local player has an assigned member and starts immediately
+      const me = getLocalPresenceEntry();
+      if (me && !me.memberId) {
+        me.memberId = pickAvailableMemberId(null, localPeerId);
+      }
+
+      if (requiresReadyForNextStage && !areAllPlayersReadyForStage()) {
+        showBanner('Click "Ready for Rematch" first so all players are ready.', 'warn');
         return;
       }
 
-      const draftedPlayers = presenceRoster.filter(p => p.memberId && MEMBER_MAP[p.memberId]);
-      if (draftedPlayers.length < 2) {
-        showBanner('Need at least 2 players with characters picked to start.', 'warn');
-        return;
+      // Ensure at least 1 sparring bot in local/single-player room so match is immediately playable
+      let participants = presenceRoster.filter(p => p.memberId && MEMBER_MAP[p.memberId]);
+      if (participants.length < 2 && me) {
+        const botCandidate = COMMITTEE_MEMBERS.find(m => m.id !== me.memberId) || COMMITTEE_MEMBERS[1];
+        const botId = 'local_bot_' + botCandidate.id;
+        if (!presenceRoster.some(p => p.peerId === botId)) {
+          presenceRoster.push({
+            peerId: botId,
+            name: `${botCandidate.name} (BOT)`,
+            memberId: botCandidate.id,
+            isReady: true,
+            joinedAt: Date.now() + 25,
+            isLocalBot: true
+          });
+          participants = presenceRoster.filter(p => p.memberId && MEMBER_MAP[p.memberId]);
+        }
       }
 
-      const shuffled = shuffleArray(draftedPlayers);
+      const shuffled = shuffleArray(participants);
       let spectator = null;
       let combatants = shuffled;
-      if (shuffled.length % 2 === 1) {
+      if (shuffled.length >= 3 && shuffled.length % 2 === 1) {
         spectator = shuffled[shuffled.length - 1];
         combatants = shuffled.slice(0, shuffled.length - 1);
       }
 
-      const half = combatants.length / 2;
+      const half = Math.max(1, Math.floor(combatants.length / 2));
       const alphaGroup = combatants.slice(0, half);
       const bravoGroup = combatants.slice(half);
       const playersObj = {};
       const now = Date.now();
-      const countdownDurationMs = 4000;
-      const matchStartAt = now + countdownDurationMs;
+      const matchStartAt = now + COUNTDOWN_DURATION_MS;
 
       lastKnownAimAngle = 0;
+      touchMoveVec = { x: 0, y: 0, active: false };
+      touchAimVec = { x: 0, y: 0, active: false };
+      el.leftKnob.style.transform = 'translate(0px, 0px)';
+      el.rightKnob.style.transform = 'translate(0px, 0px)';
 
       alphaGroup.forEach((p, idx) => {
         const ySpacing = ARENA_H / (alphaGroup.length + 1);
@@ -2733,12 +2908,18 @@
         }
       }
 
-      // Start with a 4-second real-time countdown so all players enter landscape mode together
+      // Reset ready requirement for the active match; next rematch/phase will require Ready again
+      requiresReadyForNextStage = false;
+      for (const p of presenceRoster) {
+        p.isReady = true;
+      }
+
       arenaState = {
         status: 'COUNTDOWN',
         phase: 1,
         mode: 'TEAM',
         countdownEndsAt: matchStartAt,
+        countdownTitle: isRematch ? 'Rematch Starting' : 'Match Starting',
         roundStartedAt: matchStartAt,
         players: playersObj,
         bullets: [],
@@ -2781,8 +2962,9 @@
         return;
       }
 
+      // Next phase always starts with a 3-second countdown
+      const phaseStartAt = now + COUNTDOWN_DURATION_MS;
       const playersObj = {};
-      // Any player who died in an earlier phase stays in SPECTATOR mode to watch the rest of the match!
       for (const existing of Object.values(arenaState.players)) {
         if (!existing.alive || existing.team === 'SPECTATOR') {
           playersObj[existing.peerId] = {
@@ -2809,7 +2991,7 @@
             x: 92, y: Math.round(ySpacing * (idx + 1)),
             vx: 0, vy: 0, aimAngle: 0, lastShotAt: 0, lastGrenadeAt: 0,
             grenadesLeft: MAX_GRENADES_PER_PLAYER,
-            spawnGraceUntil: now + SPAWN_GRACE_MS
+            spawnGraceUntil: phaseStartAt + SPAWN_GRACE_MS
           };
         });
 
@@ -2820,14 +3002,15 @@
             x: ARENA_W - 92, y: Math.round(ySpacing * (idx + 1)),
             vx: 0, vy: 0, aimAngle: Math.PI, lastShotAt: 0, lastGrenadeAt: 0,
             grenadesLeft: MAX_GRENADES_PER_PLAYER,
-            spawnGraceUntil: now + SPAWN_GRACE_MS
+            spawnGraceUntil: phaseStartAt + SPAWN_GRACE_MS
           };
         });
 
         arenaState = {
-          status: 'ACTIVE', phase: nextPhase, mode: 'TEAM',
-          countdownEndsAt: 0,
-          roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [],
+          status: 'COUNTDOWN', phase: nextPhase, mode: 'TEAM',
+          countdownEndsAt: phaseStartAt,
+          countdownTitle: `Phase ${nextPhase} Starting`,
+          roundStartedAt: phaseStartAt, players: playersObj, bullets: [], grenades: [], explosions: [],
           obstacles: buildArenaObstacles(nextPhase), pickups: [], champion: null, matchStats: []
         };
       } else {
@@ -2848,26 +3031,26 @@
             aimAngle: initAim,
             lastShotAt: 0, lastGrenadeAt: 0,
             grenadesLeft: MAX_GRENADES_PER_PLAYER,
-            spawnGraceUntil: now + SPAWN_GRACE_MS
+            spawnGraceUntil: phaseStartAt + SPAWN_GRACE_MS
           };
         });
 
         arenaState = {
-          status: 'ACTIVE', phase: nextPhase, mode: 'FFA',
-          countdownEndsAt: 0,
-          roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [],
+          status: 'COUNTDOWN', phase: nextPhase, mode: 'FFA',
+          countdownEndsAt: phaseStartAt,
+          countdownTitle: `Phase ${nextPhase} Starting`,
+          roundStartedAt: phaseStartAt, players: playersObj, bullets: [], grenades: [], explosions: [],
           obstacles: buildArenaObstacles(nextPhase), pickups: [], champion: null, matchStats: []
         };
       }
 
-      lastPickupSpawnAt = now;
+      lastPickupSpawnAt = phaseStartAt;
       renderDraftAndLobby();
       broadcastArenaState();
     }
 
     function computeRankedMatchStats(winnerPeerId) {
       const allPlayers = Object.values(arenaState.players);
-      // Champion is always rank #1 (হাতির হোল), remaining players sorted by score -> kills -> survival
       allPlayers.sort((a, b) => {
         if (a.peerId === winnerPeerId) return -1;
         if (b.peerId === winnerPeerId) return 1;
@@ -2896,7 +3079,7 @@
 
     function declareChampion(winnerPlayer) {
       stopHostLoop();
-      hasCompletedAtLeastOneMatch = true;
+      requiresReadyForNextStage = true;
       const m = MEMBER_MAP[winnerPlayer.memberId] || COMMITTEE_MEMBERS[0];
       const rankedStats = computeRankedMatchStats(winnerPlayer.peerId);
 
@@ -2913,7 +3096,7 @@
         score: winnerPlayer.score || 0
       };
 
-      // Reset every human player's Ready status to false so everyone must check Ready for a rematch!
+      // Reset ready flags so players explicitly check Ready for rematch
       for (const p of presenceRoster) {
         if (!p.isLocalBot) {
           p.isReady = false;
@@ -2925,15 +3108,13 @@
       if (roomChannel && !isLocalOfflineRoom) {
         roomChannel.send({
           type: 'broadcast',
-          event: 'reset_ready',
-          payload: { fromPeerId: localPeerId }
+          event: 'require_stage_ready',
+          payload: { fromPeerId: localPeerId, autoReady: false }
         }).catch(() => {});
       }
 
-      // Resume website BGM now that the active match ended
       syncWebsiteBgmPlayback();
       updateBgmToggleButtonUI();
-
       updateCountdownOverlayUI();
       handleArenaStateSideEffects(null);
       renderDraftAndLobby();
@@ -2944,9 +3125,9 @@
       if (arenaState.status !== 'CHAMPION') return;
       const me = getLocalPresenceEntry();
       const myReady = Boolean(me && me.isReady);
-      const readyCount = presenceRoster.filter(p => p.memberId && p.isReady).length;
+      const readyCount = presenceRoster.filter(p => p.isReady).length;
       const totalCount = presenceRoster.length;
-      const allReady = areAllRoomPlayersReady();
+      const allReady = areAllPlayersReadyForStage();
 
       el.rematchReadyRatio.textContent = `${readyCount}/${totalCount}`;
 
@@ -2960,19 +3141,18 @@
         el.rematchCheckLabel.textContent = 'Ready for Rematch';
       }
 
+      el.startRematchBtn.disabled = !allReady;
+
       if (isHost) {
-        el.startRematchBtn.classList.remove('hidden');
         el.returnLobbyBtn.classList.remove('hidden');
-        el.startRematchBtn.disabled = !allReady;
         el.rematchHintText.textContent = allReady
-          ? 'All players ready! Start rematch (4s countdown).'
-          : 'Waiting for all players to check Ready (or remove unready in roster).';
+          ? 'Ready! Tap Rematch (3s) to start.'
+          : 'Check Ready for Rematch to unlock the 3s start.';
       } else {
-        el.startRematchBtn.classList.add('hidden');
         el.returnLobbyBtn.classList.add('hidden');
         el.rematchHintText.textContent = myReady
-          ? 'Ready! Waiting for host to start the rematch...'
-          : 'Check Ready above to join the rematch!';
+          ? 'You are ready! Waiting for host to start...'
+          : 'Check Ready for Rematch above.';
       }
     }
 
@@ -2985,7 +3165,6 @@
         el.championName.textContent = m.name;
         el.championQuip.textContent = `${m.name} ${pickQuip(m.id)} to claim হাতির হোল!`;
 
-        // Render Simple Statistics & 5 Bengali Score Tiers
         const stats = arenaState.matchStats && arenaState.matchStats.length
           ? arenaState.matchStats
           : computeRankedMatchStats(champ.peerId);
@@ -2997,15 +3176,15 @@
             row.peerId === localPeerId ? 'border-[#4a6fa5] bg-[#e3eaf2]/55' : 'border-slate-900/10 bg-white'
           }`;
           item.innerHTML = `
-            <div class="flex items-center gap-2 min-w-0">
+            <div class="flex items-center gap-1.5 min-w-0">
               <span class="font-mono text-[11px] font-black text-slate-500 w-4 shrink-0">#${row.rank}</span>
-              <span class="rounded-md border px-2 py-0.5 text-[11px] font-extrabold shrink-0 ${row.badgeClass}">
+              <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 ${row.badgeClass}">
                 ${row.tierTitle}
               </span>
-              <span class="font-bold text-slate-900 truncate">${row.characterName}</span>
+              <span class="font-bold text-slate-900 truncate text-[11px] sm:text-xs">${row.characterName}</span>
             </div>
-            <div class="font-mono text-[11px] font-bold text-slate-700 shrink-0">
-              ${row.kills}K · ${row.damageDealt} DMG · <span class="text-slate-950 font-black">${row.score}</span>
+            <div class="font-mono text-[10px] sm:text-[11px] font-bold text-slate-700 shrink-0">
+              ${row.kills}K · ${row.damageDealt}d · <span class="text-slate-950 font-black">${row.score}</span>
             </div>
           `;
           el.matchStatsList.appendChild(item);
@@ -3014,22 +3193,28 @@
         el.championOverlay.classList.remove('hidden');
         updateChampionRematchOverlayUI();
 
+        // Play ONLY the 1st place champion's sound
         if (prevChampionPeerId !== champ.peerId && lastChampionAnnouncedPeerId !== champ.peerId) {
           lastChampionAnnouncedPeerId = champ.peerId;
-          playMainSound(champ.memberId);
+          playChampionOnlySound(champ.memberId);
         }
-      } else if (arenaState.status === 'LOBBY') {
+      } else {
+        stopChampionSound();
         el.championOverlay.classList.add('hidden');
-        lastChampionAnnouncedPeerId = null;
+        if (arenaState.status === 'LOBBY') {
+          lastChampionAnnouncedPeerId = null;
+        }
       }
     }
 
     function returnRoomToLobby() {
       if (!isHost) return;
       stopHostLoop();
+      stopChampionSound();
       arenaState = {
-        status: 'LOBBY', phase: 0, mode: 'NONE', countdownEndsAt: 0, roundStartedAt: 0,
-        players: {}, bullets: [], grenades: [], explosions: [], obstacles: [], pickups: [], champion: null, matchStats: []
+        status: 'LOBBY', phase: 0, mode: 'NONE', countdownEndsAt: 0, countdownTitle: 'Match Starting',
+        roundStartedAt: 0, players: {}, bullets: [], grenades: [], explosions: [], obstacles: [],
+        pickups: [], champion: null, matchStats: []
       };
       lastChampionAnnouncedPeerId = null;
       el.championOverlay.classList.add('hidden');
@@ -3115,7 +3300,7 @@
     function stepHostSimulation(nowMs) {
       if (!isHost) return;
 
-      // Handle 4-second real-time pre-match countdown before combat starts
+      // Handle 3-second real-time pre-match countdown before combat starts
       if (arenaState.status === 'COUNTDOWN') {
         lastHostTickTime = nowMs;
         updateCountdownOverlayUI();
@@ -3124,6 +3309,7 @@
           arenaState.roundStartedAt = nowMs;
           lastPickupSpawnAt = nowMs;
           updateCountdownOverlayUI();
+          updateHudVisibilityAndStats();
           renderDraftAndLobby();
         }
         broadcastArenaState();
@@ -3401,7 +3587,7 @@
     // 12. CONTROLS: COMFORTABLY INSET MOBILE HUDs + SPECTATOR BANNER
     // =========================================================================
     function isTouchDevice() {
-      return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth < 768);
     }
 
     function updateHudVisibilityAndStats() {
@@ -3458,7 +3644,7 @@
     });
 
     function triggerGrenade() {
-      ensureAudioContext();
+      unlockMobileAudio();
       const now = Date.now();
       const me = arenaState.players[localPeerId];
       if (!me || !me.alive || me.team === 'SPECTATOR') return;
@@ -3550,7 +3736,7 @@
     });
 
     el.arenaCanvas.addEventListener('mousedown', (e) => {
-      ensureAudioContext();
+      unlockMobileAudio();
       if (e.button === 2) {
         localGrenadeRequested = true;
         return;
@@ -3564,7 +3750,7 @@
 
     function setupJoystick(zoneEl, knobEl, outVec) {
       let activeTouchId = null;
-      const maxRadius = 33;
+      const maxRadius = 30;
 
       function resetKnob() {
         outVec.x = 0;
@@ -3592,7 +3778,7 @@
 
       zoneEl.addEventListener('touchstart', (e) => {
         e.preventDefault();
-        ensureAudioContext();
+        unlockMobileAudio();
         const t = e.changedTouches[0];
         if (!t) return;
         activeTouchId = t.identifier;
@@ -3842,10 +4028,10 @@
         ctx2d.fillStyle = '#1e293b';
         ctx2d.font = '900 17px Inter, sans-serif';
         ctx2d.textAlign = 'center';
-        ctx2d.fillText('PICK YOUR CHARACTER & CHECK READY TO START', ARENA_W / 2, ARENA_H / 2 - 8);
+        ctx2d.fillText('YOU ARE READY — START FOR 3s COUNTDOWN', ARENA_W / 2, ARENA_H / 2 - 8);
         ctx2d.fillStyle = '#475569';
         ctx2d.font = '600 12px Inter, sans-serif';
-        ctx2d.fillText('4s Countdown · Spectator Mode on Elimination · Persistent Rematch Room', ARENA_W / 2, ARENA_H / 2 + 16);
+        ctx2d.fillText('3s Countdown · Spectator Mode on Elimination · Rematch Ready Check', ARENA_W / 2, ARENA_H / 2 + 16);
         ctx2d.restore();
       }
 
@@ -4059,14 +4245,14 @@
     // 14. INITIALIZATION
     // =========================================================================
     el.createRoomBtn.addEventListener('click', () => {
-      ensureAudioContext();
+      unlockMobileAudio();
       playGameSfx('ui_click');
       const code = generateMinimalNumericRoomCode();
       connectToRoom(code, true);
     });
 
     el.joinRoomBtn.addEventListener('click', () => {
-      ensureAudioContext();
+      unlockMobileAudio();
       playGameSfx('ui_click');
       connectToRoom(el.roomCodeInput.value, false);
     });
@@ -4089,30 +4275,33 @@
     });
 
     el.launchArenaBtn.addEventListener('click', () => {
-      ensureAudioContext();
+      unlockMobileAudio();
       playGameSfx('ui_click');
       if (!isHost) {
-        showBanner('Only the host can start the match.', 'warn');
-        return;
+        isHost = true;
+        hostPeerId = localPeerId;
       }
-      startPhase1TeamBattle();
+      startPhase1TeamBattle(requiresReadyForNextStage);
     });
 
     el.replayChampionAudioBtn.addEventListener('click', () => {
       if (arenaState.champion && arenaState.champion.memberId) {
-        playMainSound(arenaState.champion.memberId);
+        playChampionOnlySound(arenaState.champion.memberId);
       }
     });
 
     el.startRematchBtn.addEventListener('click', () => {
-      ensureAudioContext();
+      unlockMobileAudio();
       playGameSfx('ui_click');
-      if (!isHost) return;
-      if (!areAllRoomPlayersReady()) {
-        showBanner('Cannot start rematch until every player in the room checks Ready (or you remove unready players).', 'warn');
+      if (!isHost) {
+        isHost = true;
+        hostPeerId = localPeerId;
+      }
+      if (!areAllPlayersReadyForStage()) {
+        showBanner('Click "Ready for Rematch" first so all players are ready.', 'warn');
         return;
       }
-      startPhase1TeamBattle();
+      startPhase1TeamBattle(true);
     });
 
     el.returnLobbyBtn.addEventListener('click', () => {

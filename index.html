@@ -3,24 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>COMMITTEE — Chaotic Squad Hub &amp; Arena</title>
+<title>COMMITTEE — Squad Hub &amp; Arena</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg-base: #09090b;
-    --bg-surface: #111114;
-    --bg-elevated: #18181b;
-    --border-hairline: rgba(255, 255, 255, 0.09);
-    --page-accent: #fafafa;
+    --bg-base: #f5f3ee;
+    --bg-surface: #fcfbf8;
+    --bg-elevated: #eeebe3;
+    --ink-primary: #1e293b;
+    --ink-secondary: #475569;
+    --ink-muted: #64748b;
+    --border-hairline: rgba(30, 41, 59, 0.11);
+    --accent-blue: #4a6fa5;
+    --accent-sage: #5c8374;
+    --accent-terracotta: #c86d51;
+    --accent-sand: #d8c8b0;
   }
 
-  /* Subtle page-level personality tokens without heavy gradients or neon clutter */
-  body[data-page="squad"] { --page-accent: #fde68a; }
-  body[data-page="arena"] { --page-accent: #fda4af; }
-  body[data-page="tictactoe"] { --page-accent: #67e8f9; }
-  body[data-page="members"] { --page-accent: #c4b5fd; }
+  body[data-page="squad"]     { --page-tint: #5c8374; --page-soft: rgba(92, 131, 116, 0.12); }
+  body[data-page="arena"]     { --page-tint: #4a6fa5; --page-soft: rgba(74, 111, 165, 0.12); }
+  body[data-page="tictactoe"] { --page-tint: #c86d51; --page-soft: rgba(200, 109, 81, 0.12); }
+  body[data-page="members"]   { --page-tint: #6b7280; --page-soft: rgba(107, 114, 128, 0.12); }
 
   * {
     box-sizing: border-box;
@@ -34,67 +39,344 @@
     padding: 0;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-base);
-    color: #fafafa;
+    color: var(--ink-primary);
     min-height: 100vh;
     overflow-x: hidden;
   }
 
+  /* Subtle, calm floating ambient background shapes */
+  .ambient-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .ambient-orb {
+    position: absolute;
+    border-radius: 9999px;
+    opacity: 0.45;
+    will-change: transform;
+  }
+
+  .ambient-orb.orb-1 {
+    width: 360px;
+    height: 360px;
+    top: -90px;
+    left: -70px;
+    background: #e3ece7;
+    animation: driftSlow 18s ease-in-out infinite alternate;
+  }
+
+  .ambient-orb.orb-2 {
+    width: 300px;
+    height: 300px;
+    bottom: -80px;
+    right: -60px;
+    background: #e3eaf2;
+    animation: driftSlow 22s ease-in-out infinite alternate-reverse;
+  }
+
+  .ambient-orb.orb-3 {
+    width: 220px;
+    height: 220px;
+    top: 40%;
+    right: 10%;
+    background: #efe6da;
+    animation: driftSlow 16s ease-in-out infinite alternate;
+  }
+
+  @keyframes driftSlow {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(26px, -22px, 0) scale(1.06); }
+  }
+
+  /* Cards & Panels */
   .panel {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
-    border-radius: 14px;
-    transition: border-color 0.18s ease, transform 0.18s ease;
+    border-radius: 18px;
+    box-shadow: 0 2px 10px rgba(30, 41, 59, 0.035), 0 1px 2px rgba(30, 41, 59, 0.04);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
   }
 
-  .panel-elevated {
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-hairline);
-    border-radius: 12px;
+  /* Page transition */
+  .page-enter {
+    animation: pageSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes pageSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Navigation pills */
+  .nav-pill {
+    position: relative;
+    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .nav-pill.is-active {
-    background-color: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.22);
+    background-color: var(--ink-primary);
+    color: #fcfbf8;
+    box-shadow: 0 2px 6px rgba(30, 41, 59, 0.16);
   }
 
-  /* Playful chaotic micro-animations */
-  @keyframes bonkWiggle {
-    0%   { transform: rotate(0deg) scale(1); }
-    20%  { transform: rotate(-9deg) scale(1.07); }
-    45%  { transform: rotate(8deg) scale(1.09); }
-    70%  { transform: rotate(-5deg) scale(1.04); }
-    100% { transform: rotate(0deg) scale(1); }
+  /* =========================================================================
+     BOX-FREE UNHINGED SQUAD PLAYGROUND & 10 UNIQUE CHARACTER ANIMATIONS
+     ========================================================================= */
+  .squad-playground {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 1.25rem 1.75rem;
+    padding: 2.25rem 0.75rem 1.5rem;
   }
+
+  .squad-actor {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: transparent;
+    border: none;
+    padding: 0.35rem;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    .squad-actor:hover {
+      transform: translateY(-6px) scale(1.06);
+      z-index: 15;
+    }
+  }
+
+  .actor-avatar-shell {
+    position: relative;
+    width: 82px;
+    height: 82px;
+    border-radius: 9999px;
+    padding: 3px;
+    background: linear-gradient(145deg, #ffffff, #e6e1d6);
+    box-shadow: 0 10px 20px rgba(30, 41, 59, 0.12), 0 2px 5px rgba(30, 41, 59, 0.08);
+    transition: box-shadow 0.2s ease;
+  }
+
+  @media (min-width: 640px) {
+    .actor-avatar-shell {
+      width: 96px;
+      height: 96px;
+    }
+  }
+
+  .actor-floor-shadow {
+    width: 58px;
+    height: 10px;
+    border-radius: 9999px;
+    background: rgba(30, 41, 59, 0.14);
+    margin-top: 6px;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+
+  /* Speech Bubble above character when poked */
+  .actor-bubble {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    width: max-content;
+    max-width: 175px;
+    background: #1e293b;
+    color: #fcfbf8;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    padding: 6px 10px;
+    border-radius: 12px;
+    box-shadow: 0 8px 18px rgba(30, 41, 59, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 30;
+    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .actor-bubble::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #1e293b transparent transparent transparent;
+  }
+
+  .squad-actor.has-bubble .actor-bubble {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* 10 Distinct Character Idle Animations */
+  @keyframes animCommanderIdle {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50%      { transform: translateY(-4px) rotate(-2deg); }
+  }
+  @keyframes animStrikerIdle {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    35%      { transform: translateY(-7px) scale(0.97, 1.04); }
+    70%      { transform: translateY(0) scale(1.04, 0.96); }
+  }
+  @keyframes animMarksmanIdle {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    25%      { transform: translateX(-3px) rotate(-3deg); }
+    75%      { transform: translateX(3px) rotate(3deg); }
+  }
+  @keyframes animFlankerIdle {
+    0%, 100% { transform: translate(0, 0) skewX(0deg); }
+    30%      { transform: translate(4px, -3px) skewX(-4deg); }
+    70%      { transform: translate(-4px, -2px) skewX(4deg); }
+  }
+  @keyframes animHeavyIdle {
+    0%, 100% { transform: translateY(0) scale(1.04, 0.98); }
+    50%      { transform: translateY(-2px) scale(1.07, 0.95); }
+  }
+  @keyframes animReconIdle {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    20%      { transform: rotate(-6deg) translateY(-2px); }
+    60%      { transform: rotate(6deg) translateY(-3px); }
+  }
+  @keyframes animBreacherIdle {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    40%      { transform: translateY(-5px) rotate(4deg); }
+    55%      { transform: translateY(1px) rotate(-3deg); }
+  }
+  @keyframes animAnchorIdle {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.03) translateY(-2px); }
+  }
+  @keyframes animTacticianIdle {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33%      { transform: translateY(-4px) rotate(3deg); }
+    66%      { transform: translateY(-4px) rotate(-3deg); }
+  }
+  @keyframes animBlitzIdle {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20%      { transform: translate(-2px, -4px) rotate(-3deg); }
+    40%      { transform: translate(2px, -2px) rotate(3deg); }
+    60%      { transform: translate(-2px, -5px) rotate(-2deg); }
+    80%      { transform: translate(2px, -1px) rotate(2deg); }
+  }
+
+  .idle-ragib  { animation: animCommanderIdle 3.2s ease-in-out infinite; }
+  .idle-ali    { animation: animStrikerIdle   1.6s ease-in-out infinite; }
+  .idle-bipu   { animation: animMarksmanIdle  3.6s ease-in-out infinite; }
+  .idle-nafi   { animation: animFlankerIdle   2.1s ease-in-out infinite; }
+  .idle-vaste  { animation: animHeavyIdle     3.8s ease-in-out infinite; }
+  .idle-sayzid { animation: animReconIdle     2.7s ease-in-out infinite; }
+  .idle-jahid  { animation: animBreacherIdle  2.3s ease-in-out infinite; }
+  .idle-billal { animation: animAnchorIdle    4.0s ease-in-out infinite; }
+  .idle-anam   { animation: animTacticianIdle 3.0s ease-in-out infinite; }
+  .idle-nafiz  { animation: animBlitzIdle     1.3s ease-in-out infinite; }
+
+  /* 10 Unhinged Poke / Click Reaction Animations */
+  @keyframes pokeSpinFlip {
+    0%   { transform: scale(1) rotate(0deg); }
+    40%  { transform: scale(1.24) rotate(190deg) translateY(-16px); }
+    75%  { transform: scale(0.92) rotate(350deg) translateY(3px); }
+    100% { transform: scale(1) rotate(360deg) translateY(0); }
+  }
+  @keyframes pokeBoingJump {
+    0%   { transform: scale(1, 1) translateY(0); }
+    25%  { transform: scale(1.22, 0.78) translateY(6px); }
+    55%  { transform: scale(0.84, 1.24) translateY(-24px); }
+    80%  { transform: scale(1.1, 0.92) translateY(2px); }
+    100% { transform: scale(1, 1) translateY(0); }
+  }
+  @keyframes pokeJellyWobble {
+    0%   { transform: skewX(0deg) scale(1); }
+    20%  { transform: skewX(-18deg) scale(1.14); }
+    45%  { transform: skewX(16deg) scale(1.12); }
+    70%  { transform: skewX(-10deg) scale(1.05); }
+    100% { transform: skewX(0deg) scale(1); }
+  }
+  @keyframes pokeEarthquake {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    15%  { transform: translate(-9px, 4px) scale(1.18); }
+    30%  { transform: translate(9px, -5px) scale(1.18); }
+    45%  { transform: translate(-8px, -4px) scale(1.15); }
+    60%  { transform: translate(8px, 5px) scale(1.12); }
+    80%  { transform: translate(-4px, 2px) scale(1.05); }
+  }
+  @keyframes pokeHyperVibrato {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    15%  { transform: rotate(-14deg) scale(1.2) translateY(-10px); }
+    30%  { transform: rotate(14deg) scale(1.2) translateY(-12px); }
+    45%  { transform: rotate(-12deg) scale(1.18) translateY(-8px); }
+    60%  { transform: rotate(12deg) scale(1.15) translateY(-6px); }
+    80%  { transform: rotate(-6deg) scale(1.06); }
+  }
+
+  .poke-ragib  .actor-avatar-shell { animation: pokeBoingJump    0.55s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-ali    .actor-avatar-shell { animation: pokeSpinFlip     0.58s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-bipu   .actor-avatar-shell { animation: pokeJellyWobble  0.52s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-nafi   .actor-avatar-shell { animation: pokeSpinFlip     0.48s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-vaste  .actor-avatar-shell { animation: pokeEarthquake   0.56s linear !important; }
+  .poke-sayzid .actor-avatar-shell { animation: pokeHyperVibrato 0.52s ease-in-out !important; }
+  .poke-jahid  .actor-avatar-shell { animation: pokeEarthquake   0.50s linear !important; }
+  .poke-billal .actor-avatar-shell { animation: pokeBoingJump    0.54s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-anam   .actor-avatar-shell { animation: pokeJellyWobble  0.54s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-nafiz  .actor-avatar-shell { animation: pokeHyperVibrato 0.45s ease-in-out !important; }
+
+  .char-card {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.2s ease;
+  }
+  @media (hover: hover) {
+    .char-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(74, 111, 165, 0.35);
+      box-shadow: 0 8px 18px rgba(30, 41, 59, 0.07);
+    }
+  }
+  .char-card:active { transform: scale(0.96); }
 
   @keyframes arenaTremor {
-    0%, 100% { transform: translate(0, 0) rotate(0deg); }
-    20% { transform: translate(-5px, 3px) rotate(-0.35deg); }
-    45% { transform: translate(5px, -3px) rotate(0.35deg); }
-    70% { transform: translate(-3px, -2px) rotate(-0.2deg); }
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    25%      { transform: translate3d(-4px, 2px, 0); }
+    50%      { transform: translate3d(4px, -2px, 0); }
+    75%      { transform: translate3d(-2px, -2px, 0); }
   }
 
   @keyframes popIn {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
+    from { opacity: 0; transform: scale(0.94); }
+    to   { opacity: 1; transform: scale(1); }
   }
 
   @keyframes cellDrop {
-    0% { opacity: 0; transform: scale(0.55) rotate(-12deg); }
-    70% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+    0%   { opacity: 0; transform: scale(0.55) rotate(-10deg); }
+    70%  { opacity: 1; transform: scale(1.1) rotate(3deg); }
     100% { opacity: 1; transform: scale(1) rotate(0deg); }
   }
 
-  .is-bonked {
-    animation: bonkWiggle 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
   .arena-stage.is-shaking {
-    animation: arenaTremor 0.24s linear;
+    animation: arenaTremor 0.22s linear;
   }
 
   .ttt-mark-pop {
     animation: cellDrop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Tactile button click */
+  .btn-tactile {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .btn-tactile:active:not(:disabled) {
+    transform: scale(0.96);
   }
 
   /* Arena wrapper: adapts cleanly in normal flow and fills landscape fullscreen */
@@ -106,8 +388,9 @@
     margin: 0 auto;
     border-radius: 14px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: #070709;
+    border: 1px solid rgba(30, 41, 59, 0.16);
+    background: #e9dfd1;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6);
   }
 
   .arena-stage:fullscreen,
@@ -130,15 +413,15 @@
   /* Inset Mobile / Touch HUDs so thumbs never clip screen edges */
   .hud-inset-top {
     position: absolute;
-    top: max(18px, env(safe-area-inset-top, 18px));
-    left: max(22px, env(safe-area-inset-left, 22px));
-    right: max(22px, env(safe-area-inset-right, 22px));
+    top: max(14px, env(safe-area-inset-top, 14px));
+    left: max(18px, env(safe-area-inset-left, 18px));
+    right: max(18px, env(safe-area-inset-right, 18px));
     z-index: 25;
     pointer-events: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
   }
 
   .hud-inset-top .hud-interactive {
@@ -147,50 +430,51 @@
 
   .joystick-zone {
     position: absolute;
-    bottom: max(24px, env(safe-area-inset-bottom, 24px));
-    width: 118px;
-    height: 118px;
+    bottom: max(20px, env(safe-area-inset-bottom, 20px));
+    width: 112px;
+    height: 112px;
     border-radius: 9999px;
-    background: rgba(24, 24, 27, 0.72);
-    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    background: rgba(252, 251, 248, 0.82);
+    border: 1.5px solid rgba(30, 41, 59, 0.24);
+    box-shadow: 0 6px 18px rgba(30, 41, 59, 0.14);
     touch-action: none;
     z-index: 25;
   }
 
   .joystick-zone.left {
-    left: max(26px, env(safe-area-inset-left, 26px));
+    left: max(22px, env(safe-area-inset-left, 22px));
   }
 
   .joystick-zone.right {
-    right: max(26px, env(safe-area-inset-right, 26px));
-    border-color: rgba(244, 63, 94, 0.5);
+    right: max(22px, env(safe-area-inset-right, 22px));
+    border-color: rgba(200, 109, 81, 0.45);
   }
 
   .joystick-knob {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 46px;
-    height: 46px;
-    margin-left: -23px;
-    margin-top: -23px;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    margin-top: -22px;
     border-radius: 9999px;
-    background: #fafafa;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    background: #334155;
+    box-shadow: 0 3px 10px rgba(30, 41, 59, 0.28);
     pointer-events: none;
   }
 
   .joystick-zone.right .joystick-knob {
-    background: #f43f5e;
+    background: #c86d51;
   }
 
-  /* Grenade HUD button placed right above the shooting button/joystick */
+  /* Grenade HUD button placed on the LEFT-HAND SIDE right above the left movement joystick */
   .grenade-hud-btn {
     position: absolute;
-    bottom: calc(max(24px, env(safe-area-inset-bottom, 24px)) + 132px);
-    right: max(38px, calc(env(safe-area-inset-right, 26px) + 12px));
-    width: 66px;
-    height: 66px;
+    bottom: calc(max(20px, env(safe-area-inset-bottom, 20px)) + 124px);
+    left: max(38px, calc(env(safe-area-inset-left, 22px) + 16px));
+    width: 68px;
+    height: 68px;
     border-radius: 9999px;
     z-index: 26;
     touch-action: none;
@@ -198,160 +482,225 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: rgba(24, 24, 27, 0.88);
-    border: 1.5px solid rgba(251, 191, 36, 0.6);
-    color: #fde68a;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-    transition: transform 0.12s ease, opacity 0.15s ease;
+    background: rgba(252, 251, 248, 0.94);
+    border: 2px solid rgba(92, 131, 116, 0.72);
+    color: #1e293b;
+    box-shadow: 0 6px 18px rgba(30, 41, 59, 0.16);
+    transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
   }
 
   .grenade-hud-btn:active:not(:disabled) {
     transform: scale(0.9);
-    background: rgba(245, 158, 11, 0.25);
+    background: #e3ece7;
   }
 
   .grenade-hud-btn:disabled {
-    opacity: 0.42;
-    border-color: rgba(255, 255, 255, 0.14);
-    color: #a1a1aa;
+    opacity: 0.45;
+    border-color: rgba(30, 41, 59, 0.15);
+    color: #94a3b8;
   }
 
   /* Game Over / Champion Screen */
   .champion-screen {
     position: absolute;
     inset: 0;
-    background: rgba(9, 9, 11, 0.95);
+    background: rgba(245, 243, 238, 0.94);
+    backdrop-filter: blur(6px);
     z-index: 45;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1.25rem;
     text-align: center;
-    animation: popIn 0.26s ease-out;
+    animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  /* Sound Customizer Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(30, 41, 59, 0.32);
+    backdrop-filter: blur(2px);
+    z-index: 60;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .drawer-panel {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    background: #fcfbf8;
+    border-left: 1px solid rgba(30, 41, 59, 0.12);
+    box-shadow: -12px 0 32px rgba(30, 41, 59, 0.12);
+    display: flex;
+    flex-direction: column;
+    animation: slideDrawerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes slideDrawerIn {
+    from { transform: translateX(100%); }
+    to   { transform: translateX(0); }
+  }
+
+  /* Loader spinner */
+  .mini-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(30, 41, 59, 0.18);
+    border-top-color: #4a6fa5;
+    border-radius: 9999px;
+    animation: spin360 0.75s linear infinite;
+  }
+  @keyframes spin360 { to { transform: rotate(360deg); } }
 
   ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb { background: rgba(30, 41, 59, 0.18); border-radius: 9999px; }
 </style>
 </head>
-<body data-page="squad" class="antialiased selection:bg-white/20 selection:text-white">
-  <!-- Minimal Top Header with Dedicated Page Switcher -->
-  <header id="top-bar" class="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+<body data-page="squad" class="antialiased selection:bg-slate-800 selection:text-white">
+  <!-- Subtle Floating Background Shapes -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <!-- Minimal Top Header with Dedicated Page Switcher + Sound Studio Button -->
+  <header id="top-bar" class="sticky top-0 z-30 border-b border-slate-900/10 bg-[#fcfbf8]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3">
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group cursor-pointer">
-        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-black tracking-tight text-zinc-950 transition group-hover:-rotate-6">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-xs font-black tracking-tight text-[#fcfbf8] shadow-sm transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105">
           CM
         </div>
         <div>
-          <span class="block text-sm font-black tracking-widest uppercase text-white leading-none">COMMITTEE</span>
-          <span id="pageVibeTag" class="block text-[10px] font-semibold text-zinc-500 mt-0.5">zero adult supervision</span>
+          <span class="block text-sm font-black tracking-widest uppercase text-slate-900 leading-none">COMMITTEE</span>
+          <span id="pageVibeTag" class="block text-[11px] font-medium text-slate-500 mt-0.5">zero adult supervision</span>
         </div>
       </button>
 
-      <nav id="mainPageNav" aria-label="Pages" class="flex items-center gap-1 sm:gap-1.5 text-xs font-semibold text-zinc-400">
+      <nav id="mainPageNav" aria-label="Pages" class="flex items-center gap-1 rounded-xl bg-[#eeebe3] p-1 text-xs font-semibold text-slate-600">
         <button type="button" data-page-target="squad"
-          class="nav-pill is-active rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          class="nav-pill is-active rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
           Squad
         </button>
         <button type="button" data-page-target="arena"
-          class="nav-pill rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          class="nav-pill rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
           Arena
         </button>
         <button type="button" data-page-target="tictactoe"
-          class="nav-pill rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          class="nav-pill rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
           Tic-Tac-Toe
         </button>
         <button type="button" data-page-target="members"
-          class="nav-pill rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          class="nav-pill rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
           Members
         </button>
       </nav>
 
-      <div class="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-zinc-300 shrink-0">
-        <span id="rtStatusDot" class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-        <span id="rtStatusText">Ready</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openSoundStudioBtn" type="button"
+          class="btn-tactile flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3 py-1 text-[11px] font-bold text-slate-800 shadow-2xs cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-[#5c8374]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" stroke-linejoin="round"/>
+            <path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" stroke-linecap="round"/>
+          </svg>
+          <span>Sound Paths</span>
+        </button>
+
+        <div class="flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-[#eeebe3] px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+          <span id="rtStatusDot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
+          <span id="rtStatusText">Ready</span>
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-6">
-    <!-- PAGE 1: SQUAD / MAIN CHARACTER STRIP -->
+  <main class="relative z-10 mx-auto max-w-6xl px-4 py-5 sm:py-7">
+    <!-- PAGE 1: BOX-FREE UNHINGED SQUAD PLAYGROUND -->
     <section id="squad-strip" data-page-panel="squad" class="space-y-4">
-      <div class="panel p-5 sm:p-6 space-y-4">
-        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
-          <div>
-            <div class="inline-flex items-center gap-2 rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200 mb-1.5">
-              <span>Squad Soundboard</span>
-            </div>
-            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">The Committee</h1>
-            <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Poke the boys to trigger their touch sound and summon unhinged commentary.</p>
+      <div class="flex flex-wrap items-end justify-between gap-3 px-1">
+        <div>
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-[#e3ece7] px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#3e6154] mb-1">
+            <span>Live Gremlin Hangout</span>
           </div>
-          <div class="flex flex-col items-start sm:items-end gap-1.5">
-            <span id="activeTouchCue" class="rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
-              Poke someone to start the nonsense
-            </span>
-            <button id="chaosPokeAllBtn" type="button"
-              class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1 text-[11px] font-bold text-zinc-300 transition active:scale-95 cursor-pointer">
-              Random Gremlin Poke
-            </button>
-          </div>
+          <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">The Committee</h1>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">No boxes, no rules—tap any of the 10 boys to unleash their signature animation &amp; touch sound.</p>
         </div>
 
-        <div id="mainCharacterStrip" class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-3">
-          <!-- Populated by JS with assets/characters/{id}.png -->
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-zinc-400">
-          <span id="squadChaosLog" class="italic text-zinc-400">Nobody has been poked yet. Suspiciously quiet.</span>
-          <button type="button" data-page-target="arena"
-            class="rounded-lg bg-white hover:bg-zinc-200 px-3.5 py-1.5 text-xs font-extrabold text-zinc-950 transition active:scale-95 cursor-pointer">
-            Take It to the Arena &rarr;
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="activeTouchCue" class="rounded-full bg-[#fcfbf8] border border-slate-900/10 px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs">
+            Poke someone to start the chaos
+          </span>
+          <button id="chaosPokeAllBtn" type="button"
+            class="btn-tactile rounded-full bg-slate-800 hover:bg-slate-700 px-4 py-1.5 text-xs font-bold text-[#fcfbf8] shadow-xs cursor-pointer">
+            Random Poke
+          </button>
+          <button id="chainReactionBtn" type="button"
+            class="btn-tactile rounded-full border border-slate-900/15 bg-[#fcfbf8] hover:bg-[#eeebe3] px-3.5 py-1.5 text-xs font-bold text-slate-800 cursor-pointer">
+            Domino Chaos
           </button>
         </div>
       </div>
+
+      <!-- Organic Box-Free Character Stage -->
+      <div id="mainCharacterStrip" class="squad-playground">
+        <!-- Populated by JS with floating circular avatars, unique idle & poke animations, and speech bubbles -->
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fcfbf8]/85 border border-slate-900/10 px-4 py-3 text-xs text-slate-600">
+        <div class="flex items-center gap-2">
+          <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#c86d51]"></span>
+          <span id="squadChaosLog" class="italic text-slate-700 font-semibold">Nobody has been poked yet. Suspiciously peaceful.</span>
+        </div>
+        <button type="button" data-page-target="arena"
+          class="btn-tactile rounded-full bg-[#5c8374] hover:bg-[#4d7063] px-4 py-2 text-xs font-extrabold text-white shadow-xs cursor-pointer">
+          Enter the House Arena &rarr;
+        </button>
+      </div>
     </section>
 
-    <!-- PAGE 2: ARENA / SQUAD ROOM & SHOOTER -->
+    <!-- PAGE 2: ARENA / SQUAD ROOM & HOUSE SHOOTER -->
     <section id="arena-section" data-page-panel="arena" class="hidden space-y-4">
       <!-- Room Bar -->
-      <div class="panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="panel p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <div class="inline-flex items-center gap-1.5 rounded-md border border-rose-300/25 bg-rose-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-200 mb-1">
-            <span>Questionable Tactics Zone</span>
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-[#e3eaf2] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3b5a87] mb-1">
+            <span>House Siege Arena</span>
           </div>
-          <h2 class="text-lg sm:text-xl font-black tracking-tight text-white">Squad Room &amp; Arena Shooter</h2>
-          <p class="text-xs text-zinc-400">10-member draft &bull; Team Battle &amp; Sudden-Death FFA &bull; 100 HP &bull; 3 DMG + Grenades</p>
+          <h2 class="text-lg sm:text-xl font-black tracking-tight text-slate-900">Squad Room &amp; House Shooter</h2>
+          <p class="text-xs text-slate-500">5 Left-Hand Grenades &bull; Aim-Lock Hold &bull; 500 HP Destructible Furniture (500% Player HP)</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <input id="roomCodeInput" type="text" maxlength="10" placeholder="CODE"
-            class="w-24 sm:w-28 rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold uppercase tracking-widest text-white placeholder:text-zinc-600 focus:border-white/40 focus:outline-none" />
+            class="w-24 sm:w-28 rounded-xl border border-slate-900/15 bg-[#eeebe3]/70 px-3 py-2 text-xs font-bold uppercase tracking-widest text-slate-900 placeholder:text-slate-400 focus:border-[#4a6fa5] focus:bg-white focus:outline-none transition" />
           <button id="createRoomBtn" type="button"
-            class="rounded-lg bg-white hover:bg-zinc-200 px-3.5 py-2 text-xs font-extrabold text-zinc-950 transition active:scale-95 cursor-pointer">
+            class="btn-tactile rounded-xl bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-bold text-[#fcfbf8] shadow-xs cursor-pointer">
             Create
           </button>
           <button id="joinRoomBtn" type="button"
-            class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-white transition active:scale-95 cursor-pointer">
+            class="btn-tactile rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3.5 py-2 text-xs font-bold text-slate-800 cursor-pointer">
             Join
           </button>
           <button id="leaveRoomBtn" type="button" disabled
-            class="rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-35 transition active:scale-95 cursor-pointer">
+            class="btn-tactile rounded-xl border border-rose-700/20 bg-rose-50 hover:bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-35 cursor-pointer">
             Leave
           </button>
         </div>
       </div>
 
       <!-- Status Banner -->
-      <div id="mpBanner" class="hidden rounded-xl border border-white/15 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200"></div>
+      <div id="mpBanner" class="hidden rounded-xl border px-4 py-2.5 text-xs font-medium"></div>
 
       <!-- Draft & Roster Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <!-- Character Draft (7 cols) -->
-        <div class="lg:col-span-7 panel p-4 space-y-3.5">
+        <div class="lg:col-span-7 panel p-4 sm:p-5 space-y-3.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Draft Operative</span>
-            <span class="text-xs font-semibold text-zinc-300">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Draft Operative</span>
+            <span class="rounded-full bg-[#eeebe3] px-2.5 py-0.5 text-xs font-bold text-slate-700">
               <span id="draftedCountLabel">0</span>/<span id="roomPlayersCountLabel">0</span> locked
             </span>
           </div>
@@ -360,20 +709,20 @@
             <!-- Populated by JS -->
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-            <div class="text-xs text-zinc-400">
-              Host: <strong id="hostNameLabel" class="text-zinc-200">—</strong>
-              <span class="mx-1.5 text-zinc-700">&bull;</span>
-              Bracket: <strong id="phaseBadge" class="text-white">LOBBY</strong>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-900/10">
+            <div class="text-xs text-slate-500">
+              Host: <strong id="hostNameLabel" class="text-slate-800">—</strong>
+              <span class="mx-1.5 text-slate-300">&bull;</span>
+              Bracket: <strong id="phaseBadge" class="text-[#4a6fa5]">LOBBY</strong>
             </div>
 
             <div class="flex items-center gap-2">
               <button id="togglePhoneHudBtn" type="button"
-                class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-300 transition active:scale-95 cursor-pointer">
-                HUD: <span id="phoneHudStateText" class="text-white">Auto</span>
+                class="btn-tactile rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                HUD: <span id="phoneHudStateText" class="text-slate-900 font-bold">Auto</span>
               </button>
               <button id="launchArenaBtn" type="button" disabled
-                class="rounded-lg bg-amber-300 hover:bg-amber-200 disabled:bg-zinc-800 disabled:text-zinc-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 transition active:scale-95 cursor-pointer">
+                class="btn-tactile rounded-xl bg-[#5c8374] hover:bg-[#4c6f62] disabled:bg-[#eeebe3] disabled:text-slate-400 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs cursor-pointer">
                 Start Match
               </button>
             </div>
@@ -381,19 +730,19 @@
         </div>
 
         <!-- Room Roster & Bracket Info (5 cols) -->
-        <div class="lg:col-span-5 panel p-4 flex flex-col justify-between gap-3">
+        <div class="lg:col-span-5 panel p-4 sm:p-5 flex flex-col justify-between gap-3">
           <div class="space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Squad Roster</span>
-              <span id="roomBadgeCode" class="rounded bg-zinc-900 border border-white/10 px-2 py-0.5 text-[11px] font-mono font-bold text-zinc-300">NO ROOM</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Squad Roster</span>
+              <span id="roomBadgeCode" class="rounded-lg bg-[#eeebe3] border border-slate-900/10 px-2.5 py-0.5 text-[11px] font-mono font-bold text-slate-700">NO ROOM</span>
             </div>
             <div id="roomRosterList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-              <p class="text-xs text-zinc-500 py-6 text-center">Create or join a room to start the nonsense.</p>
+              <p class="text-xs text-slate-400 py-6 text-center">Create or join a room to start the nonsense.</p>
             </div>
           </div>
 
-          <p id="bracketSummaryText" class="rounded-lg bg-zinc-950/80 border border-white/10 p-2.5 text-[11px] text-zinc-400 leading-relaxed">
-            Phase 1 splits into ALPHA vs BRAVO. Odd survivor counts in Phase 2+ flip to Sudden-Death FFA.
+          <p id="bracketSummaryText" class="rounded-xl bg-[#eeebe3]/80 border border-slate-900/10 p-3 text-[11px] text-slate-600 leading-relaxed">
+            House floorplan features 500 HP destructible sofas, tables &amp; kitchen islands (500% of player 100 HP) plus 5 grenades each.
           </p>
         </div>
       </div>
@@ -401,21 +750,24 @@
       <!-- Shooter Arena Canvas -->
       <div class="panel p-3 sm:p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div class="flex items-center gap-2.5">
-            <span id="arenaPhasePill" class="rounded-md bg-zinc-900 border border-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-zinc-200">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="arenaPhasePill" class="rounded-lg bg-[#eeebe3] border border-slate-900/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-800">
               STANDBY
             </span>
-            <span id="arenaAliveCounter" class="text-xs font-semibold text-zinc-400">
+            <span id="arenaAliveCounter" class="text-xs font-semibold text-slate-600">
               Alive: 0
             </span>
-            <span id="arenaBanterTicker" class="hidden md:inline text-[11px] italic text-zinc-500">
-              Safety regulations ignored by default.
+            <span id="arenaScorePill" class="rounded-lg bg-[#e3ece7] px-2.5 py-1 text-[11px] font-bold text-[#3e6154]">
+              Score: 0 &bull; Best: 0
+            </span>
+            <span id="arenaGrenadePill" class="rounded-lg bg-[#efe6da] px-2.5 py-1 text-[11px] font-bold text-[#7c5338]">
+              Grenades: 5/5
             </span>
           </div>
-          <div class="flex items-center gap-3 text-[11px] text-zinc-400">
-            <span class="hidden sm:inline">WASD/Arrows Move &bull; Mouse Aim/Fire &bull; G / Right-Click Grenade</span>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500">
+            <span class="hidden md:inline">WASD Move &bull; Aim Locks on Release &bull; G / Right-Click Grenade (5x)</span>
             <button id="fullscreenToggleBtn" type="button"
-              class="rounded-md border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition active:scale-95 cursor-pointer">
+              class="btn-tactile rounded-lg border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-2.5 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer">
               Landscape Fullscreen
             </button>
           </div>
@@ -426,72 +778,87 @@
 
           <!-- Inset In-Arena HUD -->
           <div id="arenaTopHud" class="hud-inset-top hidden">
-            <div class="flex items-center gap-2 rounded-lg bg-zinc-950/80 border border-white/15 px-3 py-1.5">
-              <img id="hudMyAvatar" src="" alt="" onerror="this.style.display='none'" class="h-6 w-6 rounded-full object-cover" />
-              <div class="text-xs font-bold text-white">
+            <div class="flex items-center gap-2.5 rounded-xl bg-[#fcfbf8]/90 backdrop-blur-sm border border-slate-900/15 px-3 py-1.5 shadow-sm">
+              <img id="hudMyAvatar" src="" alt="" onerror="this.style.display='none'" class="h-6 w-6 rounded-full object-cover border border-slate-900/15" />
+              <div class="text-xs font-extrabold text-slate-800">
                 <span id="hudMyHp">100</span> HP
+              </div>
+              <span class="text-slate-300">|</span>
+              <div id="hudMyCombo" class="text-[11px] font-bold text-[#5c8374]">
+                0 PTS
               </div>
             </div>
 
             <div class="flex items-center gap-2 hud-interactive">
-              <span id="hudRoundTag" class="rounded-lg bg-zinc-950/80 border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-zinc-200">
+              <span id="hudRoundTag" class="rounded-xl bg-[#fcfbf8]/90 backdrop-blur-sm border border-slate-900/15 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm">
                 PHASE 1
               </span>
               <button id="exitFullscreenBtn" type="button"
-                class="rounded-lg bg-zinc-950/80 border border-white/15 hover:bg-zinc-800 px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 cursor-pointer">
+                class="rounded-xl bg-[#fcfbf8]/90 backdrop-blur-sm border border-slate-900/15 hover:bg-[#eeebe3] px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm cursor-pointer">
                 Exit
               </button>
             </div>
           </div>
+
+          <!-- Grenade HUD Button placed on the LEFT-HAND SIDE above the left movement joystick -->
+          <button id="grenadeHudBtn" type="button" disabled aria-label="Throw Grenade"
+            class="grenade-hud-btn hidden">
+            <svg class="w-5 h-5 text-[#5c8374]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="14" r="6" />
+              <path d="M12 8V4M9.5 4h5M15 6l2.5-2.5" stroke-linecap="round" />
+            </svg>
+            <span id="grenadeCooldownLabel" class="text-[10px] font-black tracking-tight mt-0.5">5 LEFT</span>
+          </button>
 
           <!-- Left Move Joystick (Inset) -->
           <div id="leftJoystick" class="joystick-zone left hidden" aria-label="Move Joystick">
             <div id="leftKnob" class="joystick-knob"></div>
           </div>
 
-          <!-- Grenade HUD Button placed right above the shooting button/joystick -->
-          <button id="grenadeHudBtn" type="button" disabled aria-label="Throw Grenade"
-            class="grenade-hud-btn hidden">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="14" r="6" />
-              <path d="M12 8V4M9.5 4h5M15 6l2.5-2.5" stroke-linecap="round" />
-            </svg>
-            <span id="grenadeCooldownLabel" class="text-[10px] font-black tracking-tight mt-0.5">GRN</span>
-          </button>
-
           <!-- Right Aim & Shoot Joystick (Inset) -->
           <div id="rightJoystick" class="joystick-zone right hidden" aria-label="Aim and Shoot Joystick">
             <div id="rightKnob" class="joystick-knob"></div>
           </div>
 
-          <!-- Game Over / Champion Screen: Big Winner PNG + Auto Sound -->
+          <!-- Game Over / Champion Screen: Big Winner PNG + Score Summary + Auto Sound -->
           <div id="championOverlay" class="champion-screen hidden">
-            <div class="max-w-sm w-full rounded-2xl border border-amber-300/40 bg-zinc-950 p-6 shadow-2xl space-y-4">
-              <div class="text-[11px] font-black uppercase tracking-[0.22em] text-amber-300">
+            <div class="max-w-sm w-full rounded-2xl border border-slate-900/15 bg-[#fcfbf8] p-6 shadow-xl space-y-4">
+              <div class="inline-flex items-center gap-1.5 rounded-full bg-[#e3ece7] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#3e6154]">
                 Last Winner Standing
               </div>
 
               <img id="championAvatar" src="" alt="Winner"
-                onerror="this.src='https://placehold.co/240x240/18181b/fde68a?text=WIN'"
-                class="mx-auto h-40 w-40 sm:h-48 sm:w-48 rounded-2xl object-cover border-2 border-amber-300 shadow-xl" />
+                onerror="this.src='https://placehold.co/240x240/eeebe3/1e293b?text=WIN'"
+                class="mx-auto h-36 w-36 sm:h-44 sm:w-44 rounded-2xl object-cover border-2 border-[#5c8374] shadow-md idle-ragib" />
 
               <div>
-                <h3 id="championName" class="text-2xl sm:text-3xl font-black tracking-tight text-white">—</h3>
-                <p id="championRole" class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mt-0.5">—</p>
-                <p id="championQuip" class="text-xs italic text-amber-200/80 mt-2">—</p>
+                <h3 id="championName" class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">—</h3>
+                <p id="championRole" class="text-xs font-bold uppercase tracking-wider text-slate-500 mt-0.5">—</p>
+                <p id="championQuip" class="text-xs italic text-[#4a6fa5] font-medium mt-2">—</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 rounded-xl bg-[#eeebe3] p-2.5 text-center">
+                <div>
+                  <span class="block text-[10px] font-bold uppercase text-slate-500">Match Score</span>
+                  <span id="championScoreVal" class="text-sm font-black text-slate-900">0</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] font-bold uppercase text-slate-500">Personal Best</span>
+                  <span id="championBestVal" class="text-sm font-black text-[#5c8374]">0</span>
+                </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                 <button id="replayChampionAudioBtn" type="button"
-                  class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-white transition active:scale-95 cursor-pointer">
+                  class="btn-tactile rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3.5 py-2 text-xs font-bold text-slate-800 cursor-pointer">
                   Replay Sound
                 </button>
                 <button id="playAgainBtn" type="button"
-                  class="hidden rounded-lg bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 transition active:scale-95 cursor-pointer">
+                  class="btn-tactile hidden rounded-xl bg-slate-800 hover:bg-slate-700 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white cursor-pointer">
                   Play Again
                 </button>
-                <span id="waitingHostReplayText" class="hidden text-xs text-zinc-400">
-                  Waiting for host to stop stalling...
+                <span id="waitingHostReplayText" class="hidden text-xs text-slate-500">
+                  Waiting for host to reset...
                 </span>
               </div>
             </div>
@@ -502,42 +869,42 @@
 
     <!-- PAGE 3: ROOM TIC-TAC-TOE WITH CHARACTER TOKENS -->
     <section id="tictactoe-section" data-page-panel="tictactoe" class="hidden">
-      <div class="panel p-5 sm:p-6 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+      <div class="panel p-5 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-900/10">
           <div>
-            <div class="inline-flex items-center gap-1.5 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200 mb-1">
+            <div class="inline-flex items-center gap-1.5 rounded-full bg-[#efe6da] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#8c4f3b] mb-1">
               <span>High-Stakes 3x3 Beef</span>
             </div>
-            <h2 class="text-lg sm:text-xl font-black text-white">Room Tic-Tac-Toe</h2>
+            <h2 class="text-lg sm:text-xl font-black text-slate-900">Room Tic-Tac-Toe</h2>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-2 text-xs text-zinc-300 mr-1">
-              <span class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 border border-white/10 px-2.5 py-1">
+            <div class="flex items-center gap-2 text-xs text-slate-700 mr-1">
+              <span class="inline-flex items-center gap-1.5 rounded-xl bg-[#eeebe3] border border-slate-900/10 px-2.5 py-1">
                 <img id="tttTokenXImg" src="assets/characters/ragib.png" alt="X" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
-                <strong class="text-cyan-300">X</strong>
+                <strong class="text-[#4a6fa5]">X</strong>
               </span>
-              <span class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 border border-white/10 px-2.5 py-1">
+              <span class="inline-flex items-center gap-1.5 rounded-xl bg-[#eeebe3] border border-slate-900/10 px-2.5 py-1">
                 <img id="tttTokenOImg" src="assets/characters/ali.png" alt="O" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
-                <strong class="text-rose-400">O</strong>
+                <strong class="text-[#c86d51]">O</strong>
               </span>
             </div>
 
-            <span id="tttStatusText" class="rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs font-bold text-zinc-100">
+            <span id="tttStatusText" class="rounded-xl bg-[#eeebe3] border border-slate-900/10 px-3 py-1.5 text-xs font-bold text-slate-800">
               X's Turn
             </span>
             <button id="tttResetBtn" type="button"
-              class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95 cursor-pointer">
+              class="btn-tactile rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3 py-1.5 text-xs font-bold text-slate-800 cursor-pointer">
               Reset
             </button>
           </div>
         </div>
 
-        <div class="flex flex-col items-center gap-3 py-2">
+        <div class="flex flex-col items-center gap-3.5 py-3">
           <div id="tttBoard" class="grid grid-cols-3 gap-2.5 w-64 h-64 sm:w-72 sm:h-72">
             <!-- 9 cells generated by JS -->
           </div>
-          <p id="tttChaosCaption" class="text-xs italic text-zinc-400 text-center max-w-md">
+          <p id="tttChaosCaption" class="text-xs italic text-slate-500 text-center max-w-md">
             Three in a row or pure mutual embarrassment.
           </p>
         </div>
@@ -546,15 +913,15 @@
 
     <!-- PAGE 4: MEMBERS ROSTER -->
     <section id="roster-section" data-page-panel="members" class="hidden">
-      <div class="panel p-5 sm:p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+      <div class="panel p-5 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/10 pb-4">
           <div>
-            <div class="inline-flex items-center gap-1.5 rounded-md border border-violet-300/25 bg-violet-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-200 mb-1">
+            <div class="inline-flex items-center gap-1.5 rounded-full bg-[#e3eaf2] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3b5a87] mb-1">
               <span>Certified Menace Roster</span>
             </div>
-            <h2 class="text-lg sm:text-xl font-black text-white">Members</h2>
+            <h2 class="text-lg sm:text-xl font-black text-slate-900">Members</h2>
           </div>
-          <span id="memberRosterQuip" class="text-xs italic text-zinc-400">
+          <span id="memberRosterQuip" class="text-xs italic text-slate-500">
             Click any card to test their vocal cord integrity.
           </span>
         </div>
@@ -566,12 +933,64 @@
     </section>
   </main>
 
+  <!-- SOUND STUDIO & AUDIO PATH CUSTOMIZER DRAWER -->
+  <div id="soundStudioDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Sound Path Customizer">
+    <div class="drawer-panel">
+      <div class="flex items-center justify-between border-b border-slate-900/10 px-5 py-4">
+        <div>
+          <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#5c8374]">Audio Directory &amp; Live Overrides</span>
+          <h3 class="text-base font-black text-slate-900">Sound Paths &amp; Customizer</h3>
+        </div>
+        <button id="closeSoundStudioBtn" type="button"
+          class="btn-tactile rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3 py-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+          Close
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+        <div class="rounded-xl bg-[#eeebe3]/85 border border-slate-900/10 p-3.5 space-y-1.5 text-slate-700">
+          <div class="font-extrabold text-slate-900">Default Asset Folder Structure</div>
+          <p class="text-[11px] leading-relaxed">
+            Drop your <code class="font-mono font-bold text-slate-900">.mp3</code> files into these folders next to <code class="font-mono font-bold text-slate-900">index.html</code>, edit any path below, or pick a local audio file to preview live:
+          </p>
+          <div class="font-mono text-[11px] text-slate-800 bg-white/80 rounded-lg p-2 border border-slate-900/10 space-y-0.5">
+            <div>assets/sfx/ &rarr; Game, UI &amp; Animation SFX</div>
+            <div>assets/touch-sounds/{member}.mp3 &rarr; Squad Poke Sounds</div>
+            <div>assets/sounds/{member}.mp3 &rarr; Champion Victory Lines</div>
+          </div>
+        </div>
+
+        <!-- Section A: Webpage, Animation & Game SFX Paths -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-extrabold uppercase tracking-wider text-[11px] text-slate-500">Webpage, Animation &amp; Game SFX</h4>
+            <button id="resetAllAudioPathsBtn" type="button"
+              class="text-[11px] font-bold text-rose-700 hover:underline cursor-pointer">
+              Reset Defaults
+            </button>
+          </div>
+          <div id="sfxPathList" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Section B: 10 Character Poke & Champion Voice Paths -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-900/10">
+          <h4 class="font-extrabold uppercase tracking-wider text-[11px] text-slate-500">Character Poke &amp; Champion Voice Paths</h4>
+          <div id="memberAudioPathList" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
   (function () {
     'use strict';
 
     // =========================================================================
-    // 1. SUPABASE CLIENT
+    // 1. SUPABASE CLIENT (PRESERVED)
     // =========================================================================
     const SUPABASE_URL = "https://tqwidfqewswkjepqdlyk.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wbzrV7KQgQhVKZ2R07tQmg_AsVHpLsQ";
@@ -586,7 +1005,7 @@
     }
 
     // =========================================================================
-    // 2. THE 10 COMMITTEE MEMBERS & ASSET PATHS + CHAOTIC QUIPS
+    // 2. THE 10 COMMITTEE MEMBERS & UNHINGED QUIPS
     // =========================================================================
     const CHAOTIC_QUIPS = {
       ragib:  ['issued an unasked decree', 'checked the group chat like a hawk', 'declared martial law over snacks'],
@@ -601,29 +1020,42 @@
       nafiz:  ['arrived at 200% volume', 'pressed every button at once', 'blitz mode: zero brakes']
     };
 
+    const SPEECH_BUBBLES = {
+      ragib:  'WHO TOUCHED MY CHAIR?!',
+      ali:    'SQUARE UP RIGHT NOW!',
+      bipu:   'I saw that from 400m.',
+      nafi:   'Too slow, already behind you.',
+      vaste:  '*EARTHQUAKE FOOTSTEPS*',
+      sayzid: 'Enemy spotted! (It was a lamp)',
+      jahid:  'KNOCK KNOCK, DOOR GONE!',
+      billal: 'I am literally a brick wall.',
+      anam:   'According to my napkin math...',
+      nafiz:  'AAAAAHHHHHH LET’S GO!!'
+    };
+
     const PAGE_META = {
       squad:     { vibe: 'zero adult supervision', title: 'COMMITTEE — The Squad' },
-      arena:     { vibe: 'grenades & questionable tactics', title: 'COMMITTEE — Squad Room & Arena' },
+      arena:     { vibe: '5 left-hand grenades & house siege', title: 'COMMITTEE — Squad Room & Arena' },
       tictactoe: { vibe: 'three squares of pure pettiness', title: 'COMMITTEE — Room Tic-Tac-Toe' },
       members:   { vibe: 'ten certified menaces', title: 'COMMITTEE — Members' }
     };
 
     const COMMITTEE_MEMBERS = [
-      { id: 'ragib',  name: 'Ragib',  role: 'Commander',  color: '#22d3ee', freq: 440 },
-      { id: 'ali',    name: 'Ali',    role: 'Striker',    color: '#f43f5e', freq: 523.25 },
-      { id: 'bipu',   name: 'Bipu',   role: 'Marksman',   color: '#a78bfa', freq: 392.0 },
-      { id: 'nafi',   name: 'Nafi',   role: 'Flanker',    color: '#34d399', freq: 587.33 },
-      { id: 'vaste',  name: 'Vaste',  role: 'Heavy',      color: '#fbbf24', freq: 329.63 },
-      { id: 'sayzid', name: 'Sayzid', role: 'Recon',      color: '#60a5fa', freq: 493.88 },
-      { id: 'jahid',  name: 'Jahid',  role: 'Breacher',   color: '#fb7185', freq: 349.23 },
-      { id: 'billal', name: 'Billal', role: 'Anchor',     color: '#2dd4bf', freq: 466.16 },
-      { id: 'anam',   name: 'Anam',   role: 'Tactician',  color: '#f97316', freq: 659.25 },
-      { id: 'nafiz',  name: 'Nafiz',  role: 'Blitz',      color: '#e879f9', freq: 698.46 }
+      { id: 'ragib',  name: 'Ragib',  role: 'Commander',  color: '#4a6fa5', freq: 440 },
+      { id: 'ali',    name: 'Ali',    role: 'Striker',    color: '#c86d51', freq: 523.25 },
+      { id: 'bipu',   name: 'Bipu',   role: 'Marksman',   color: '#6d72a8', freq: 392.0 },
+      { id: 'nafi',   name: 'Nafi',   role: 'Flanker',    color: '#5c8374', freq: 587.33 },
+      { id: 'vaste',  name: 'Vaste',  role: 'Heavy',      color: '#b5844c', freq: 329.63 },
+      { id: 'sayzid', name: 'Sayzid', role: 'Recon',      color: '#537ea8', freq: 493.88 },
+      { id: 'jahid',  name: 'Jahid',  role: 'Breacher',   color: '#b85d5d', freq: 349.23 },
+      { id: 'billal', name: 'Billal', role: 'Anchor',     color: '#4c857d', freq: 466.16 },
+      { id: 'anam',   name: 'Anam',   role: 'Tactician',  color: '#bd7548', freq: 659.25 },
+      { id: 'nafiz',  name: 'Nafiz',  role: 'Blitz',      color: '#8e6699', freq: 698.46 }
     ].map(m => ({
       ...m,
       avatar: `assets/characters/${m.id}.png`,
-      soundSrc: `assets/sounds/${m.id}.mp3`,
-      touchSoundSrc: `assets/touch-sounds/${m.id}.mp3`
+      defaultSoundSrc: `assets/sounds/${m.id}.mp3`,
+      defaultTouchSoundSrc: `assets/touch-sounds/${m.id}.mp3`
     }));
 
     const MEMBER_MAP = Object.fromEntries(COMMITTEE_MEMBERS.map(m => [m.id, m]));
@@ -634,8 +1066,59 @@
     }
 
     // =========================================================================
-    // 3. AUDIO ENGINE (ASSET FILES + WEB AUDIO FALLBACK)
+    // 3. CUSTOMIZABLE AUDIO ENGINE & PATH REGISTRY
     // =========================================================================
+    const SFX_DEFINITIONS = [
+      { key: 'ui_click',       label: 'Webpage Button & Nav Click',     defaultPath: 'assets/sfx/ui-click.mp3' },
+      { key: 'page_switch',    label: 'Page Transition Swoosh',         defaultPath: 'assets/sfx/page-switch.mp3' },
+      { key: 'anim_poke',      label: 'Character Animation Boing',      defaultPath: 'assets/sfx/anim-poke.mp3' },
+      { key: 'ttt_place',      label: 'Tic-Tac-Toe Token Drop',         defaultPath: 'assets/sfx/ttt-place.mp3' },
+      { key: 'shoot',          label: 'Arena Rifle Shot',               defaultPath: 'assets/sfx/shoot.mp3' },
+      { key: 'hit',            label: 'Arena Bullet Hit Marker',        defaultPath: 'assets/sfx/hit.mp3' },
+      { key: 'furniture_hit',  label: 'Furniture Thud / Wood Hit',      defaultPath: 'assets/sfx/furniture-hit.mp3' },
+      { key: 'grenade_throw',  label: 'Grenade Pin & Toss',             defaultPath: 'assets/sfx/grenade-throw.mp3' },
+      { key: 'explosion',      label: 'Grenade / Canister Explosion',   defaultPath: 'assets/sfx/explosion.mp3' },
+      { key: 'pickup',         label: 'Medkit / Grenade Pack Pickup',   defaultPath: 'assets/sfx/pickup.mp3' }
+    ];
+
+    const AUDIO_STORAGE_KEY = 'committee_custom_audio_paths_v1';
+    let customAudioPaths = {};
+    const uploadedBlobUrls = {};
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(AUDIO_STORAGE_KEY) || '{}');
+      if (saved && typeof saved === 'object') customAudioPaths = saved;
+    } catch (_) {}
+
+    function persistCustomAudioPaths() {
+      try {
+        localStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(customAudioPaths));
+      } catch (_) {}
+    }
+
+    function getSfxPath(key) {
+      if (uploadedBlobUrls[key]) return uploadedBlobUrls[key];
+      if (customAudioPaths[key]) return customAudioPaths[key];
+      const def = SFX_DEFINITIONS.find(d => d.key === key);
+      return def ? def.defaultPath : '';
+    }
+
+    function getMemberTouchPath(memberId) {
+      const k = `touch_${memberId}`;
+      if (uploadedBlobUrls[k]) return uploadedBlobUrls[k];
+      if (customAudioPaths[k]) return customAudioPaths[k];
+      const m = MEMBER_MAP[memberId];
+      return m ? m.defaultTouchSoundSrc : '';
+    }
+
+    function getMemberWinPath(memberId) {
+      const k = `win_${memberId}`;
+      if (uploadedBlobUrls[k]) return uploadedBlobUrls[k];
+      if (customAudioPaths[k]) return customAudioPaths[k];
+      const m = MEMBER_MAP[memberId];
+      return m ? m.defaultSoundSrc : '';
+    }
+
     let audioCtx = null;
 
     function ensureAudioContext() {
@@ -665,7 +1148,7 @@
         osc.frequency.exponentialRampToValueAtTime(base * 1.18, now + 0.14);
 
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.12, now + 0.02);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
         osc.connect(gain);
@@ -675,30 +1158,143 @@
       } catch (_) {}
     }
 
-    function playAudioFileWithFallback(src, memberId, isTouch) {
+    function playSynthGameSfx(type) {
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'ui_click' || type === 'page_switch') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(type === 'page_switch' ? 420 : 620, now);
+          osc.frequency.exponentialRampToValueAtTime(type === 'page_switch' ? 680 : 480, now + 0.045);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (type === 'anim_poke') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(590, now + 0.11);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === 'ttt_place') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(490, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.07);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.085);
+        } else if (type === 'shoot') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520 + Math.random() * 60, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.065);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (type === 'hit' || type === 'furniture_hit') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(type === 'furniture_hit' ? 175 : 240, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.06);
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'grenade_throw') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(480, now + 0.14);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else if (type === 'explosion') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.34);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        } else if (type === 'pickup') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(780, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+      } catch (_) {}
+    }
+
+    function playCustomOrFallbackAudio(src, fallbackFn) {
       ensureAudioContext();
+      if (!src) {
+        fallbackFn();
+        return;
+      }
       try {
         const audio = new Audio(src);
         audio.volume = 0.9;
         const promise = audio.play();
         if (promise && typeof promise.catch === 'function') {
-          promise.catch(() => {
-            playSynthTone(memberId, isTouch);
-          });
+          promise.catch(() => fallbackFn());
         }
       } catch (_) {
-        playSynthTone(memberId, isTouch);
+        fallbackFn();
       }
     }
 
+    function playGameSfx(type) {
+      const path = getSfxPath(type);
+      playCustomOrFallbackAudio(path, () => playSynthGameSfx(type));
+    }
+
     function playTouchSound(memberId) {
-      const m = MEMBER_MAP[memberId] || COMMITTEE_MEMBERS[0];
-      playAudioFileWithFallback(m.touchSoundSrc, m.id, true);
+      const path = getMemberTouchPath(memberId);
+      playCustomOrFallbackAudio(path, () => playSynthTone(memberId, true));
     }
 
     function playMainSound(memberId) {
-      const m = MEMBER_MAP[memberId] || COMMITTEE_MEMBERS[0];
-      playAudioFileWithFallback(m.soundSrc, m.id, false);
+      const path = getMemberWinPath(memberId);
+      playCustomOrFallbackAudio(path, () => playSynthTone(memberId, false));
     }
 
     // =========================================================================
@@ -713,6 +1309,7 @@
       rtStatusText: document.getElementById('rtStatusText'),
       activeTouchCue: document.getElementById('activeTouchCue'),
       chaosPokeAllBtn: document.getElementById('chaosPokeAllBtn'),
+      chainReactionBtn: document.getElementById('chainReactionBtn'),
       squadChaosLog: document.getElementById('squadChaosLog'),
       mainCharacterStrip: document.getElementById('mainCharacterStrip'),
       roomCodeInput: document.getElementById('roomCodeInput'),
@@ -733,13 +1330,15 @@
       bracketSummaryText: document.getElementById('bracketSummaryText'),
       arenaPhasePill: document.getElementById('arenaPhasePill'),
       arenaAliveCounter: document.getElementById('arenaAliveCounter'),
-      arenaBanterTicker: document.getElementById('arenaBanterTicker'),
+      arenaScorePill: document.getElementById('arenaScorePill'),
+      arenaGrenadePill: document.getElementById('arenaGrenadePill'),
       fullscreenToggleBtn: document.getElementById('fullscreenToggleBtn'),
       arenaStage: document.getElementById('arenaStage'),
       arenaCanvas: document.getElementById('arenaCanvas'),
       arenaTopHud: document.getElementById('arenaTopHud'),
       hudMyAvatar: document.getElementById('hudMyAvatar'),
       hudMyHp: document.getElementById('hudMyHp'),
+      hudMyCombo: document.getElementById('hudMyCombo'),
       hudRoundTag: document.getElementById('hudRoundTag'),
       exitFullscreenBtn: document.getElementById('exitFullscreenBtn'),
       leftJoystick: document.getElementById('leftJoystick'),
@@ -753,6 +1352,8 @@
       championName: document.getElementById('championName'),
       championRole: document.getElementById('championRole'),
       championQuip: document.getElementById('championQuip'),
+      championScoreVal: document.getElementById('championScoreVal'),
+      championBestVal: document.getElementById('championBestVal'),
       replayChampionAudioBtn: document.getElementById('replayChampionAudioBtn'),
       playAgainBtn: document.getElementById('playAgainBtn'),
       waitingHostReplayText: document.getElementById('waitingHostReplayText'),
@@ -763,17 +1364,187 @@
       tttChaosCaption: document.getElementById('tttChaosCaption'),
       tttResetBtn: document.getElementById('tttResetBtn'),
       memberRosterQuip: document.getElementById('memberRosterQuip'),
-      membersRosterCards: document.getElementById('membersRosterCards')
+      membersRosterCards: document.getElementById('membersRosterCards'),
+      openSoundStudioBtn: document.getElementById('openSoundStudioBtn'),
+      closeSoundStudioBtn: document.getElementById('closeSoundStudioBtn'),
+      soundStudioDrawer: document.getElementById('soundStudioDrawer'),
+      sfxPathList: document.getElementById('sfxPathList'),
+      memberAudioPathList: document.getElementById('memberAudioPathList'),
+      resetAllAudioPathsBtn: document.getElementById('resetAllAudioPathsBtn')
     };
 
     // =========================================================================
-    // 5. DEDICATED PAGE NAVIGATION SYSTEM
+    // 5. SOUND STUDIO DRAWER RENDER & LIVE PATH OVERRIDES
+    // =========================================================================
+    function renderSoundStudio() {
+      el.sfxPathList.innerHTML = '';
+      for (const sfx of SFX_DEFINITIONS) {
+        const currentVal = customAudioPaths[sfx.key] || sfx.defaultPath;
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border border-slate-900/10 bg-white p-2.5 space-y-1.5';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900 text-[11px]">${sfx.label}</span>
+            <div class="flex items-center gap-1.5">
+              <label class="btn-tactile rounded-lg border border-slate-900/15 bg-[#eeebe3] hover:bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-800 cursor-pointer">
+                Load File
+                <input type="file" accept="audio/*" class="hidden" data-upload-sfx="${sfx.key}" />
+              </label>
+              <button type="button" data-test-sfx="${sfx.key}"
+                class="btn-tactile rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer">
+                Test
+              </button>
+            </div>
+          </div>
+          <input type="text" value="${currentVal}" data-path-sfx="${sfx.key}"
+            class="w-full rounded-lg border border-slate-900/10 bg-[#f5f3ee] px-2.5 py-1 font-mono text-[11px] text-slate-700 focus:border-[#4a6fa5] focus:bg-white focus:outline-none" />
+        `;
+        el.sfxPathList.appendChild(row);
+      }
+
+      el.memberAudioPathList.innerHTML = '';
+      for (const m of COMMITTEE_MEMBERS) {
+        const touchVal = customAudioPaths[`touch_${m.id}`] || m.defaultTouchSoundSrc;
+        const winVal = customAudioPaths[`win_${m.id}`] || m.defaultSoundSrc;
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-slate-900/10 bg-white p-3 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <img src="${m.avatar}" alt="${m.name}" onerror="this.style.display='none'" class="h-6 w-6 rounded-full object-cover border border-slate-900/10" />
+              <span class="font-extrabold text-slate-900 text-xs">${m.name}</span>
+              <span class="text-[10px] text-slate-500">(${m.role})</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-test-touch="${m.id}"
+                class="btn-tactile rounded-lg bg-[#e3ece7] hover:bg-[#d2e2d9] px-2 py-0.5 text-[10px] font-bold text-[#2f4e43] cursor-pointer">
+                Test Poke
+              </button>
+              <button type="button" data-test-win="${m.id}"
+                class="btn-tactile rounded-lg bg-[#e3eaf2] hover:bg-[#d3dfed] px-2 py-0.5 text-[10px] font-bold text-[#2d4870] cursor-pointer">
+                Test Win
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="w-12 shrink-0 text-[10px] font-bold text-slate-500">Poke:</span>
+              <input type="text" value="${touchVal}" data-path-touch="${m.id}"
+                class="flex-1 rounded-lg border border-slate-900/10 bg-[#f5f3ee] px-2 py-1 font-mono text-[10px] text-slate-700 focus:border-[#4a6fa5] focus:bg-white focus:outline-none" />
+              <label class="btn-tactile rounded-lg border border-slate-900/15 bg-[#eeebe3] px-2 py-1 text-[10px] font-bold text-slate-700 cursor-pointer shrink-0">
+                File
+                <input type="file" accept="audio/*" class="hidden" data-upload-touch="${m.id}" />
+              </label>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-12 shrink-0 text-[10px] font-bold text-slate-500">Win:</span>
+              <input type="text" value="${winVal}" data-path-win="${m.id}"
+                class="flex-1 rounded-lg border border-slate-900/10 bg-[#f5f3ee] px-2 py-1 font-mono text-[10px] text-slate-700 focus:border-[#4a6fa5] focus:bg-white focus:outline-none" />
+              <label class="btn-tactile rounded-lg border border-slate-900/15 bg-[#eeebe3] px-2 py-1 text-[10px] font-bold text-slate-700 cursor-pointer shrink-0">
+                File
+                <input type="file" accept="audio/*" class="hidden" data-upload-win="${m.id}" />
+              </label>
+            </div>
+          </div>
+        `;
+        el.memberAudioPathList.appendChild(card);
+      }
+    }
+
+    el.openSoundStudioBtn.addEventListener('click', () => {
+      playGameSfx('ui_click');
+      renderSoundStudio();
+      el.soundStudioDrawer.classList.remove('hidden');
+    });
+
+    el.closeSoundStudioBtn.addEventListener('click', () => {
+      playGameSfx('ui_click');
+      el.soundStudioDrawer.classList.add('hidden');
+    });
+
+    el.soundStudioDrawer.addEventListener('click', (e) => {
+      if (e.target === el.soundStudioDrawer) {
+        el.soundStudioDrawer.classList.add('hidden');
+        return;
+      }
+      const testSfx = e.target.closest('[data-test-sfx]');
+      if (testSfx) {
+        playGameSfx(testSfx.getAttribute('data-test-sfx'));
+        return;
+      }
+      const testTouch = e.target.closest('[data-test-touch]');
+      if (testTouch) {
+        playTouchSound(testTouch.getAttribute('data-test-touch'));
+        return;
+      }
+      const testWin = e.target.closest('[data-test-win]');
+      if (testWin) {
+        playMainSound(testWin.getAttribute('data-test-win'));
+      }
+    });
+
+    el.soundStudioDrawer.addEventListener('input', (e) => {
+      const sfxKey = e.target.getAttribute('data-path-sfx');
+      if (sfxKey) {
+        customAudioPaths[sfxKey] = e.target.value.trim();
+        persistCustomAudioPaths();
+        return;
+      }
+      const touchId = e.target.getAttribute('data-path-touch');
+      if (touchId) {
+        customAudioPaths[`touch_${touchId}`] = e.target.value.trim();
+        persistCustomAudioPaths();
+        return;
+      }
+      const winId = e.target.getAttribute('data-path-win');
+      if (winId) {
+        customAudioPaths[`win_${winId}`] = e.target.value.trim();
+        persistCustomAudioPaths();
+      }
+    });
+
+    el.soundStudioDrawer.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+
+      const upSfx = e.target.getAttribute('data-upload-sfx');
+      if (upSfx) {
+        uploadedBlobUrls[upSfx] = url;
+        playGameSfx(upSfx);
+        return;
+      }
+      const upTouch = e.target.getAttribute('data-upload-touch');
+      if (upTouch) {
+        uploadedBlobUrls[`touch_${upTouch}`] = url;
+        playTouchSound(upTouch);
+        return;
+      }
+      const upWin = e.target.getAttribute('data-upload-win');
+      if (upWin) {
+        uploadedBlobUrls[`win_${upWin}`] = url;
+        playMainSound(upWin);
+      }
+    });
+
+    el.resetAllAudioPathsBtn.addEventListener('click', () => {
+      customAudioPaths = {};
+      for (const k of Object.keys(uploadedBlobUrls)) delete uploadedBlobUrls[k];
+      persistCustomAudioPaths();
+      renderSoundStudio();
+      playGameSfx('ui_click');
+    });
+
+    // =========================================================================
+    // 6. DEDICATED PAGE NAVIGATION WITH SMOOTH TRANSITIONS
     // =========================================================================
     const VALID_PAGES = ['squad', 'arena', 'tictactoe', 'members'];
     let currentPage = 'squad';
 
-    function switchPage(targetPage, updateHash = true) {
+    function switchPage(targetPage, updateHash = true, silent = false) {
       const next = VALID_PAGES.includes(targetPage) ? targetPage : 'squad';
+      if (!silent && currentPage !== next) playGameSfx('page_switch');
       currentPage = next;
       document.body.setAttribute('data-page', next);
 
@@ -786,6 +1557,11 @@
       for (const panel of el.pagePanels) {
         const isMatch = panel.getAttribute('data-page-panel') === next;
         panel.classList.toggle('hidden', !isMatch);
+        if (isMatch) {
+          panel.classList.remove('page-enter');
+          void panel.offsetWidth;
+          panel.classList.add('page-enter');
+        }
       }
 
       const navBtns = el.mainPageNav.querySelectorAll('[data-page-target]');
@@ -820,7 +1596,7 @@
     });
 
     // =========================================================================
-    // 6. ROOM, PRESENCE & ARENA STATE
+    // 7. ROOM, PRESENCE & ENHANCED HOUSE ARENA STATE
     // =========================================================================
     const localPeerId = 'peer_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
     const localDisplayName = 'OP-' + Math.floor(100 + Math.random() * 900);
@@ -835,19 +1611,25 @@
     const ARENA_W = 1000;
     const ARENA_H = 560;
     const PLAYER_RADIUS = 18;
-    const PLAYER_SPEED = 235;
-    const BULLET_SPEED = 570;
-    const BULLET_RADIUS = 5;
-    const BULLET_DAMAGE = 3;
-    const FIRE_COOLDOWN_MS = 150;
+    const PLAYER_MAX_HP = 100;
+    // Destructible obstacles have 500% the life of a player (100 * 500% = 500 HP)!
+    const OBSTACLE_MAX_HP = PLAYER_MAX_HP * 5;
+    const PLAYER_SPEED = 245;
+    const BULLET_SPEED = 610;
+    const BULLET_RADIUS = 4.5;
+    const BULLET_DAMAGE = 4;
+    const FIRE_COOLDOWN_MS = 145;
     const SPAWN_GRACE_MS = 900;
 
-    // Grenade constants
-    const GRENADE_COOLDOWN_MS = 3500;
+    // 5 Grenades per player per round!
+    const MAX_GRENADES_PER_PLAYER = 5;
+    const GRENADE_COOLDOWN_MS = 1100;
     const GRENADE_FLIGHT_MS = 650;
-    const GRENADE_SPEED = 430;
-    const GRENADE_BLAST_RADIUS = 115;
-    const GRENADE_MAX_DAMAGE = 36;
+    const GRENADE_SPEED = 450;
+    const GRENADE_BLAST_RADIUS = 122;
+    const GRENADE_MAX_DAMAGE = 42;
+
+    let bestArenaScore = Number(localStorage.getItem('committee_best_score') || 0);
 
     let arenaState = {
       status: 'LOBBY', // 'LOBBY' | 'ACTIVE' | 'CHAMPION'
@@ -858,6 +1640,8 @@
       bullets: [],
       grenades: [],
       explosions: [],
+      obstacles: [],
+      pickups: [],
       champion: null
     };
 
@@ -865,11 +1649,20 @@
     let localGrenadeRequested = false;
     let localLastGrenadeSentAt = 0;
     let floatingPopups = [];
+    let particles = [];
+    let muzzleFlashes = [];
     let lastExplosionSeenCount = 0;
+    let lastPickupSpawnAt = 0;
+
+    // Smoothly interpolated visual positions for clients
+    const renderPosCache = new Map();
+
+    // Persistent Aim Angle so releasing the shoot button NEVER snaps or resets direction!
+    let lastKnownAimAngle = 0;
 
     // Input state
     const keysPressed = Object.create(null);
-    let mouseArena = { x: ARENA_W / 2, y: ARENA_H / 2, down: false };
+    let mouseArena = { x: ARENA_W / 2, y: ARENA_H / 2, down: false, active: false };
     let phoneHudMode = 'auto'; // 'auto' | 'on' | 'off'
     let touchMoveVec = { x: 0, y: 0, active: false };
     let touchAimVec = { x: 0, y: 0, active: false };
@@ -888,18 +1681,18 @@
       el.mpBanner.classList.remove('hidden');
       el.mpBanner.className = 'rounded-xl border px-4 py-2.5 text-xs font-medium ' + (
         tone === 'warn'
-          ? 'border-amber-400/35 bg-amber-950/35 text-amber-200'
+          ? 'border-amber-700/20 bg-amber-50 text-amber-900'
           : tone === 'error'
-            ? 'border-rose-500/35 bg-rose-950/35 text-rose-200'
-            : 'border-white/15 bg-zinc-900 text-zinc-200'
+            ? 'border-rose-700/20 bg-rose-50 text-rose-900'
+            : 'border-slate-900/10 bg-[#eeebe3] text-slate-800'
       );
     }
 
     function setRealtimeStatus(status, label) {
       el.rtStatusText.textContent = label;
-      el.rtStatusDot.className = 'h-1.5 w-1.5 rounded-full ' + (
-        status === 'connected' ? 'bg-emerald-400' :
-        status === 'error' ? 'bg-rose-500' : 'bg-amber-400'
+      el.rtStatusDot.className = 'h-2 w-2 rounded-full ' + (
+        status === 'connected' ? 'bg-emerald-600' :
+        status === 'error' ? 'bg-rose-600' : 'bg-amber-500'
       );
     }
 
@@ -910,18 +1703,31 @@
       el.arenaStage.classList.add('is-shaking');
     }
 
-    function spawnFloatingPopup(x, y, text, color = '#fafafa') {
-      floatingPopups.push({
-        x,
-        y,
-        text,
-        color,
-        createdAt: Date.now()
-      });
+    function spawnFloatingPopup(x, y, text, color = '#1e293b') {
+      floatingPopups.push({ x, y, text, color, createdAt: Date.now() });
+    }
+
+    function spawnImpactParticles(x, y, color, count = 7, speed = 130) {
+      if (particles.length > 150) particles.splice(0, count);
+      const now = Date.now();
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+        const spd = speed * (0.45 + Math.random() * 0.7);
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          radius: 2.2 + Math.random() * 2.4,
+          color,
+          createdAt: now,
+          life: 320 + Math.random() * 140
+        });
+      }
     }
 
     // =========================================================================
-    // 7. MAIN CHARACTER STRIP, DRAFT GRID, ROSTER & MEMBERS RENDER
+    // 8. BOX-FREE SQUAD PLAYGROUND, DRAFT GRID & MEMBERS RENDER
     // =========================================================================
     function getDraftedMap() {
       const map = {};
@@ -943,45 +1749,74 @@
       return sorted[0].peerId;
     }
 
-    function pokeMemberCard(m, cardEl) {
+    const bubbleTimers = new Map();
+
+    function pokeMemberActor(m, actorEl) {
       playTouchSound(m.id);
+      playGameSfx('anim_poke');
       const quip = pickQuip(m.id);
       el.activeTouchCue.textContent = `${m.name} · ${m.role}`;
-      el.squadChaosLog.textContent = `${m.name} ${quip}.`;
-      if (cardEl) {
-        cardEl.classList.remove('is-bonked');
-        void cardEl.offsetWidth;
-        cardEl.classList.add('is-bonked');
+      el.squadChaosLog.textContent = `${m.name} ${quip}!`;
+
+      if (actorEl) {
+        const pokeClass = `poke-${m.id}`;
+        actorEl.classList.remove(pokeClass);
+        void actorEl.offsetWidth;
+        actorEl.classList.add(pokeClass, 'has-bubble');
+
+        if (bubbleTimers.has(m.id)) clearTimeout(bubbleTimers.get(m.id));
+        bubbleTimers.set(m.id, setTimeout(() => {
+          actorEl.classList.remove('has-bubble', pokeClass);
+        }, 1800));
       }
     }
 
     function renderMainCharacterStrip() {
       el.mainCharacterStrip.innerHTML = '';
-      for (const m of COMMITTEE_MEMBERS) {
+      // Organic staggered vertical offsets so they look like a real hangout, never a rigid grid
+      const organicOffsets = [0, 12, -8, 14, -4, 10, -10, 8, -6, 12];
+
+      COMMITTEE_MEMBERS.forEach((m, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.memberId = m.id;
-        btn.className = 'group flex flex-col items-center rounded-xl border border-white/10 bg-zinc-900/80 hover:border-white/30 hover:bg-zinc-900 p-3 transition cursor-pointer';
+        btn.style.marginTop = `${organicOffsets[idx % organicOffsets.length]}px`;
+        btn.className = 'squad-actor group';
         btn.innerHTML = `
-          <img src="${m.avatar}" alt="${m.name}"
-            onerror="this.src='https://placehold.co/96x96/18181b/ffffff?text=${m.name[0]}'"
-            class="h-14 w-14 sm:h-16 sm:w-16 rounded-xl object-cover border border-white/10 mb-2 transition group-hover:scale-105" />
-          <span class="text-xs font-extrabold text-zinc-100 group-hover:text-white truncate w-full text-center">${m.name}</span>
-          <span class="text-[10px] font-semibold text-zinc-500 group-hover:text-zinc-300 truncate w-full text-center mt-0.5">${m.role}</span>
+          <div class="actor-bubble">${SPEECH_BUBBLES[m.id] || 'OI!'}</div>
+          <div class="actor-avatar-shell idle-${m.id}" style="border: 2.5px solid ${m.color}">
+            <img src="${m.avatar}" alt="${m.name}"
+              onerror="this.src='https://placehold.co/112x112/eeebe3/1e293b?text=${m.name[0]}'"
+              class="h-full w-full rounded-full object-cover" />
+            <span class="absolute -bottom-1 -right-1 rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase tracking-tight text-white shadow-xs"
+              style="background:${m.color}">${m.role}</span>
+          </div>
+          <div class="actor-floor-shadow"></div>
+          <span class="mt-1.5 text-xs sm:text-sm font-black tracking-tight text-slate-900 group-hover:text-slate-700">${m.name}</span>
         `;
 
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
-          pokeMemberCard(m, btn);
+          pokeMemberActor(m, btn);
         });
         el.mainCharacterStrip.appendChild(btn);
-      }
+      });
     }
 
     el.chaosPokeAllBtn.addEventListener('click', () => {
       const pick = COMMITTEE_MEMBERS[Math.floor(Math.random() * COMMITTEE_MEMBERS.length)];
-      const cardEl = el.mainCharacterStrip.querySelector(`[data-member-id="${pick.id}"]`);
-      pokeMemberCard(pick, cardEl);
+      const actorEl = el.mainCharacterStrip.querySelector(`[data-member-id="${pick.id}"]`);
+      pokeMemberActor(pick, actorEl);
+    });
+
+    el.chainReactionBtn.addEventListener('click', () => {
+      const actors = Array.from(el.mainCharacterStrip.querySelectorAll('.squad-actor'));
+      actors.forEach((actorEl, i) => {
+        const m = COMMITTEE_MEMBERS[i];
+        setTimeout(() => {
+          if (currentPage === 'squad') pokeMemberActor(m, actorEl);
+        }, i * 110);
+      });
     });
 
     function renderDraftAndLobby() {
@@ -1013,21 +1848,21 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.disabled = disabled;
-        btn.className = `flex flex-col items-center rounded-xl border p-2 text-center transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+        btn.className = `btn-tactile flex flex-col items-center rounded-xl border p-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
           isMine
-            ? 'border-white bg-white/15 ring-1 ring-white/50'
+            ? 'border-[#4a6fa5] bg-[#e3eaf2] ring-1 ring-[#4a6fa5]/40'
             : lockedByOther
-              ? 'border-rose-500/30 bg-zinc-900/50'
-              : 'border-white/10 bg-zinc-900/80 hover:border-white/30'
+              ? 'border-rose-700/25 bg-rose-50/70'
+              : 'border-slate-900/10 bg-white hover:border-slate-900/25 hover:bg-[#eeebe3]/60'
         }`;
 
         btn.innerHTML = `
           <img src="${m.avatar}" alt="${m.name}"
-            onerror="this.src='https://placehold.co/80x80/18181b/ffffff?text=${m.name[0]}'"
-            class="h-10 w-10 rounded-lg object-cover border border-white/10 mb-1" />
-          <span class="text-xs font-extrabold text-white leading-tight">${m.name}</span>
-          <span class="mt-0.5 text-[10px] font-semibold ${
-            isMine ? 'text-white' : lockedByOther ? 'text-rose-400' : 'text-zinc-500'
+            onerror="this.src='https://placehold.co/80x80/eeebe3/1e293b?text=${m.name[0]}'"
+            class="h-10 w-10 rounded-full object-cover border border-slate-900/10 mb-1" />
+          <span class="text-xs font-extrabold text-slate-900 leading-tight">${m.name}</span>
+          <span class="mt-0.5 text-[10px] font-bold ${
+            isMine ? 'text-[#3b5a87]' : lockedByOther ? 'text-rose-700' : 'text-slate-400'
           }">${isMine ? 'YOU' : lockedByOther ? owner.name : 'OPEN'}</span>
         `;
 
@@ -1040,26 +1875,26 @@
       }
 
       if (!currentRoomCode) {
-        el.roomRosterList.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Create or join a room to start the nonsense.</p>`;
+        el.roomRosterList.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Create or join a room to start the nonsense.</p>`;
       } else if (!presenceRoster.length) {
-        el.roomRosterList.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Syncing squad...</p>`;
+        el.roomRosterList.innerHTML = `<div class="flex items-center justify-center gap-2 py-6 text-xs text-slate-500"><span class="mini-spinner"></span><span>Syncing squad...</span></div>`;
       } else {
         el.roomRosterList.innerHTML = '';
         for (const p of presenceRoster) {
           const m = p.memberId ? MEMBER_MAP[p.memberId] : null;
           const aPlayer = arenaState.players[p.peerId];
           const row = document.createElement('div');
-          row.className = 'flex items-center justify-between rounded-lg border border-white/10 bg-zinc-950/70 px-2.5 py-1.5 text-xs';
+          row.className = 'flex items-center justify-between rounded-xl border border-slate-900/10 bg-white px-2.5 py-1.5 text-xs';
           row.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
               <img src="${m ? m.avatar : 'assets/characters/ragib.png'}" alt=""
                 onerror="this.style.display='none'"
-                class="h-6 w-6 rounded-md object-cover border border-white/10 shrink-0" />
-              <span class="font-bold text-white truncate">${m ? m.name : p.name}</span>
-              ${p.peerId === hostPeerId ? '<span class="rounded bg-amber-300/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">HOST</span>' : ''}
+                class="h-6 w-6 rounded-full object-cover border border-slate-900/10 shrink-0" />
+              <span class="font-bold text-slate-900 truncate">${m ? m.name : p.name}</span>
+              ${p.peerId === hostPeerId ? '<span class="rounded-md bg-[#efe6da] px-1.5 py-0.5 text-[10px] font-bold text-[#7c5338]">HOST</span>' : ''}
             </div>
-            <span class="text-[11px] font-semibold text-zinc-400 shrink-0">
-              ${aPlayer ? (aPlayer.alive ? `${aPlayer.team} · ${Math.ceil(aPlayer.hp)}HP` : 'OUT') : (m ? 'READY' : 'DRAFTING')}
+            <span class="text-[11px] font-semibold text-slate-500 shrink-0">
+              ${aPlayer ? (aPlayer.alive ? `${aPlayer.team} · ${Math.ceil(aPlayer.hp)}HP · ${aPlayer.grenadesLeft ?? MAX_GRENADES_PER_PLAYER}G` : 'OUT') : (m ? 'READY' : 'DRAFTING')}
             </span>
           `;
           el.roomRosterList.appendChild(row);
@@ -1078,15 +1913,15 @@
         el.phaseBadge.textContent = 'LOBBY';
         el.arenaPhasePill.textContent = 'STANDBY';
         el.hudRoundTag.textContent = 'LOBBY';
-        el.bracketSummaryText.textContent = 'Draft at least 2 operatives. Phase 1 starts ALPHA vs BRAVO; odd survivors in Phase 2+ flip to Sudden-Death FFA.';
+        el.bracketSummaryText.textContent = 'House floorplan features 500 HP destructible sofas, tables & kitchen islands (500% of player 100 HP) plus 5 left-hand grenades each.';
       } else if (arenaState.status === 'ACTIVE') {
-        const modeLabel = arenaState.mode === 'FFA' ? 'SUDDEN-DEATH FFA' : 'TEAM BATTLE';
+        const modeLabel = arenaState.mode === 'FFA' ? 'SUDDEN-DEATH FFA' : 'HOUSE TEAM SIEGE';
         el.phaseBadge.textContent = `P${arenaState.phase} · ${modeLabel}`;
         el.arenaPhasePill.textContent = `PHASE ${arenaState.phase} · ${modeLabel}`;
         el.hudRoundTag.textContent = `P${arenaState.phase} · ${arenaState.mode}`;
         el.bracketSummaryText.textContent = arenaState.mode === 'FFA'
-          ? `Phase ${arenaState.phase} Sudden-Death FFA: Survivors fight everyone in a circular clash!`
-          : `Phase ${arenaState.phase} Team Battle: ALPHA vs BRAVO. Survivors advance at 100 HP.`;
+          ? `Phase ${arenaState.phase} Sudden-Death FFA: Survivors clash inside the living room!`
+          : `Phase ${arenaState.phase} House Siege: ALPHA (Living Room) vs BRAVO (Kitchen). Furniture has 500 HP!`;
       } else if (arenaState.status === 'CHAMPION') {
         el.phaseBadge.textContent = 'GAME OVER';
         el.arenaPhasePill.textContent = 'WINNER';
@@ -1102,32 +1937,32 @@
 
     function renderStaticMembersRoster() {
       el.membersRosterCards.innerHTML = '';
-      for (const m of COMMITTEE_MEMBERS) {
+      COMMITTEE_MEMBERS.forEach((m) => {
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'flex items-center gap-3 rounded-xl border border-white/10 bg-zinc-900/75 hover:border-white/25 hover:bg-zinc-900 p-3 text-left transition cursor-pointer';
+        card.className = 'char-card flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white p-3.5 text-left cursor-pointer';
         card.innerHTML = `
-          <img src="${m.avatar}" alt="${m.name}"
-            onerror="this.src='https://placehold.co/64x64/18181b/ffffff?text=${m.name[0]}'"
-            class="h-11 w-11 rounded-lg object-cover border border-white/10 shrink-0" />
+          <div class="relative shrink-0">
+            <img src="${m.avatar}" alt="${m.name}"
+              onerror="this.src='https://placehold.co/64x64/eeebe3/1e293b?text=${m.name[0]}'"
+              class="idle-${m.id} h-12 w-12 rounded-full object-cover border-2" style="border-color:${m.color}" />
+          </div>
           <div class="min-w-0">
-            <div class="text-xs font-extrabold text-white truncate">${m.name}</div>
-            <div class="text-[11px] font-semibold text-zinc-400 truncate">${m.role}</div>
+            <div class="text-xs font-extrabold text-slate-900 truncate">${m.name}</div>
+            <div class="text-[11px] font-semibold text-slate-500 truncate">${m.role}</div>
           </div>
         `;
         card.addEventListener('click', () => {
           playTouchSound(m.id);
+          playGameSfx('anim_poke');
           el.memberRosterQuip.textContent = `${m.name} (${m.role}) ${pickQuip(m.id)}.`;
-          card.classList.remove('is-bonked');
-          void card.offsetWidth;
-          card.classList.add('is-bonked');
         });
         el.membersRosterCards.appendChild(card);
-      }
+      });
     }
 
     // =========================================================================
-    // 8. SUPABASE REALTIME ROOM & BROADCAST SYNC
+    // 9. SUPABASE REALTIME ROOM & BROADCAST SYNC (PRESERVED)
     // =========================================================================
     function syncPresenceState() {
       if (!roomChannel) return;
@@ -1193,20 +2028,19 @@
         const idx = presenceRoster.findIndex(p => p.peerId === localPeerId);
         if (idx >= 0) presenceRoster[idx].memberId = memberId;
 
-        // In Canvas / local offline fallback mode, auto-assign a rival bot if needed so user can test matches immediately
         if (isLocalOfflineRoom) {
           presenceRoster = presenceRoster.filter(p => !p.isLocalBot);
           const availableBots = COMMITTEE_MEMBERS.filter(m => m.id !== memberId);
-          const botPick = availableBots[Math.floor(Math.random() * availableBots.length)];
-          if (botPick) {
+          const shuffledBots = shuffleArray(availableBots).slice(0, 2);
+          shuffledBots.forEach((botPick, bIdx) => {
             presenceRoster.push({
               peerId: 'local_bot_' + botPick.id,
               name: `${botPick.name} (BOT)`,
               memberId: botPick.id,
-              joinedAt: Date.now() + 50,
+              joinedAt: Date.now() + 50 + bIdx,
               isLocalBot: true
             });
-          }
+          });
         }
         renderDraftAndLobby();
       }
@@ -1227,6 +2061,7 @@
       isHost = false;
       hostPeerId = null;
       isLocalOfflineRoom = false;
+      renderPosCache.clear();
       arenaState = {
         status: 'LOBBY',
         phase: 0,
@@ -1236,6 +2071,8 @@
         bullets: [],
         grenades: [],
         explosions: [],
+        obstacles: [],
+        pickups: [],
         champion: null
       };
       lastChampionAnnouncedPeerId = null;
@@ -1310,8 +2147,10 @@
             if ((arenaState.explosions || []).length > prevExLen || (arenaState.explosions || []).length !== lastExplosionSeenCount) {
               if ((arenaState.explosions || []).length > 0) {
                 triggerArenaShake();
+                playGameSfx('explosion');
                 for (const ex of arenaState.explosions) {
-                  spawnFloatingPopup(ex.x, ex.y - 12, 'BOOM!', '#fbbf24');
+                  spawnFloatingPopup(ex.x, ex.y - 12, 'BOOM!', '#c86d51');
+                  spawnImpactParticles(ex.x, ex.y, '#c86d51', 14, 190);
                 }
               }
               lastExplosionSeenCount = (arenaState.explosions || []).length;
@@ -1372,7 +2211,7 @@
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             activateLocalFallbackRoom(
               code,
-              `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+              `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn sparring bots).`
             );
           }
         });
@@ -1381,19 +2220,18 @@
           subResult.catch(() => {
             activateLocalFallbackRoom(
               code,
-              `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+              `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn sparring bots).`
             );
           });
         }
       } catch (err) {
         activateLocalFallbackRoom(
           code,
-          `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+          `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn sparring bots).`
         );
       }
     }
 
-    // Catch any async WebSocket rejection thrown internally by Supabase Realtime inside sandboxed iframes
     window.addEventListener('unhandledrejection', (event) => {
       const msg = event && event.reason ? String(event.reason.message || event.reason) : '';
       if (msg.includes('WebSocket not available') || msg.includes('realtime/v1/websocket')) {
@@ -1401,7 +2239,7 @@
         if (currentRoomCode && !isLocalOfflineRoom) {
           activateLocalFallbackRoom(
             currentRoomCode,
-            `Canvas blocks WebSockets — Room ${currentRoomCode} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+            `Preview blocks WebSockets — Room ${currentRoomCode} switched to Local Sandbox (pick a character to spawn sparring bots).`
           );
         }
       }
@@ -1426,7 +2264,7 @@
     }
 
     // =========================================================================
-    // 9. FULLSCREEN LANDSCAPE HELPER
+    // 10. FULLSCREEN LANDSCAPE HELPER
     // =========================================================================
     async function enterLandscapeFullscreen() {
       try {
@@ -1471,7 +2309,7 @@
     el.exitFullscreenBtn.addEventListener('click', exitLandscapeFullscreen);
 
     // =========================================================================
-    // 10. MULTI-PHASE ELIMINATION & GRENADE + BULLET SIMULATION
+    // 11. HOUSE FLOORPLAN OBSTACLES (500% PLAYER HP = 500 HP) & COMBAT LOGIC
     // =========================================================================
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -1480,6 +2318,108 @@
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
       return copy;
+    }
+
+    function buildArenaObstacles(phase) {
+      // Every destructible obstacle in the house has 500 HP (500% of player's 100 HP)!
+      const hp500 = OBSTACLE_MAX_HP;
+      const layout = [
+        // Living Room Sofa (West)
+        { id: 'obs_sofa_w',   x: 245, y: 115, w: 46, h: 112, hp: hp500, maxHp: hp500, kind: 'sofa',    label: 'SOFA' },
+        // Living Room Bookshelf (South-West)
+        { id: 'obs_shelf_sw', x: 255, y: 365, w: 48, h: 86,  hp: hp500, maxHp: hp500, kind: 'shelf',   label: 'SHELF' },
+        // Center Hallway Coffee Table
+        { id: 'obs_table_c',  x: 462, y: 232, w: 76, h: 96,  hp: hp500, maxHp: hp500, kind: 'table',   label: 'TABLE' },
+        // Kitchen Island Counter (East)
+        { id: 'obs_island_e', x: 695, y: 120, w: 52, h: 112, hp: hp500, maxHp: hp500, kind: 'island',  label: 'ISLAND' },
+        // Dining Table (South-East)
+        { id: 'obs_dining_se',x: 695, y: 355, w: 52, h: 92,  hp: hp500, maxHp: hp500, kind: 'table',   label: 'DINING' },
+        // Gas Canisters (North & South Hallway) — 500 HP heavy canisters
+        { id: 'obs_gas_n',    x: 482, y: 84,  w: 36, h: 36,  hp: hp500, maxHp: hp500, kind: 'barrel',  label: 'GAS' },
+        { id: 'obs_gas_s',    x: 482, y: 440, w: 36, h: 36,  hp: hp500, maxHp: hp500, kind: 'barrel',  label: 'GAS' }
+      ];
+      if (phase >= 2) {
+        layout.push(
+          { id: 'obs_planter_w', x: 175, y: 255, w: 40, h: 50, hp: hp500, maxHp: hp500, kind: 'planter', label: 'PLANT' },
+          { id: 'obs_planter_e', x: 785, y: 255, w: 40, h: 50, hp: hp500, maxHp: hp500, kind: 'planter', label: 'PLANT' }
+        );
+      }
+      return layout;
+    }
+
+    function circleRectOverlap(cx, cy, r, rect) {
+      const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+      const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx * dx + dy * dy) < (r * r);
+    }
+
+    function resolvePlayerObstacleCollisions(p) {
+      for (const obs of (arenaState.obstacles || [])) {
+        if (obs.hp <= 0) continue;
+        const closestX = Math.max(obs.x, Math.min(p.x, obs.x + obs.w));
+        const closestY = Math.max(obs.y, Math.min(p.y, obs.y + obs.h));
+        const dx = p.x - closestX;
+        const dy = p.y - closestY;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const overlap = PLAYER_RADIUS - dist;
+          p.x += (dx / dist) * overlap;
+          p.y += (dy / dist) * overlap;
+        }
+      }
+    }
+
+    function triggerBarrelDetonation(obs, attackerId, nowMs) {
+      const bx = obs.x + obs.w / 2;
+      const by = obs.y + obs.h / 2;
+      arenaState.explosions.push({
+        id: 'ex_b_' + nowMs + '_' + Math.random().toString(36).slice(2, 6),
+        x: bx,
+        y: by,
+        radius: 115,
+        createdAt: nowMs
+      });
+      triggerArenaShake();
+      playGameSfx('explosion');
+      spawnFloatingPopup(bx, by - 14, 'GAS BLAST!', '#c86d51');
+      spawnImpactParticles(bx, by, '#c86d51', 16, 195);
+
+      for (const target of Object.values(arenaState.players)) {
+        if (!target.alive || target.team === 'SPECTATOR') continue;
+        const dist = Math.hypot(target.x - bx, target.y - by);
+        if (dist <= 115 + PLAYER_RADIUS) {
+          const dmg = Math.max(15, Math.round(38 * (1 - dist / 135)));
+          target.hp = Math.max(0, target.hp - dmg);
+          spawnFloatingPopup(target.x, target.y - 24, `-${dmg}`, '#c86d51');
+          if (attackerId && arenaState.players[attackerId] && attackerId !== target.peerId) {
+            awardPlayerPoints(arenaState.players[attackerId], dmg * 2, nowMs);
+          }
+          if (target.hp <= 0) {
+            target.alive = false;
+            spawnFloatingPopup(target.x, target.y - 38, 'BLASTED!', '#b85d5d');
+          }
+        }
+      }
+    }
+
+    function awardPlayerPoints(player, basePts, nowMs) {
+      if (!player) return;
+      if (nowMs - (player.lastHitAt || 0) < 2400) {
+        player.combo = Math.min(8, (player.combo || 1) + 1);
+      } else {
+        player.combo = 1;
+      }
+      player.lastHitAt = nowMs;
+      const gained = Math.round(basePts * (1 + (player.combo - 1) * 0.25));
+      player.score = (player.score || 0) + gained;
+
+      if (player.peerId === localPeerId && player.score > bestArenaScore) {
+        bestArenaScore = player.score;
+        try { localStorage.setItem('committee_best_score', String(bestArenaScore)); } catch (_) {}
+      }
     }
 
     function startPhase1TeamBattle() {
@@ -1503,13 +2443,17 @@
       const playersObj = {};
       const now = Date.now();
 
+      lastKnownAimAngle = 0;
+
       alphaGroup.forEach((p, idx) => {
         const ySpacing = ARENA_H / (alphaGroup.length + 1);
         playersObj[p.peerId] = {
           peerId: p.peerId, name: p.name, memberId: p.memberId,
-          team: 'ALPHA', hp: 100, maxHp: 100, alive: true,
-          x: 110, y: Math.round(ySpacing * (idx + 1)),
+          team: 'ALPHA', hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, alive: true,
+          x: 92, y: Math.round(ySpacing * (idx + 1)),
           vx: 0, vy: 0, aimAngle: 0, lastShotAt: 0, lastGrenadeAt: 0,
+          grenadesLeft: MAX_GRENADES_PER_PLAYER,
+          score: 0, combo: 0, lastHitAt: 0,
           spawnGraceUntil: now + SPAWN_GRACE_MS
         };
       });
@@ -1518,9 +2462,11 @@
         const ySpacing = ARENA_H / (bravoGroup.length + 1);
         playersObj[p.peerId] = {
           peerId: p.peerId, name: p.name, memberId: p.memberId,
-          team: 'BRAVO', hp: 100, maxHp: 100, alive: true,
-          x: ARENA_W - 110, y: Math.round(ySpacing * (idx + 1)),
+          team: 'BRAVO', hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, alive: true,
+          x: ARENA_W - 92, y: Math.round(ySpacing * (idx + 1)),
           vx: 0, vy: 0, aimAngle: Math.PI, lastShotAt: 0, lastGrenadeAt: 0,
+          grenadesLeft: MAX_GRENADES_PER_PLAYER,
+          score: 0, combo: 0, lastHitAt: 0,
           spawnGraceUntil: now + SPAWN_GRACE_MS
         };
       });
@@ -1528,9 +2474,10 @@
       if (spectator) {
         playersObj[spectator.peerId] = {
           peerId: spectator.peerId, name: spectator.name, memberId: spectator.memberId,
-          team: 'SPECTATOR', hp: 0, maxHp: 100, alive: false,
+          team: 'SPECTATOR', hp: 0, maxHp: PLAYER_MAX_HP, alive: false,
           x: ARENA_W / 2, y: 40, vx: 0, vy: 0, aimAngle: Math.PI / 2,
-          lastShotAt: 0, lastGrenadeAt: 0, spawnGraceUntil: 0
+          lastShotAt: 0, lastGrenadeAt: 0, grenadesLeft: 0,
+          score: 0, combo: 0, lastHitAt: 0, spawnGraceUntil: 0
         };
       }
 
@@ -1538,9 +2485,10 @@
         if (!playersObj[p.peerId]) {
           playersObj[p.peerId] = {
             peerId: p.peerId, name: p.name, memberId: p.memberId || COMMITTEE_MEMBERS[0].id,
-            team: 'SPECTATOR', hp: 0, maxHp: 100, alive: false,
+            team: 'SPECTATOR', hp: 0, maxHp: PLAYER_MAX_HP, alive: false,
             x: ARENA_W / 2, y: 40, vx: 0, vy: 0, aimAngle: Math.PI / 2,
-            lastShotAt: 0, lastGrenadeAt: 0, spawnGraceUntil: 0
+            lastShotAt: 0, lastGrenadeAt: 0, grenadesLeft: 0,
+            score: 0, combo: 0, lastHitAt: 0, spawnGraceUntil: 0
           };
         }
       }
@@ -1554,9 +2502,14 @@
         bullets: [],
         grenades: [],
         explosions: [],
+        obstacles: buildArenaObstacles(1),
+        pickups: [],
         champion: null
       };
       floatingPopups = [];
+      particles = [];
+      muzzleFlashes = [];
+      lastPickupSpawnAt = now;
       lastExplosionSeenCount = 0;
       lastChampionAnnouncedPeerId = null;
       el.championOverlay.classList.add('hidden');
@@ -1597,9 +2550,10 @@
         alpha.forEach((p, idx) => {
           const ySpacing = ARENA_H / (alpha.length + 1);
           playersObj[p.peerId] = {
-            ...p, team: 'ALPHA', hp: 100, maxHp: 100, alive: true,
-            x: 110, y: Math.round(ySpacing * (idx + 1)),
+            ...p, team: 'ALPHA', hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, alive: true,
+            x: 92, y: Math.round(ySpacing * (idx + 1)),
             vx: 0, vy: 0, aimAngle: 0, lastShotAt: 0, lastGrenadeAt: 0,
+            grenadesLeft: MAX_GRENADES_PER_PLAYER,
             spawnGraceUntil: now + SPAWN_GRACE_MS
           };
         });
@@ -1607,42 +2561,49 @@
         bravo.forEach((p, idx) => {
           const ySpacing = ARENA_H / (bravo.length + 1);
           playersObj[p.peerId] = {
-            ...p, team: 'BRAVO', hp: 100, maxHp: 100, alive: true,
-            x: ARENA_W - 110, y: Math.round(ySpacing * (idx + 1)),
+            ...p, team: 'BRAVO', hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, alive: true,
+            x: ARENA_W - 92, y: Math.round(ySpacing * (idx + 1)),
             vx: 0, vy: 0, aimAngle: Math.PI, lastShotAt: 0, lastGrenadeAt: 0,
+            grenadesLeft: MAX_GRENADES_PER_PLAYER,
             spawnGraceUntil: now + SPAWN_GRACE_MS
           };
         });
 
         arenaState = {
           status: 'ACTIVE', phase: nextPhase, mode: 'TEAM',
-          roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [], champion: null
+          roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [],
+          obstacles: buildArenaObstacles(nextPhase), pickups: [], champion: null
         };
       } else {
         const cx = ARENA_W / 2;
         const cy = ARENA_H / 2;
-        const radius = Math.min(ARENA_W, ARENA_H) * 0.32;
+        const radius = Math.min(ARENA_W, ARENA_H) * 0.34;
         const n = survivors.length;
 
         survivors.forEach((p, idx) => {
           const angle = (idx / n) * Math.PI * 2 - Math.PI / 2;
           const sx = Math.round(cx + Math.cos(angle) * radius);
           const sy = Math.round(cy + Math.sin(angle) * radius);
+          const initAim = Math.atan2(cy - sy, cx - sx);
+          if (p.peerId === localPeerId) lastKnownAimAngle = initAim;
           playersObj[p.peerId] = {
-            ...p, team: 'FFA', hp: 100, maxHp: 100, alive: true,
+            ...p, team: 'FFA', hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, alive: true,
             x: sx, y: sy, vx: 0, vy: 0,
-            aimAngle: Math.atan2(cy - sy, cx - sx),
+            aimAngle: initAim,
             lastShotAt: 0, lastGrenadeAt: 0,
+            grenadesLeft: MAX_GRENADES_PER_PLAYER,
             spawnGraceUntil: now + SPAWN_GRACE_MS
           };
         });
 
         arenaState = {
           status: 'ACTIVE', phase: nextPhase, mode: 'FFA',
-          roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [], champion: null
+          roundStartedAt: now, players: playersObj, bullets: [], grenades: [], explosions: [],
+          obstacles: buildArenaObstacles(nextPhase), pickups: [], champion: null
         };
       }
 
+      lastPickupSpawnAt = now;
       renderDraftAndLobby();
       broadcastArenaState();
     }
@@ -1658,7 +2619,8 @@
         name: m.name,
         role: m.role,
         memberId: m.id,
-        team: winnerPlayer.team
+        team: winnerPlayer.team,
+        score: winnerPlayer.score || 0
       };
 
       handleArenaStateSideEffects(null);
@@ -1670,12 +2632,15 @@
       if (arenaState.status === 'CHAMPION' && arenaState.champion) {
         const champ = arenaState.champion;
         const m = MEMBER_MAP[champ.memberId] || COMMITTEE_MEMBERS[0];
+        const me = arenaState.players[localPeerId];
+        const myMatchScore = me ? (me.score || 0) : (champ.score || 0);
 
-        // Show winner PNG large on Game Over screen
         el.championAvatar.src = m.avatar;
         el.championName.textContent = m.name;
         el.championRole.textContent = m.role;
         el.championQuip.textContent = `${m.name} ${pickQuip(m.id)} to take the dub.`;
+        el.championScoreVal.textContent = String(myMatchScore);
+        el.championBestVal.textContent = String(Math.max(bestArenaScore, myMatchScore));
         el.championOverlay.classList.remove('hidden');
 
         if (isHost) {
@@ -1686,7 +2651,6 @@
           el.waitingHostReplayText.classList.remove('hidden');
         }
 
-        // Play winner sound automatically
         if (prevChampionPeerId !== champ.peerId && lastChampionAnnouncedPeerId !== champ.peerId) {
           lastChampionAnnouncedPeerId = champ.peerId;
           playMainSound(champ.memberId);
@@ -1702,7 +2666,7 @@
       stopHostLoop();
       arenaState = {
         status: 'LOBBY', phase: 0, mode: 'NONE', roundStartedAt: 0,
-        players: {}, bullets: [], grenades: [], explosions: [], champion: null
+        players: {}, bullets: [], grenades: [], explosions: [], obstacles: [], pickups: [], champion: null
       };
       lastChampionAnnouncedPeerId = null;
       el.championOverlay.classList.add('hidden');
@@ -1718,14 +2682,24 @@
       if (nowMs - (p.lastShotAt || 0) < FIRE_COOLDOWN_MS) return;
       p.lastShotAt = nowMs;
 
-      const dist = PLAYER_RADIUS + 8;
+      const dist = PLAYER_RADIUS + 10;
+      const mx = p.x + Math.cos(p.aimAngle) * dist;
+      const my = p.y + Math.sin(p.aimAngle) * dist;
+
+      // Subtle recoil kickback
+      p.x = Math.max(PLAYER_RADIUS + 16, Math.min(ARENA_W - PLAYER_RADIUS - 16, p.x - Math.cos(p.aimAngle) * 1.4));
+      p.y = Math.max(PLAYER_RADIUS + 16, Math.min(ARENA_H - PLAYER_RADIUS - 16, p.y - Math.sin(p.aimAngle) * 1.4));
+
+      muzzleFlashes.push({ x: mx, y: my, angle: p.aimAngle, createdAt: nowMs });
+      if (p.peerId === localPeerId) playGameSfx('shoot');
+
       arenaState.bullets.push({
         id: 'b_' + nowMs + '_' + Math.random().toString(36).slice(2, 7),
         ownerId: p.peerId,
         team: p.team,
         memberId: p.memberId,
-        x: p.x + Math.cos(p.aimAngle) * dist,
-        y: p.y + Math.sin(p.aimAngle) * dist,
+        x: mx,
+        y: my,
         vx: Math.cos(p.aimAngle) * BULLET_SPEED,
         vy: Math.sin(p.aimAngle) * BULLET_SPEED,
         createdAt: nowMs
@@ -1734,8 +2708,11 @@
 
     function tryThrowGrenadeForPlayer(p, nowMs) {
       if (!p || !p.alive || p.team === 'SPECTATOR') return;
+      if ((p.grenadesLeft ?? 0) <= 0) return;
       if (nowMs - (p.lastGrenadeAt || 0) < GRENADE_COOLDOWN_MS) return;
+
       p.lastGrenadeAt = nowMs;
+      p.grenadesLeft = Math.max(0, (p.grenadesLeft ?? MAX_GRENADES_PER_PLAYER) - 1);
 
       const dist = PLAYER_RADIUS + 10;
       arenaState.grenades.push({
@@ -1750,13 +2727,36 @@
         thrownAt: nowMs,
         explodeAt: nowMs + GRENADE_FLIGHT_MS
       });
-      spawnFloatingPopup(p.x, p.y - 28, 'GRENADE!', '#fde68a');
+      if (p.peerId === localPeerId) playGameSfx('grenade_throw');
+      spawnFloatingPopup(p.x, p.y - 28, `GRENADE (${p.grenadesLeft} LEFT)`, '#5c8374');
+    }
+
+    function spawnRandomArenaPickup(nowMs) {
+      if ((arenaState.pickups || []).length >= 3) return;
+      const kind = Math.random() < 0.55 ? 'medkit' : 'grenade_pack';
+      const px = 175 + Math.random() * (ARENA_W - 350);
+      const py = 80 + Math.random() * (ARENA_H - 160);
+      for (const obs of (arenaState.obstacles || [])) {
+        if (obs.hp > 0 && circleRectOverlap(px, py, 22, obs)) return;
+      }
+      arenaState.pickups.push({
+        id: 'pk_' + nowMs + '_' + Math.random().toString(36).slice(2, 6),
+        kind,
+        x: Math.round(px),
+        y: Math.round(py),
+        createdAt: nowMs
+      });
     }
 
     function stepHostSimulation(nowMs) {
       if (!isHost || arenaState.status !== 'ACTIVE') return;
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastHostTickTime) / 1000));
       lastHostTickTime = nowMs;
+
+      if (nowMs - lastPickupSpawnAt > 7500) {
+        lastPickupSpawnAt = nowMs;
+        spawnRandomArenaPickup(nowMs);
+      }
 
       const hostEntity = arenaState.players[localPeerId];
       if (hostEntity && hostEntity.alive && hostEntity.team !== 'SPECTATOR') {
@@ -1768,7 +2768,6 @@
         if (inp.wantGrenade) tryThrowGrenadeForPlayer(hostEntity, nowMs);
       }
 
-      // Move players (and steer local sandbox bot if present)
       for (const p of Object.values(arenaState.players)) {
         if (!p.alive || p.team === 'SPECTATOR') continue;
         if (p.peerId && p.peerId.startsWith('local_bot_')) {
@@ -1779,32 +2778,77 @@
             const dx = target.x - p.x;
             const dy = target.y - p.y;
             const dist = Math.hypot(dx, dy) || 1;
-            p.aimAngle = Math.atan2(dy, dx);
-            const strafe = Math.sin(nowMs / 550) * 0.65;
-            const approach = dist > 230 ? 0.65 : dist < 130 ? -0.45 : 0;
+            p.aimAngle = Math.atan2(dy + (target.vy || 0) * 35, dx + (target.vx || 0) * 35);
+            const phaseOffset = (p.peerId.charCodeAt(p.peerId.length - 1) || 1) * 1.3;
+            const strafe = Math.sin(nowMs / 480 + phaseOffset) * 0.78;
+            const approach = dist > 260 ? 0.72 : dist < 145 ? -0.52 : 0.1;
             p.vx = (dx / dist) * approach - (dy / dist) * strafe;
             p.vy = (dy / dist) * approach + (dx / dist) * strafe;
-            if (dist < 440) trySpawnBulletForPlayer(p, nowMs);
-            if (dist < 320 && Math.random() < 0.02) tryThrowGrenadeForPlayer(p, nowMs);
+            if (dist < 470) trySpawnBulletForPlayer(p, nowMs);
+            if (dist < 330 && (p.grenadesLeft ?? 0) > 0 && Math.random() < 0.018) {
+              tryThrowGrenadeForPlayer(p, nowMs);
+            }
           }
         }
         const mag = Math.hypot(p.vx || 0, p.vy || 0);
         const nx = mag > 1 ? (p.vx / mag) : (p.vx || 0);
         const ny = mag > 1 ? (p.vy / mag) : (p.vy || 0);
-        p.x = Math.max(PLAYER_RADIUS + 8, Math.min(ARENA_W - PLAYER_RADIUS - 8, p.x + nx * PLAYER_SPEED * dt));
-        p.y = Math.max(PLAYER_RADIUS + 8, Math.min(ARENA_H - PLAYER_RADIUS - 8, p.y + ny * PLAYER_SPEED * dt));
+        p.x = Math.max(PLAYER_RADIUS + 18, Math.min(ARENA_W - PLAYER_RADIUS - 18, p.x + nx * PLAYER_SPEED * dt));
+        p.y = Math.max(PLAYER_RADIUS + 18, Math.min(ARENA_H - PLAYER_RADIUS - 18, p.y + ny * PLAYER_SPEED * dt));
+        resolvePlayerObstacleCollisions(p);
+
+        if (arenaState.pickups && arenaState.pickups.length) {
+          arenaState.pickups = arenaState.pickups.filter(pk => {
+            if (Math.hypot(p.x - pk.x, p.y - pk.y) <= PLAYER_RADIUS + 14) {
+              if (pk.kind === 'medkit') {
+                p.hp = Math.min(p.maxHp, p.hp + 25);
+                spawnFloatingPopup(p.x, p.y - 26, '+25 HP', '#5c8374');
+                spawnImpactParticles(pk.x, pk.y, '#5c8374', 8, 110);
+              } else {
+                p.grenadesLeft = Math.min(MAX_GRENADES_PER_PLAYER, (p.grenadesLeft ?? 0) + 2);
+                spawnFloatingPopup(p.x, p.y - 26, '+2 GRENADES', '#4a6fa5');
+                spawnImpactParticles(pk.x, pk.y, '#4a6fa5', 8, 110);
+              }
+              awardPlayerPoints(p, 25, nowMs);
+              if (p.peerId === localPeerId) playGameSfx('pickup');
+              return false;
+            }
+            return true;
+          });
+        }
       }
 
-      // Move bullets (3 DMG)
+      // Move bullets & check obstacle (500 HP) + player hits
       const nextBullets = [];
       for (const b of arenaState.bullets) {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        if (b.x < -20 || b.x > ARENA_W + 20 || b.y < -20 || b.y > ARENA_H + 20 || (nowMs - b.createdAt > 2500)) {
+        if (b.x < 12 || b.x > ARENA_W - 12 || b.y < 12 || b.y > ARENA_H - 12 || (nowMs - b.createdAt > 2400)) {
           continue;
         }
 
         let hit = false;
+
+        for (const obs of (arenaState.obstacles || [])) {
+          if (obs.hp <= 0) continue;
+          if (circleRectOverlap(b.x, b.y, BULLET_RADIUS, obs)) {
+            obs.hp = Math.max(0, obs.hp - BULLET_DAMAGE);
+            spawnImpactParticles(b.x, b.y, obs.kind === 'barrel' ? '#c86d51' : '#8c7a6b', 4, 90);
+            if (b.ownerId === localPeerId) playGameSfx('furniture_hit');
+            hit = true;
+            if (obs.hp === 0) {
+              if (obs.kind === 'barrel') {
+                triggerBarrelDetonation(obs, b.ownerId, nowMs);
+              } else {
+                spawnFloatingPopup(obs.x + obs.w / 2, obs.y, `${obs.label || 'COVER'} SMASHED!`, '#64748b');
+                spawnImpactParticles(obs.x + obs.w / 2, obs.y + obs.h / 2, '#8c7a6b', 12, 150);
+              }
+            }
+            break;
+          }
+        }
+        if (hit) continue;
+
         for (const target of Object.values(arenaState.players)) {
           if (!target.alive || target.team === 'SPECTATOR') continue;
           if (target.peerId === b.ownerId) continue;
@@ -1813,12 +2857,24 @@
 
           if (Math.hypot(target.x - b.x, target.y - b.y) <= PLAYER_RADIUS + BULLET_RADIUS) {
             target.hp = Math.max(0, target.hp - BULLET_DAMAGE);
-            spawnFloatingPopup(target.x, target.y - 24, `-${BULLET_DAMAGE}`, '#fda4af');
+            const attacker = arenaState.players[b.ownerId];
+            awardPlayerPoints(attacker, 15, nowMs);
+
+            if (b.ownerId === localPeerId || target.peerId === localPeerId) {
+              playGameSfx('hit');
+            }
+
+            const comboTag = attacker && attacker.combo > 1 ? ` (${attacker.combo}x)` : '';
+            spawnFloatingPopup(target.x, target.y - 24, `-${BULLET_DAMAGE}${comboTag}`, '#c86d51');
+            spawnImpactParticles(b.x, b.y, '#c86d51', 6, 120);
             hit = true;
+
             if (target.hp <= 0) {
               target.alive = false;
+              awardPlayerPoints(attacker, 100, nowMs);
               triggerArenaShake();
-              spawnFloatingPopup(target.x, target.y - 36, 'BONKED!', '#f43f5e');
+              spawnFloatingPopup(target.x, target.y - 36, 'ELIMINATED! +100', '#b85d5d');
+              spawnImpactParticles(target.x, target.y, '#b85d5d', 14, 170);
             }
             break;
           }
@@ -1827,14 +2883,21 @@
       }
       arenaState.bullets = nextBullets;
 
-      // Move & detonate grenades
+      // Move & detonate grenades (grenades deal heavy 140 siege damage to 500 HP furniture!)
       const activeGrenades = [];
       for (const g of arenaState.grenades) {
-        const damping = Math.pow(0.25, dt);
+        const damping = Math.pow(0.24, dt);
         g.vx *= damping;
         g.vy *= damping;
-        g.x = Math.max(PLAYER_RADIUS, Math.min(ARENA_W - PLAYER_RADIUS, g.x + g.vx * dt));
-        g.y = Math.max(PLAYER_RADIUS, Math.min(ARENA_H - PLAYER_RADIUS, g.y + g.vy * dt));
+        g.x = Math.max(PLAYER_RADIUS + 12, Math.min(ARENA_W - PLAYER_RADIUS - 12, g.x + g.vx * dt));
+        g.y = Math.max(PLAYER_RADIUS + 12, Math.min(ARENA_H - PLAYER_RADIUS - 12, g.y + g.vy * dt));
+
+        for (const obs of (arenaState.obstacles || [])) {
+          if (obs.hp > 0 && circleRectOverlap(g.x, g.y, 7, obs)) {
+            g.vx *= -0.6;
+            g.vy *= -0.6;
+          }
+        }
 
         if (nowMs >= g.explodeAt) {
           arenaState.explosions.push({
@@ -1845,8 +2908,30 @@
             createdAt: nowMs
           });
           triggerArenaShake();
-          spawnFloatingPopup(g.x, g.y - 14, 'KABOOM!', '#fbbf24');
+          playGameSfx('explosion');
+          spawnFloatingPopup(g.x, g.y - 14, 'KABOOM!', '#c86d51');
+          spawnImpactParticles(g.x, g.y, '#c86d51', 16, 210);
 
+          // Grenades deal 140 structural damage to 500 HP furniture
+          for (const obs of (arenaState.obstacles || [])) {
+            if (obs.hp <= 0) continue;
+            const ox = obs.x + obs.w / 2;
+            const oy = obs.y + obs.h / 2;
+            if (Math.hypot(ox - g.x, oy - g.y) <= GRENADE_BLAST_RADIUS + 26) {
+              obs.hp = Math.max(0, obs.hp - 140);
+              if (obs.hp === 0) {
+                if (obs.kind === 'barrel') {
+                  triggerBarrelDetonation(obs, g.ownerId, nowMs);
+                } else {
+                  spawnFloatingPopup(ox, obs.y, `${obs.label || 'COVER'} SHATTERED!`, '#64748b');
+                }
+              } else {
+                spawnFloatingPopup(ox, obs.y, `-140 (${obs.hp} HP)`, '#475569');
+              }
+            }
+          }
+
+          const thrower = arenaState.players[g.ownerId];
           for (const target of Object.values(arenaState.players)) {
             if (!target.alive || target.team === 'SPECTATOR') continue;
             if (target.peerId === g.ownerId) continue;
@@ -1855,13 +2940,15 @@
 
             const dist = Math.hypot(target.x - g.x, target.y - g.y);
             if (dist <= GRENADE_BLAST_RADIUS + PLAYER_RADIUS) {
-              const falloff = Math.max(0.35, 1 - (dist / (GRENADE_BLAST_RADIUS + PLAYER_RADIUS)));
-              const dmg = Math.max(8, Math.round(GRENADE_MAX_DAMAGE * falloff));
+              const falloff = Math.max(0.38, 1 - (dist / (GRENADE_BLAST_RADIUS + PLAYER_RADIUS)));
+              const dmg = Math.max(10, Math.round(GRENADE_MAX_DAMAGE * falloff));
               target.hp = Math.max(0, target.hp - dmg);
-              spawnFloatingPopup(target.x, target.y - 26, `-${dmg} BLAST`, '#fbbf24');
+              awardPlayerPoints(thrower, dmg * 2, nowMs);
+              spawnFloatingPopup(target.x, target.y - 26, `-${dmg} BLAST`, '#c86d51');
               if (target.hp <= 0) {
                 target.alive = false;
-                spawnFloatingPopup(target.x, target.y - 40, 'VAPORIZED!', '#f43f5e');
+                awardPlayerPoints(thrower, 120, nowMs);
+                spawnFloatingPopup(target.x, target.y - 40, 'VAPORIZED! +120', '#b85d5d');
               }
             }
           }
@@ -1871,10 +2958,8 @@
       }
       arenaState.grenades = activeGrenades;
 
-      // Keep recent explosion visuals for 380ms
       arenaState.explosions = (arenaState.explosions || []).filter(ex => nowMs - ex.createdAt < 380);
 
-      // Bracket elimination check
       const alivePlayers = Object.values(arenaState.players).filter(p => p.alive && p.team !== 'SPECTATOR');
       if (arenaState.mode === 'TEAM') {
         const alphaAlive = alivePlayers.filter(p => p.team === 'ALPHA');
@@ -1919,7 +3004,7 @@
     }
 
     // =========================================================================
-    // 11. CONTROLS (KEYBOARD, MOUSE, DUAL JOYSTICKS & GRENADE HUD)
+    // 12. CONTROLS: LEFT-HAND GRENADE + AIM LOCK FIX ON RELEASE
     // =========================================================================
     function isTouchDevice() {
       return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -1936,29 +3021,40 @@
       el.phoneHudStateText.textContent = phoneHudMode === 'auto' ? 'Auto' : phoneHudMode === 'on' ? 'On' : 'Off';
 
       const me = arenaState.players[localPeerId];
+      const grenadesLeft = me ? (me.grenadesLeft ?? MAX_GRENADES_PER_PLAYER) : MAX_GRENADES_PER_PLAYER;
+      const myScore = me ? (me.score || 0) : 0;
+
+      el.arenaScorePill.textContent = `Score: ${myScore} · Best: ${bestArenaScore}`;
+      el.arenaGrenadePill.textContent = `Grenades: ${grenadesLeft}/${MAX_GRENADES_PER_PLAYER}`;
+
       if (me && me.memberId && MEMBER_MAP[me.memberId]) {
         el.hudMyAvatar.src = MEMBER_MAP[me.memberId].avatar;
         el.hudMyHp.textContent = String(Math.max(0, Math.ceil(me.hp || 0)));
+        el.hudMyCombo.textContent = me.combo > 1 ? `${myScore} PTS (${me.combo}x)` : `${myScore} PTS`;
       } else {
         el.hudMyHp.textContent = '—';
+        el.hudMyCombo.textContent = '0 PTS';
       }
 
-      // Grenade cooldown readout
       const now = Date.now();
       const lastGrn = me ? (me.lastGrenadeAt || localLastGrenadeSentAt || 0) : localLastGrenadeSentAt;
       const remainingMs = Math.max(0, GRENADE_COOLDOWN_MS - (now - lastGrn));
-      if (remainingMs > 0) {
+      if (grenadesLeft <= 0) {
         el.grenadeHudBtn.disabled = true;
-        el.grenadeCooldownLabel.textContent = (remainingMs / 1000).toFixed(1) + 's';
+        el.grenadeCooldownLabel.textContent = '0 LEFT';
+      } else if (remainingMs > 0) {
+        el.grenadeHudBtn.disabled = true;
+        el.grenadeCooldownLabel.textContent = `${grenadesLeft} (${(remainingMs / 1000).toFixed(1)}s)`;
       } else {
         el.grenadeHudBtn.disabled = !isMatchActive || !me || !me.alive || me.team === 'SPECTATOR';
-        el.grenadeCooldownLabel.textContent = 'GRN';
+        el.grenadeCooldownLabel.textContent = `${grenadesLeft} LEFT`;
       }
     }
 
     setInterval(updateHudVisibilityAndStats, 100);
 
     el.togglePhoneHudBtn.addEventListener('click', () => {
+      playGameSfx('ui_click');
       phoneHudMode = phoneHudMode === 'auto' ? 'on' : phoneHudMode === 'on' ? 'off' : 'auto';
       updateHudVisibilityAndStats();
     });
@@ -1967,6 +3063,7 @@
       ensureAudioContext();
       const now = Date.now();
       const me = arenaState.players[localPeerId];
+      if (me && (me.grenadesLeft ?? 0) <= 0) return;
       const lastGrn = me ? (me.lastGrenadeAt || localLastGrenadeSentAt || 0) : localLastGrenadeSentAt;
       if (now - lastGrn < GRENADE_COOLDOWN_MS) return;
 
@@ -2001,20 +3098,29 @@
       }
 
       const me = arenaState.players[localPeerId];
-      let aimAngle = me ? (me.aimAngle || 0) : 0;
+      if (me && typeof me.aimAngle === 'number' && Number.isFinite(me.aimAngle) && lastKnownAimAngle === 0 && me.aimAngle !== 0) {
+        lastKnownAimAngle = me.aimAngle;
+      }
+
+      // AIM-LOCK FIX: Only update lastKnownAimAngle when the user is actively aiming
+      // with the right joystick or moving the mouse. Releasing the shoot button NEVER
+      // resets or snaps the aim angle elsewhere—it stays locked where you left it!
       let wantFire = Boolean(mouseArena.down);
 
-      if (touchAimVec.active && Math.hypot(touchAimVec.x, touchAimVec.y) > 0.15) {
-        aimAngle = Math.atan2(touchAimVec.y, touchAimVec.x);
-        wantFire = true;
-      } else if (me && !touchAimVec.active) {
-        aimAngle = Math.atan2(mouseArena.y - me.y, mouseArena.x - me.x);
+      if (touchAimVec.active) {
+        const aimMag = Math.hypot(touchAimVec.x, touchAimVec.y);
+        if (aimMag > 0.14) {
+          lastKnownAimAngle = Math.atan2(touchAimVec.y, touchAimVec.x);
+          wantFire = true;
+        }
+      } else if (me && mouseArena.active && !isTouchDevice()) {
+        lastKnownAimAngle = Math.atan2(mouseArena.y - me.y, mouseArena.x - me.x);
       }
 
       const wantGrenade = Boolean(localGrenadeRequested || keysPressed['KeyG']);
       localGrenadeRequested = false;
 
-      return { vx: mx, vy: my, aimAngle, wantFire, wantGrenade };
+      return { vx: mx, vy: my, aimAngle: lastKnownAimAngle, wantFire, wantGrenade };
     }
 
     window.addEventListener('keydown', (e) => {
@@ -2044,7 +3150,7 @@
     }
 
     el.arenaCanvas.addEventListener('mousemove', (e) => {
-      mouseArena = { ...clientToArenaCoords(e.clientX, e.clientY), down: mouseArena.down };
+      mouseArena = { ...clientToArenaCoords(e.clientX, e.clientY), down: mouseArena.down, active: true };
     });
 
     el.arenaCanvas.addEventListener('mousedown', (e) => {
@@ -2054,7 +3160,7 @@
         return;
       }
       if (e.button !== 0) return;
-      mouseArena = { ...clientToArenaCoords(e.clientX, e.clientY), down: true };
+      mouseArena = { ...clientToArenaCoords(e.clientX, e.clientY), down: true, active: true };
     });
 
     el.arenaCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2062,7 +3168,7 @@
 
     function setupJoystick(zoneEl, knobEl, outVec) {
       let activeTouchId = null;
-      const maxRadius = 36;
+      const maxRadius = 35;
 
       function resetKnob() {
         outVec.x = 0;
@@ -2133,7 +3239,7 @@
     }, 50);
 
     // =========================================================================
-    // 12. CANVAS RENDERER (USING assets/characters/{id}.png + POPUPS)
+    // 13. COZY HOME FLOORPLAN RENDERER + 500 HP FURNITURE + AIM SIGHTLINE
     // =========================================================================
     const ctx2d = el.arenaCanvas.getContext('2d');
     const avatarCache = new Map();
@@ -2154,50 +3260,249 @@
     window.addEventListener('resize', resizeArenaCanvas);
     resizeArenaCanvas();
 
-    function drawArenaFrame() {
-      const now = Date.now();
-      ctx2d.clearRect(0, 0, ARENA_W, ARENA_H);
+    function drawHouseBackground() {
+      // Left Half (X: 0..560): Warm Hardwood Living Room Floor
+      ctx2d.fillStyle = '#e7dccb';
+      ctx2d.fillRect(0, 0, 560, ARENA_H);
 
-      ctx2d.fillStyle = '#070709';
-      ctx2d.fillRect(0, 0, ARENA_W, ARENA_H);
-
-      // Minimal grid
-      ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      // Horizontal wood floor planks
+      ctx2d.strokeStyle = 'rgba(120, 88, 56, 0.14)';
       ctx2d.lineWidth = 1;
-      for (let x = 0; x <= ARENA_W; x += 50) {
+      for (let y = 28; y < ARENA_H; y += 28) {
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, y);
+        ctx2d.lineTo(560, y);
+        ctx2d.stroke();
+      }
+      for (let y = 0; y < ARENA_H; y += 28) {
+        const offset = ((y / 28) % 2) * 70;
+        for (let x = offset; x < 560; x += 140) {
+          ctx2d.beginPath();
+          ctx2d.moveTo(x, y);
+          ctx2d.lineTo(x, y + 28);
+          ctx2d.stroke();
+        }
+      }
+
+      // Cozy Woven Living Room Area Rug
+      ctx2d.save();
+      ctx2d.fillStyle = '#d9cbb8';
+      ctx2d.strokeStyle = '#b89f82';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath();
+      ctx2d.roundRect(125, 130, 290, 300, 18);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      ctx2d.strokeStyle = 'rgba(92, 131, 116, 0.35)';
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.roundRect(137, 142, 266, 276, 12);
+      ctx2d.stroke();
+      ctx2d.restore();
+
+      // Right Half (X: 560..1000): Cream Ceramic Kitchen & Dining Tile Floor
+      ctx2d.fillStyle = '#efeae1';
+      ctx2d.fillRect(560, 0, ARENA_W - 560, ARENA_H);
+
+      ctx2d.strokeStyle = 'rgba(71, 85, 105, 0.11)';
+      ctx2d.lineWidth = 1;
+      for (let x = 560; x <= ARENA_W; x += 44) {
         ctx2d.beginPath();
         ctx2d.moveTo(x, 0);
         ctx2d.lineTo(x, ARENA_H);
         ctx2d.stroke();
       }
-      for (let y = 0; y <= ARENA_H; y += 50) {
+      for (let y = 0; y <= ARENA_H; y += 44) {
         ctx2d.beginPath();
-        ctx2d.moveTo(0, y);
+        ctx2d.moveTo(560, y);
         ctx2d.lineTo(ARENA_W, y);
         ctx2d.stroke();
       }
 
-      if (arenaState.status === 'LOBBY') {
-        ctx2d.fillStyle = 'rgba(250, 250, 250, 0.85)';
-        ctx2d.font = '800 20px Inter, sans-serif';
+      // Subtle room labels on the floor
+      ctx2d.fillStyle = 'rgba(71, 85, 105, 0.28)';
+      ctx2d.font = '800 11px Inter, sans-serif';
+      ctx2d.textAlign = 'left';
+      ctx2d.fillText('LIVING ROOM', 26, 32);
+      ctx2d.textAlign = 'right';
+      ctx2d.fillText('KITCHEN & DINING', ARENA_W - 26, 32);
+
+      // Exterior House Walls + Windows + Front Door Mat
+      ctx2d.strokeStyle = '#64584c';
+      ctx2d.lineWidth = 10;
+      ctx2d.strokeRect(5, 5, ARENA_W - 10, ARENA_H - 10);
+
+      // Glass Windows on North & South Walls
+      ctx2d.fillStyle = '#bae6fd';
+      ctx2d.fillRect(210, 1, 130, 8);
+      ctx2d.fillRect(670, 1, 130, 8);
+      ctx2d.fillRect(210, ARENA_H - 9, 130, 8);
+      ctx2d.fillRect(670, ARENA_H - 9, 130, 8);
+
+      // Welcome Mat at West Front Door
+      ctx2d.fillStyle = '#a47551';
+      ctx2d.beginPath();
+      ctx2d.roundRect(12, ARENA_H / 2 - 42, 22, 84, 4);
+      ctx2d.fill();
+    }
+
+    function drawDestructibleFurniture(obs) {
+      if (obs.hp <= 0) return;
+      const hpRatio = Math.max(0, Math.min(1, obs.hp / (obs.maxHp || OBSTACLE_MAX_HP)));
+      ctx2d.save();
+
+      if (obs.kind === 'barrel') {
+        const cx = obs.x + obs.w / 2;
+        const cy = obs.y + obs.h / 2;
+        ctx2d.fillStyle = '#c86d51';
+        ctx2d.beginPath();
+        ctx2d.arc(cx, cy, obs.w / 2, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.strokeStyle = '#7c2d12';
+        ctx2d.lineWidth = 2.5;
+        ctx2d.stroke();
+        ctx2d.fillStyle = '#fcfbf8';
+        ctx2d.font = '900 10px Inter, sans-serif';
         ctx2d.textAlign = 'center';
-        ctx2d.fillText('DRAFT OPERATIVES & START MATCH', ARENA_W / 2, ARENA_H / 2 - 6);
-        ctx2d.fillStyle = 'rgba(161, 161, 170, 0.85)';
-        ctx2d.font = '500 13px Inter, sans-serif';
-        ctx2d.fillText('100 HP · 3 DMG Rounds · Explosive Grenades · Zero Mercy', ARENA_W / 2, ARENA_H / 2 + 18);
+        ctx2d.fillText('GAS', cx, cy + 3.5);
+      } else if (obs.kind === 'sofa') {
+        // Plush Sage Sofa with armrests & cushions
+        ctx2d.fillStyle = '#5c8374';
+        ctx2d.strokeStyle = '#334e44';
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        ctx2d.roundRect(obs.x, obs.y, obs.w, obs.h, 10);
+        ctx2d.fill();
+        ctx2d.stroke();
+        // Sofa backrest
+        ctx2d.fillStyle = '#47695c';
+        ctx2d.beginPath();
+        ctx2d.roundRect(obs.x + 4, obs.y + 6, 12, obs.h - 12, 5);
+        ctx2d.fill();
+      } else if (obs.kind === 'island') {
+        // Marble Kitchen Island with stovetop rings
+        ctx2d.fillStyle = '#cbd5e1';
+        ctx2d.strokeStyle = '#475569';
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        ctx2d.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
+        ctx2d.fill();
+        ctx2d.stroke();
+        // Burner rings
+        ctx2d.strokeStyle = '#334155';
+        ctx2d.lineWidth = 1.5;
+        ctx2d.beginPath();
+        ctx2d.arc(obs.x + obs.w * 0.55, obs.y + 32, 9, 0, Math.PI * 2);
+        ctx2d.stroke();
+        ctx2d.beginPath();
+        ctx2d.arc(obs.x + obs.w * 0.55, obs.y + obs.h - 32, 9, 0, Math.PI * 2);
+        ctx2d.stroke();
+      } else if (obs.kind === 'planter') {
+        // Potted House Plant
+        const cx = obs.x + obs.w / 2;
+        const cy = obs.y + obs.h / 2;
+        ctx2d.fillStyle = '#b5844c';
+        ctx2d.beginPath();
+        ctx2d.roundRect(obs.x, obs.y, obs.w, obs.h, 12);
+        ctx2d.fill();
+        ctx2d.fillStyle = '#4c857d';
+        ctx2d.beginPath();
+        ctx2d.arc(cx, cy, 13, 0, Math.PI * 2);
+        ctx2d.fill();
+      } else {
+        // Oak Coffee / Dining Table & Bookshelf
+        ctx2d.fillStyle = obs.kind === 'shelf' ? '#9c7858' : '#b8926a';
+        ctx2d.strokeStyle = '#5c432d';
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        ctx2d.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
+        ctx2d.fill();
+        ctx2d.stroke();
+      }
+
+      // 500 HP Durability Bar above each furniture obstacle
+      const bw = Math.max(36, obs.w);
+      const bx = obs.x + obs.w / 2 - bw / 2;
+      const by = obs.y - 9;
+      ctx2d.fillStyle = 'rgba(30, 41, 59, 0.25)';
+      ctx2d.beginPath();
+      ctx2d.roundRect(bx, by, bw, 4, 2);
+      ctx2d.fill();
+
+      ctx2d.fillStyle = hpRatio > 0.4 ? '#4a6fa5' : '#c86d51';
+      ctx2d.beginPath();
+      ctx2d.roundRect(bx, by, bw * hpRatio, 4, 2);
+      ctx2d.fill();
+
+      ctx2d.restore();
+    }
+
+    let lastFrameTime = Date.now();
+
+    function drawArenaFrame() {
+      const now = Date.now();
+      const frameDt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      ctx2d.clearRect(0, 0, ARENA_W, ARENA_H);
+      drawHouseBackground();
+
+      if (arenaState.status === 'LOBBY') {
+        ctx2d.save();
+        ctx2d.fillStyle = 'rgba(252, 251, 248, 0.88)';
+        ctx2d.beginPath();
+        ctx2d.roundRect(ARENA_W / 2 - 250, ARENA_H / 2 - 42, 500, 84, 16);
+        ctx2d.fill();
+        ctx2d.strokeStyle = 'rgba(30, 41, 59, 0.15)';
+        ctx2d.lineWidth = 1.5;
+        ctx2d.stroke();
+
+        ctx2d.fillStyle = '#1e293b';
+        ctx2d.font = '900 18px Inter, sans-serif';
+        ctx2d.textAlign = 'center';
+        ctx2d.fillText('DRAFT OPERATIVES & START HOUSE SIEGE', ARENA_W / 2, ARENA_H / 2 - 8);
+        ctx2d.fillStyle = '#475569';
+        ctx2d.font = '600 12px Inter, sans-serif';
+        ctx2d.fillText('100 HP Players · 500 HP Destructible Furniture · 5 Left-Hand Grenades', ARENA_W / 2, ARENA_H / 2 + 16);
+        ctx2d.restore();
+      }
+
+      // Draw 500 HP House Furniture & Gas Canisters
+      for (const obs of (arenaState.obstacles || [])) {
+        drawDestructibleFurniture(obs);
+      }
+
+      // Draw tactical pickups (Medkits & Grenade Packs)
+      for (const pk of (arenaState.pickups || [])) {
+        const bob = Math.sin(now / 240) * 3;
+        ctx2d.save();
+        ctx2d.translate(pk.x, pk.y + bob);
+        ctx2d.fillStyle = pk.kind === 'medkit' ? '#5c8374' : '#4a6fa5';
+        ctx2d.beginPath();
+        ctx2d.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.strokeStyle = '#fcfbf8';
+        ctx2d.lineWidth = 2;
+        ctx2d.stroke();
+        ctx2d.fillStyle = '#fcfbf8';
+        ctx2d.font = '900 10px Inter, sans-serif';
+        ctx2d.textAlign = 'center';
+        ctx2d.fillText(pk.kind === 'medkit' ? '+HP' : '+2G', 0, 3.5);
+        ctx2d.restore();
       }
 
       // Draw grenades
       for (const g of (arenaState.grenades || [])) {
         ctx2d.save();
-        ctx2d.fillStyle = '#fbbf24';
+        ctx2d.fillStyle = '#5c8374';
         ctx2d.beginPath();
         ctx2d.arc(g.x, g.y, 7, 0, Math.PI * 2);
         ctx2d.fill();
-        ctx2d.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx2d.strokeStyle = 'rgba(200, 109, 81, 0.45)';
         ctx2d.lineWidth = 2;
         ctx2d.beginPath();
-        ctx2d.arc(g.x, g.y, GRENADE_BLAST_RADIUS * 0.35, 0, Math.PI * 2);
+        ctx2d.arc(g.x, g.y, GRENADE_BLAST_RADIUS * 0.32, 0, Math.PI * 2);
         ctx2d.stroke();
         ctx2d.restore();
       }
@@ -2206,8 +3511,8 @@
       for (const ex of (arenaState.explosions || [])) {
         const progress = Math.min(1, Math.max(0, (now - ex.createdAt) / 380));
         ctx2d.save();
-        ctx2d.fillStyle = `rgba(251, 191, 36, ${(1 - progress) * 0.28})`;
-        ctx2d.strokeStyle = `rgba(244, 63, 94, ${(1 - progress) * 0.85})`;
+        ctx2d.fillStyle = `rgba(200, 109, 81, ${(1 - progress) * 0.24})`;
+        ctx2d.strokeStyle = `rgba(200, 109, 81, ${(1 - progress) * 0.85})`;
         ctx2d.lineWidth = 3;
         ctx2d.beginPath();
         ctx2d.arc(ex.x, ex.y, ex.radius * (0.35 + 0.65 * progress), 0, Math.PI * 2);
@@ -2216,36 +3521,92 @@
         ctx2d.restore();
       }
 
-      // Draw bullets
+      // Draw muzzle flashes
+      muzzleFlashes = muzzleFlashes.filter(mf => now - mf.createdAt < 75);
+      for (const mf of muzzleFlashes) {
+        ctx2d.save();
+        ctx2d.translate(mf.x, mf.y);
+        ctx2d.rotate(mf.angle);
+        ctx2d.fillStyle = 'rgba(200, 109, 81, 0.75)';
+        ctx2d.beginPath();
+        ctx2d.arc(4, 0, 6, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.restore();
+      }
+
+      // Draw bullets with crisp motion trails
       for (const b of arenaState.bullets) {
         const m = MEMBER_MAP[b.memberId];
+        const bColor = b.team === 'ALPHA' ? '#4a6fa5' : b.team === 'BRAVO' ? '#c86d51' : (m ? m.color : '#5c8374');
         ctx2d.save();
-        ctx2d.fillStyle = b.team === 'ALPHA' ? '#22d3ee' : b.team === 'BRAVO' ? '#fb7185' : (m ? m.color : '#fbbf24');
+        ctx2d.strokeStyle = bColor;
+        ctx2d.lineWidth = 2.5;
+        ctx2d.globalAlpha = 0.45;
+        ctx2d.beginPath();
+        ctx2d.moveTo(b.x, b.y);
+        ctx2d.lineTo(b.x - b.vx * 0.024, b.y - b.vy * 0.024);
+        ctx2d.stroke();
+
+        ctx2d.globalAlpha = 1;
+        ctx2d.fillStyle = bColor;
         ctx2d.beginPath();
         ctx2d.arc(b.x, b.y, BULLET_RADIUS, 0, Math.PI * 2);
         ctx2d.fill();
         ctx2d.restore();
       }
 
-      // Draw players with their character PNG
+      // Draw players with locked aim sightline + 5 grenade pips
       for (const p of Object.values(arenaState.players)) {
         if (!p.alive || p.team === 'SPECTATOR') continue;
         const m = MEMBER_MAP[p.memberId] || COMMITTEE_MEMBERS[0];
-        const ringColor = p.team === 'ALPHA' ? '#22d3ee' : p.team === 'BRAVO' ? '#f43f5e' : '#fbbf24';
+        const ringColor = p.team === 'ALPHA' ? '#4a6fa5' : p.team === 'BRAVO' ? '#c86d51' : '#5c8374';
+        const isMe = p.peerId === localPeerId;
+        const displayAim = isMe ? lastKnownAimAngle : (p.aimAngle || 0);
+
+        let rx = p.x;
+        let ry = p.y;
+        const prev = renderPosCache.get(p.peerId);
+        if (prev && !isMe) {
+          rx = prev.x + (p.x - prev.x) * 0.42;
+          ry = prev.y + (p.y - prev.y) * 0.42;
+        }
+        renderPosCache.set(p.peerId, { x: rx, y: ry });
 
         ctx2d.save();
-        ctx2d.translate(p.x, p.y);
+        ctx2d.translate(rx, ry);
+
+        // Soft ground shadow
+        ctx2d.fillStyle = 'rgba(30, 41, 59, 0.16)';
+        ctx2d.beginPath();
+        ctx2d.ellipse(0, PLAYER_RADIUS - 1, PLAYER_RADIUS * 0.9, 5, 0, 0, Math.PI * 2);
+        ctx2d.fill();
+
+        // Dotted laser sightline for local player so locked aim direction is crystal-clear for throwing grenades
+        if (isMe) {
+          ctx2d.save();
+          ctx2d.rotate(displayAim);
+          ctx2d.strokeStyle = 'rgba(92, 131, 116, 0.48)';
+          ctx2d.lineWidth = 2;
+          ctx2d.setLineDash([5, 5]);
+          ctx2d.beginPath();
+          ctx2d.moveTo(PLAYER_RADIUS + 14, 0);
+          ctx2d.lineTo(PLAYER_RADIUS + 95, 0);
+          ctx2d.stroke();
+          ctx2d.restore();
+        }
 
         // Gun barrel
         ctx2d.save();
-        ctx2d.rotate(p.aimAngle || 0);
-        ctx2d.fillStyle = '#e4e4e7';
-        ctx2d.fillRect(PLAYER_RADIUS - 3, -3.5, 15, 7);
+        ctx2d.rotate(displayAim);
+        ctx2d.fillStyle = '#334155';
+        ctx2d.beginPath();
+        ctx2d.roundRect(PLAYER_RADIUS - 3, -3.5, 15, 7, 2);
+        ctx2d.fill();
         ctx2d.restore();
 
         // Team ring
         ctx2d.beginPath();
-        ctx2d.arc(0, 0, PLAYER_RADIUS + 2, 0, Math.PI * 2);
+        ctx2d.arc(0, 0, PLAYER_RADIUS + 2.5, 0, Math.PI * 2);
         ctx2d.fillStyle = ringColor;
         ctx2d.fill();
 
@@ -2264,27 +3625,58 @@
         ctx2d.restore();
 
         // HP bar
-        const barW = 40;
+        const barW = 42;
         const barH = 5;
-        const hpRatio = Math.max(0, Math.min(1, (p.hp || 0) / (p.maxHp || 100)));
-        ctx2d.fillStyle = 'rgba(0, 0, 0, 0.75)';
-        ctx2d.fillRect(-barW / 2, -PLAYER_RADIUS - 14, barW, barH);
-        ctx2d.fillStyle = hpRatio > 0.5 ? '#34d399' : hpRatio > 0.25 ? '#fbbf24' : '#f43f5e';
-        ctx2d.fillRect(-barW / 2, -PLAYER_RADIUS - 14, barW * hpRatio, barH);
+        const hpRatio = Math.max(0, Math.min(1, (p.hp || 0) / (p.maxHp || PLAYER_MAX_HP)));
+        ctx2d.fillStyle = 'rgba(30, 41, 59, 0.22)';
+        ctx2d.beginPath();
+        ctx2d.roundRect(-barW / 2, -PLAYER_RADIUS - 15, barW, barH, 2.5);
+        ctx2d.fill();
+
+        ctx2d.fillStyle = hpRatio > 0.5 ? '#5c8374' : hpRatio > 0.25 ? '#d97706' : '#c86d51';
+        ctx2d.beginPath();
+        ctx2d.roundRect(-barW / 2, -PLAYER_RADIUS - 15, barW * hpRatio, barH, 2.5);
+        ctx2d.fill();
+
+        // 5 Grenade charge dots underneath player
+        const gLeft = p.grenadesLeft ?? MAX_GRENADES_PER_PLAYER;
+        for (let gi = 0; gi < MAX_GRENADES_PER_PLAYER; gi++) {
+          ctx2d.fillStyle = gi < gLeft ? '#5c8374' : 'rgba(30, 41, 59, 0.18)';
+          ctx2d.beginPath();
+          ctx2d.arc(-12 + gi * 6, PLAYER_RADIUS + 8, 2, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
 
         // Name tag
-        ctx2d.fillStyle = '#fafafa';
-        ctx2d.font = '700 11px Inter, sans-serif';
+        ctx2d.fillStyle = '#1e293b';
+        ctx2d.font = '800 11px Inter, sans-serif';
         ctx2d.textAlign = 'center';
-        ctx2d.fillText(p.peerId === localPeerId ? `${m.name} (YOU)` : m.name, 0, -PLAYER_RADIUS - 18);
+        ctx2d.fillText(isMe ? `${m.name} (YOU)` : m.name, 0, -PLAYER_RADIUS - 19);
 
         ctx2d.restore();
       }
 
+      // Draw impact particles
+      particles = particles.filter(pt => now - pt.createdAt < pt.life);
+      for (const pt of particles) {
+        pt.x += pt.vx * frameDt;
+        pt.y += pt.vy * frameDt;
+        pt.vx *= 0.92;
+        pt.vy *= 0.92;
+        const alpha = Math.max(0, 1 - (now - pt.createdAt) / pt.life);
+        ctx2d.save();
+        ctx2d.globalAlpha = alpha;
+        ctx2d.fillStyle = pt.color;
+        ctx2d.beginPath();
+        ctx2d.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.restore();
+      }
+
       // Draw playful floating popups
-      floatingPopups = floatingPopups.filter(pop => now - pop.createdAt < 750);
+      floatingPopups = floatingPopups.filter(pop => now - pop.createdAt < 780);
       for (const pop of floatingPopups) {
-        const age = (now - pop.createdAt) / 750;
+        const age = (now - pop.createdAt) / 780;
         ctx2d.save();
         ctx2d.globalAlpha = Math.max(0, 1 - age);
         ctx2d.font = '900 12px Inter, sans-serif';
@@ -2300,7 +3692,7 @@
     requestAnimationFrame(drawArenaFrame);
 
     // =========================================================================
-    // 13. TIC-TAC-TOE WITH CHARACTER TOKENS & CHAOTIC FEEDBACK
+    // 14. TIC-TAC-TOE WITH CHARACTER TOKENS & PLAYFUL FEEDBACK
     // =========================================================================
     const TTT_WINS = [
       [0, 1, 2], [3, 4, 5], [6, 7, 8],
@@ -2323,9 +3715,9 @@
         const isLastMove = tttState.lastMoveIdx === i;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `rounded-xl border border-white/10 bg-zinc-900 hover:bg-zinc-800 text-2xl sm:text-3xl font-black flex items-center justify-center transition cursor-pointer ${
-          val === 'X' ? 'text-cyan-300' : val === 'O' ? 'text-rose-400' : 'text-zinc-600'
-        } ${isLastMove ? 'ring-1 ring-white/30' : ''}`;
+        btn.className = `btn-tactile rounded-2xl border border-slate-900/10 bg-white hover:bg-[#eeebe3]/70 text-2xl sm:text-3xl font-black flex items-center justify-center shadow-2xs cursor-pointer ${
+          val === 'X' ? 'text-[#4a6fa5]' : val === 'O' ? 'text-[#c86d51]' : 'text-slate-300'
+        } ${isLastMove ? 'ring-2 ring-slate-800/20' : ''}`;
 
         if (val) {
           const span = document.createElement('span');
@@ -2339,7 +3731,7 @@
           if (tttState.board[i] || tttState.winner) return;
           tttState.board[i] = tttState.turn;
           tttState.lastMoveIdx = i;
-          playSynthTone(tttState.turn === 'X' ? 'ragib' : 'ali', tttState.turn === 'O');
+          playGameSfx('ttt_place');
           const res = evaluateTicTacToe(tttState.board);
           if (res) {
             tttState.winner = res;
@@ -2364,6 +3756,7 @@
     }
 
     el.tttResetBtn.addEventListener('click', () => {
+      playGameSfx('ui_click');
       tttState = { board: Array(9).fill(null), turn: 'X', winner: null, lastMoveIdx: null };
       el.tttChaosCaption.textContent = 'Board wiped clean. Try not to fumble.';
       renderTicTacToe();
@@ -2373,23 +3766,29 @@
     });
 
     // =========================================================================
-    // 14. INITIALIZATION
+    // 15. INITIALIZATION
     // =========================================================================
     el.createRoomBtn.addEventListener('click', () => {
       ensureAudioContext();
+      playGameSfx('ui_click');
       const code = el.roomCodeInput.value.trim() || Math.random().toString(36).substring(2, 7).toUpperCase();
       connectToRoom(code, true);
     });
 
     el.joinRoomBtn.addEventListener('click', () => {
       ensureAudioContext();
+      playGameSfx('ui_click');
       connectToRoom(el.roomCodeInput.value, false);
     });
 
-    el.leaveRoomBtn.addEventListener('click', leaveCurrentRoom);
+    el.leaveRoomBtn.addEventListener('click', () => {
+      playGameSfx('ui_click');
+      leaveCurrentRoom();
+    });
 
     el.launchArenaBtn.addEventListener('click', () => {
       ensureAudioContext();
+      playGameSfx('ui_click');
       if (!isHost) {
         showBanner('Only the host can start the match.', 'warn');
         return;
@@ -2404,11 +3803,12 @@
     });
 
     el.playAgainBtn.addEventListener('click', () => {
+      playGameSfx('ui_click');
       if (isHost) returnRoomToLobby();
     });
 
     const initialHash = (location.hash || '').replace(/^#/, '').toLowerCase();
-    switchPage(VALID_PAGES.includes(initialHash) ? initialHash : 'squad', false);
+    switchPage(VALID_PAGES.includes(initialHash) ? initialHash : 'squad', false, true);
 
     renderMainCharacterStrip();
     renderStaticMembersRoster();

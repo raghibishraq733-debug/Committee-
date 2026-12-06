@@ -24,8 +24,6 @@
 
   body[data-page="squad"]     { --page-tint: #5c8374; --page-soft: rgba(92, 131, 116, 0.12); }
   body[data-page="arena"]     { --page-tint: #4a6fa5; --page-soft: rgba(74, 111, 165, 0.12); }
-  body[data-page="tictactoe"] { --page-tint: #c86d51; --page-soft: rgba(200, 109, 81, 0.12); }
-  body[data-page="members"]   { --page-tint: #6b7280; --page-soft: rgba(107, 114, 128, 0.12); }
 
   * {
     box-sizing: border-box;
@@ -124,7 +122,7 @@
   }
 
   /* =========================================================================
-     BOX-FREE UNHINGED SQUAD PLAYGROUND & 10 UNIQUE CHARACTER ANIMATIONS
+     RAW UNFRAMED SQUAD PLAYGROUND & 10 UNIQUE CHARACTER ANIMATIONS
      ========================================================================= */
   .squad-playground {
     position: relative;
@@ -132,8 +130,8 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: flex-end;
-    gap: 1.25rem 1.75rem;
-    padding: 2.25rem 0.75rem 1.5rem;
+    gap: 1.5rem 2rem;
+    padding: 2.5rem 0.75rem 1.75rem;
   }
 
   .squad-actor {
@@ -143,7 +141,7 @@
     align-items: center;
     background: transparent;
     border: none;
-    padding: 0.35rem;
+    padding: 0;
     cursor: pointer;
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -155,31 +153,23 @@
     }
   }
 
-  .actor-avatar-shell {
-    position: relative;
-    width: 82px;
-    height: 82px;
-    border-radius: 9999px;
-    padding: 3px;
-    background: linear-gradient(145deg, #ffffff, #e6e1d6);
-    box-shadow: 0 10px 20px rgba(30, 41, 59, 0.12), 0 2px 5px rgba(30, 41, 59, 0.08);
-    transition: box-shadow 0.2s ease;
+  .actor-raw-photo {
+    display: block;
+    width: 92px;
+    height: 112px;
+    object-fit: contain;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    filter: drop-shadow(0 10px 14px rgba(30, 41, 59, 0.18));
+    transition: filter 0.2s ease;
   }
 
   @media (min-width: 640px) {
-    .actor-avatar-shell {
-      width: 96px;
-      height: 96px;
+    .actor-raw-photo {
+      width: 114px;
+      height: 138px;
     }
-  }
-
-  .actor-floor-shadow {
-    width: 58px;
-    height: 10px;
-    border-radius: 9999px;
-    background: rgba(30, 41, 59, 0.14);
-    margin-top: 6px;
-    transition: transform 0.25s ease, opacity 0.25s ease;
   }
 
   /* Speech Bubble above character when poked */
@@ -331,17 +321,16 @@
   .poke-anam   .actor-avatar-shell { animation: pokeJellyWobble  0.54s cubic-bezier(0.22, 1, 0.36, 1) !important; }
   .poke-nafiz  .actor-avatar-shell { animation: pokeHyperVibrato 0.45s ease-in-out !important; }
 
-  .char-card {
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.2s ease;
-  }
-  @media (hover: hover) {
-    .char-card:hover {
-      transform: translateY(-3px);
-      border-color: rgba(74, 111, 165, 0.35);
-      box-shadow: 0 8px 18px rgba(30, 41, 59, 0.07);
-    }
-  }
-  .char-card:active { transform: scale(0.96); }
+  .poke-ragib  .actor-raw-photo { animation: pokeBoingJump    0.55s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-ali    .actor-raw-photo { animation: pokeSpinFlip     0.58s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-bipu   .actor-raw-photo { animation: pokeJellyWobble  0.52s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-nafi   .actor-raw-photo { animation: pokeSpinFlip     0.48s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-vaste  .actor-raw-photo { animation: pokeEarthquake   0.56s linear !important; }
+  .poke-sayzid .actor-raw-photo { animation: pokeHyperVibrato 0.52s ease-in-out !important; }
+  .poke-jahid  .actor-raw-photo { animation: pokeEarthquake   0.50s linear !important; }
+  .poke-billal .actor-raw-photo { animation: pokeBoingJump    0.54s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-anam   .actor-raw-photo { animation: pokeJellyWobble  0.54s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .poke-nafiz  .actor-raw-photo { animation: pokeHyperVibrato 0.45s ease-in-out !important; }
 
   @keyframes arenaTremor {
     0%, 100% { transform: translate3d(0, 0, 0); }
@@ -355,18 +344,8 @@
     to   { opacity: 1; transform: scale(1); }
   }
 
-  @keyframes cellDrop {
-    0%   { opacity: 0; transform: scale(0.55) rotate(-10deg); }
-    70%  { opacity: 1; transform: scale(1.1) rotate(3deg); }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); }
-  }
-
   .arena-stage.is-shaking {
     animation: arenaTremor 0.22s linear;
-  }
-
-  .ttt-mark-pop {
-    animation: cellDrop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Tactile button click */
@@ -410,12 +389,12 @@
     touch-action: none;
   }
 
-  /* Inset Mobile / Touch HUDs so thumbs never clip screen edges */
+  /* Inset Mobile / Touch HUDs positioned comfortably inward for phone thumbs */
   .hud-inset-top {
     position: absolute;
-    top: max(14px, env(safe-area-inset-top, 14px));
-    left: max(18px, env(safe-area-inset-left, 18px));
-    right: max(18px, env(safe-area-inset-right, 18px));
+    top: max(18px, calc(env(safe-area-inset-top, 14px) + 8px));
+    left: max(28px, calc(env(safe-area-inset-left, 18px) + 14px));
+    right: max(28px, calc(env(safe-area-inset-right, 18px) + 14px));
     z-index: 25;
     pointer-events: none;
     display: flex;
@@ -430,11 +409,11 @@
 
   .joystick-zone {
     position: absolute;
-    bottom: max(20px, env(safe-area-inset-bottom, 20px));
+    bottom: max(30px, calc(env(safe-area-inset-bottom, 20px) + 14px));
     width: 112px;
     height: 112px;
     border-radius: 9999px;
-    background: rgba(252, 251, 248, 0.82);
+    background: rgba(252, 251, 248, 0.85);
     border: 1.5px solid rgba(30, 41, 59, 0.24);
     box-shadow: 0 6px 18px rgba(30, 41, 59, 0.14);
     touch-action: none;
@@ -442,11 +421,11 @@
   }
 
   .joystick-zone.left {
-    left: max(22px, env(safe-area-inset-left, 22px));
+    left: max(42px, calc(env(safe-area-inset-left, 22px) + 24px));
   }
 
   .joystick-zone.right {
-    right: max(22px, env(safe-area-inset-right, 22px));
+    right: max(42px, calc(env(safe-area-inset-right, 22px) + 24px));
     border-color: rgba(200, 109, 81, 0.45);
   }
 
@@ -468,11 +447,11 @@
     background: #c86d51;
   }
 
-  /* Grenade HUD button placed on the LEFT-HAND SIDE right above the left movement joystick */
+  /* Grenade HUD button placed comfortably inward above the left movement joystick */
   .grenade-hud-btn {
     position: absolute;
-    bottom: calc(max(20px, env(safe-area-inset-bottom, 20px)) + 124px);
-    left: max(38px, calc(env(safe-area-inset-left, 22px) + 16px));
+    bottom: calc(max(30px, calc(env(safe-area-inset-bottom, 20px) + 14px)) + 124px);
+    left: max(64px, calc(env(safe-area-inset-left, 22px) + 46px));
     width: 68px;
     height: 68px;
     border-radius: 9999px;
@@ -582,20 +561,12 @@
 
       <nav id="mainPageNav" aria-label="Pages" class="flex items-center gap-1 rounded-xl bg-[#eeebe3] p-1 text-xs font-semibold text-slate-600">
         <button type="button" data-page-target="squad"
-          class="nav-pill is-active rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
+          class="nav-pill is-active rounded-lg px-3.5 py-1.5 hover:text-slate-900 cursor-pointer">
           Squad
         </button>
         <button type="button" data-page-target="arena"
-          class="nav-pill rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
+          class="nav-pill rounded-lg px-3.5 py-1.5 hover:text-slate-900 cursor-pointer">
           Arena
-        </button>
-        <button type="button" data-page-target="tictactoe"
-          class="nav-pill rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
-          Tic-Tac-Toe
-        </button>
-        <button type="button" data-page-target="members"
-          class="nav-pill rounded-lg px-2.5 sm:px-3 py-1.5 hover:text-slate-900 cursor-pointer">
-          Members
         </button>
       </nav>
 
@@ -626,7 +597,7 @@
             <span>Live Gremlin Hangout</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">The Committee</h1>
-          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">No boxes, no rules—tap any of the 10 boys to unleash their signature animation &amp; touch sound.</p>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Raw photos, zero boxes, zero labels—tap any character to unleash their signature animation &amp; touch sound.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -646,7 +617,7 @@
 
       <!-- Organic Box-Free Character Stage -->
       <div id="mainCharacterStrip" class="squad-playground">
-        <!-- Populated by JS with floating circular avatars, unique idle & poke animations, and speech bubbles -->
+        <!-- Populated by JS with raw unframed character PNGs, unique idle & poke animations, and speech bubbles -->
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fcfbf8]/85 border border-slate-900/10 px-4 py-3 text-xs text-slate-600">
@@ -674,8 +645,8 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <input id="roomCodeInput" type="text" maxlength="10" placeholder="CODE"
-            class="w-24 sm:w-28 rounded-xl border border-slate-900/15 bg-[#eeebe3]/70 px-3 py-2 text-xs font-bold uppercase tracking-widest text-slate-900 placeholder:text-slate-400 focus:border-[#4a6fa5] focus:bg-white focus:outline-none transition" />
+          <input id="roomCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1-99"
+            class="w-24 sm:w-28 rounded-xl border border-slate-900/15 bg-[#eeebe3]/70 px-3 py-2 text-xs font-bold tracking-widest text-slate-900 placeholder:text-slate-400 focus:border-[#4a6fa5] focus:bg-white focus:outline-none transition" />
           <button id="createRoomBtn" type="button"
             class="btn-tactile rounded-xl bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-bold text-[#fcfbf8] shadow-xs cursor-pointer">
             Create
@@ -866,71 +837,6 @@
         </div>
       </div>
     </section>
-
-    <!-- PAGE 3: ROOM TIC-TAC-TOE WITH CHARACTER TOKENS -->
-    <section id="tictactoe-section" data-page-panel="tictactoe" class="hidden">
-      <div class="panel p-5 sm:p-7 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-900/10">
-          <div>
-            <div class="inline-flex items-center gap-1.5 rounded-full bg-[#efe6da] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#8c4f3b] mb-1">
-              <span>High-Stakes 3x3 Beef</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-slate-900">Room Tic-Tac-Toe</h2>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-2 text-xs text-slate-700 mr-1">
-              <span class="inline-flex items-center gap-1.5 rounded-xl bg-[#eeebe3] border border-slate-900/10 px-2.5 py-1">
-                <img id="tttTokenXImg" src="assets/characters/ragib.png" alt="X" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
-                <strong class="text-[#4a6fa5]">X</strong>
-              </span>
-              <span class="inline-flex items-center gap-1.5 rounded-xl bg-[#eeebe3] border border-slate-900/10 px-2.5 py-1">
-                <img id="tttTokenOImg" src="assets/characters/ali.png" alt="O" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
-                <strong class="text-[#c86d51]">O</strong>
-              </span>
-            </div>
-
-            <span id="tttStatusText" class="rounded-xl bg-[#eeebe3] border border-slate-900/10 px-3 py-1.5 text-xs font-bold text-slate-800">
-              X's Turn
-            </span>
-            <button id="tttResetBtn" type="button"
-              class="btn-tactile rounded-xl border border-slate-900/15 bg-white hover:bg-[#eeebe3] px-3 py-1.5 text-xs font-bold text-slate-800 cursor-pointer">
-              Reset
-            </button>
-          </div>
-        </div>
-
-        <div class="flex flex-col items-center gap-3.5 py-3">
-          <div id="tttBoard" class="grid grid-cols-3 gap-2.5 w-64 h-64 sm:w-72 sm:h-72">
-            <!-- 9 cells generated by JS -->
-          </div>
-          <p id="tttChaosCaption" class="text-xs italic text-slate-500 text-center max-w-md">
-            Three in a row or pure mutual embarrassment.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- PAGE 4: MEMBERS ROSTER -->
-    <section id="roster-section" data-page-panel="members" class="hidden">
-      <div class="panel p-5 sm:p-7 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/10 pb-4">
-          <div>
-            <div class="inline-flex items-center gap-1.5 rounded-full bg-[#e3eaf2] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3b5a87] mb-1">
-              <span>Certified Menace Roster</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-slate-900">Members</h2>
-          </div>
-          <span id="memberRosterQuip" class="text-xs italic text-slate-500">
-            Click any card to test their vocal cord integrity.
-          </span>
-        </div>
-
-        <div id="membersRosterCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- SOUND STUDIO & AUDIO PATH CUSTOMIZER DRAWER -->
@@ -1034,10 +940,8 @@
     };
 
     const PAGE_META = {
-      squad:     { vibe: 'zero adult supervision', title: 'COMMITTEE — The Squad' },
-      arena:     { vibe: '5 left-hand grenades & house siege', title: 'COMMITTEE — Squad Room & Arena' },
-      tictactoe: { vibe: 'three squares of pure pettiness', title: 'COMMITTEE — Room Tic-Tac-Toe' },
-      members:   { vibe: 'ten certified menaces', title: 'COMMITTEE — Members' }
+      squad: { vibe: 'zero adult supervision', title: 'COMMITTEE — The Squad' },
+      arena: { vibe: '5 left-hand grenades & house siege', title: 'COMMITTEE — Squad Room & Arena' }
     };
 
     const COMMITTEE_MEMBERS = [
@@ -1072,7 +976,6 @@
       { key: 'ui_click',       label: 'Webpage Button & Nav Click',     defaultPath: 'assets/sfx/ui-click.mp3' },
       { key: 'page_switch',    label: 'Page Transition Swoosh',         defaultPath: 'assets/sfx/page-switch.mp3' },
       { key: 'anim_poke',      label: 'Character Animation Boing',      defaultPath: 'assets/sfx/anim-poke.mp3' },
-      { key: 'ttt_place',      label: 'Tic-Tac-Toe Token Drop',         defaultPath: 'assets/sfx/ttt-place.mp3' },
       { key: 'shoot',          label: 'Arena Rifle Shot',               defaultPath: 'assets/sfx/shoot.mp3' },
       { key: 'hit',            label: 'Arena Bullet Hit Marker',        defaultPath: 'assets/sfx/hit.mp3' },
       { key: 'furniture_hit',  label: 'Furniture Thud / Wood Hit',      defaultPath: 'assets/sfx/furniture-hit.mp3' },
@@ -1188,18 +1091,6 @@
           gain.connect(ctx.destination);
           osc.start(now);
           osc.stop(now + 0.13);
-        } else if (type === 'ttt_place') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(490, now);
-          osc.frequency.exponentialRampToValueAtTime(340, now + 0.07);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.085);
         } else if (type === 'shoot') {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1357,14 +1248,6 @@
       replayChampionAudioBtn: document.getElementById('replayChampionAudioBtn'),
       playAgainBtn: document.getElementById('playAgainBtn'),
       waitingHostReplayText: document.getElementById('waitingHostReplayText'),
-      tttTokenXImg: document.getElementById('tttTokenXImg'),
-      tttTokenOImg: document.getElementById('tttTokenOImg'),
-      tttBoard: document.getElementById('tttBoard'),
-      tttStatusText: document.getElementById('tttStatusText'),
-      tttChaosCaption: document.getElementById('tttChaosCaption'),
-      tttResetBtn: document.getElementById('tttResetBtn'),
-      memberRosterQuip: document.getElementById('memberRosterQuip'),
-      membersRosterCards: document.getElementById('membersRosterCards'),
       openSoundStudioBtn: document.getElementById('openSoundStudioBtn'),
       closeSoundStudioBtn: document.getElementById('closeSoundStudioBtn'),
       soundStudioDrawer: document.getElementById('soundStudioDrawer'),
@@ -1539,7 +1422,7 @@
     // =========================================================================
     // 6. DEDICATED PAGE NAVIGATION WITH SMOOTH TRANSITIONS
     // =========================================================================
-    const VALID_PAGES = ['squad', 'arena', 'tictactoe', 'members'];
+    const VALID_PAGES = ['squad', 'arena'];
     let currentPage = 'squad';
 
     function switchPage(targetPage, updateHash = true, silent = false) {
@@ -1667,14 +1550,6 @@
     let touchMoveVec = { x: 0, y: 0, active: false };
     let touchAimVec = { x: 0, y: 0, active: false };
 
-    // Tic-Tac-Toe state
-    let tttState = {
-      board: Array(9).fill(null),
-      turn: 'X',
-      winner: null,
-      lastMoveIdx: null
-    };
-
     function showBanner(msg, tone = 'info') {
       if (!el.mpBanner) return;
       el.mpBanner.textContent = msg;
@@ -1784,15 +1659,9 @@
         btn.className = 'squad-actor group';
         btn.innerHTML = `
           <div class="actor-bubble">${SPEECH_BUBBLES[m.id] || 'OI!'}</div>
-          <div class="actor-avatar-shell idle-${m.id}" style="border: 2.5px solid ${m.color}">
-            <img src="${m.avatar}" alt="${m.name}"
-              onerror="this.src='https://placehold.co/112x112/eeebe3/1e293b?text=${m.name[0]}'"
-              class="h-full w-full rounded-full object-cover" />
-            <span class="absolute -bottom-1 -right-1 rounded-full px-1.5 py-0.5 text-[9px] font-black uppercase tracking-tight text-white shadow-xs"
-              style="background:${m.color}">${m.role}</span>
-          </div>
-          <div class="actor-floor-shadow"></div>
-          <span class="mt-1.5 text-xs sm:text-sm font-black tracking-tight text-slate-900 group-hover:text-slate-700">${m.name}</span>
+          <img src="${m.avatar}" alt="${m.name}"
+            onerror="this.src='https://placehold.co/114x138/transparent/1e293b?text=${m.name[0]}'"
+            class="actor-raw-photo idle-${m.id}" />
         `;
 
         btn.addEventListener('pointerdown', (e) => {
@@ -1833,10 +1702,6 @@
       el.roomPlayersCountLabel.textContent = String(presenceRoster.length);
       el.roomBadgeCode.textContent = currentRoomCode || 'NO ROOM';
       el.leaveRoomBtn.disabled = !currentRoomCode;
-
-      const playersArr = Object.values(draftedMap);
-      if (playersArr[0]) el.tttTokenXImg.src = MEMBER_MAP[playersArr[0].memberId].avatar;
-      if (playersArr[1]) el.tttTokenOImg.src = MEMBER_MAP[playersArr[1].memberId].avatar;
 
       el.characterDraftGrid.innerHTML = '';
       for (const m of COMMITTEE_MEMBERS) {
@@ -1933,32 +1798,6 @@
 
       const aliveCount = Object.values(arenaState.players).filter(p => p.alive && p.team !== 'SPECTATOR').length;
       el.arenaAliveCounter.textContent = `Alive: ${aliveCount}`;
-    }
-
-    function renderStaticMembersRoster() {
-      el.membersRosterCards.innerHTML = '';
-      COMMITTEE_MEMBERS.forEach((m) => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'char-card flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-white p-3.5 text-left cursor-pointer';
-        card.innerHTML = `
-          <div class="relative shrink-0">
-            <img src="${m.avatar}" alt="${m.name}"
-              onerror="this.src='https://placehold.co/64x64/eeebe3/1e293b?text=${m.name[0]}'"
-              class="idle-${m.id} h-12 w-12 rounded-full object-cover border-2" style="border-color:${m.color}" />
-          </div>
-          <div class="min-w-0">
-            <div class="text-xs font-extrabold text-slate-900 truncate">${m.name}</div>
-            <div class="text-[11px] font-semibold text-slate-500 truncate">${m.role}</div>
-          </div>
-        `;
-        card.addEventListener('click', () => {
-          playTouchSound(m.id);
-          playGameSfx('anim_poke');
-          el.memberRosterQuip.textContent = `${m.name} (${m.role}) ${pickQuip(m.id)}.`;
-        });
-        el.membersRosterCards.appendChild(card);
-      });
     }
 
     // =========================================================================
@@ -2090,14 +1929,21 @@
       roomChannel = null;
       isLocalOfflineRoom = true;
       setRealtimeStatus('ready', `${code} (Local)`);
-      showBanner(reasonMsg, 'warn');
+      if (reasonMsg) {
+        showBanner(reasonMsg, 'warn');
+      }
       renderDraftAndLobby();
     }
 
+    function generateMinimalNumericRoomCode() {
+      // Generates a short 1-to-2 digit numeric room code (e.g. "7" or "42")
+      return String(Math.floor(1 + Math.random() * 99));
+    }
+
     async function connectToRoom(rawCode, isCreating) {
-      const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-      if (!code || code.length < 2) {
-        showBanner('Type a room code (at least 2 chars) or hit Create.', 'warn');
+      const code = (rawCode || '').trim().replace(/[^0-9]/g, '');
+      if (!code) {
+        showBanner('Enter a numeric room code or hit Create.', 'warn');
         return;
       }
 
@@ -2178,13 +2024,6 @@
           }
           if (payload.wantGrenade) {
             tryThrowGrenadeForPlayer(p, now);
-          }
-        });
-
-        channel.on('broadcast', { event: 'ttt_state' }, ({ payload }) => {
-          if (payload && payload.ttt) {
-            tttState = payload.ttt;
-            renderTicTacToe();
           }
         });
 
@@ -3692,86 +3531,13 @@
     requestAnimationFrame(drawArenaFrame);
 
     // =========================================================================
-    // 14. TIC-TAC-TOE WITH CHARACTER TOKENS & PLAYFUL FEEDBACK
-    // =========================================================================
-    const TTT_WINS = [
-      [0, 1, 2], [3, 4, 5], [6, 7, 8],
-      [0, 3, 6], [1, 4, 7], [2, 5, 8],
-      [0, 4, 8], [2, 4, 6]
-    ];
-
-    function evaluateTicTacToe(board) {
-      for (const [a, b, c] of TTT_WINS) {
-        if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
-      }
-      if (board.every(cell => cell !== null)) return 'DRAW';
-      return null;
-    }
-
-    function renderTicTacToe() {
-      el.tttBoard.innerHTML = '';
-      for (let i = 0; i < 9; i++) {
-        const val = tttState.board[i];
-        const isLastMove = tttState.lastMoveIdx === i;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `btn-tactile rounded-2xl border border-slate-900/10 bg-white hover:bg-[#eeebe3]/70 text-2xl sm:text-3xl font-black flex items-center justify-center shadow-2xs cursor-pointer ${
-          val === 'X' ? 'text-[#4a6fa5]' : val === 'O' ? 'text-[#c86d51]' : 'text-slate-300'
-        } ${isLastMove ? 'ring-2 ring-slate-800/20' : ''}`;
-
-        if (val) {
-          const span = document.createElement('span');
-          span.textContent = val;
-          if (isLastMove) span.className = 'ttt-mark-pop';
-          btn.appendChild(span);
-        }
-
-        btn.addEventListener('click', () => {
-          ensureAudioContext();
-          if (tttState.board[i] || tttState.winner) return;
-          tttState.board[i] = tttState.turn;
-          tttState.lastMoveIdx = i;
-          playGameSfx('ttt_place');
-          const res = evaluateTicTacToe(tttState.board);
-          if (res) {
-            tttState.winner = res;
-            el.tttChaosCaption.textContent = res === 'DRAW'
-              ? 'Complete stalemate. Nobody’s getting bragging rights.'
-              : `${res} bullied the grid into submission.`;
-          } else {
-            tttState.turn = tttState.turn === 'X' ? 'O' : 'X';
-            el.tttChaosCaption.textContent = `Square #${i + 1} claimed. Your move, ${tttState.turn}.`;
-          }
-          renderTicTacToe();
-          if (roomChannel && currentRoomCode) {
-            roomChannel.send({ type: 'broadcast', event: 'ttt_state', payload: { ttt: tttState } }).catch(() => {});
-          }
-        });
-        el.tttBoard.appendChild(btn);
-      }
-
-      if (tttState.winner === 'DRAW') el.tttStatusText.textContent = 'Draw';
-      else if (tttState.winner) el.tttStatusText.textContent = `${tttState.winner} Wins`;
-      else el.tttStatusText.textContent = `${tttState.turn}'s Turn`;
-    }
-
-    el.tttResetBtn.addEventListener('click', () => {
-      playGameSfx('ui_click');
-      tttState = { board: Array(9).fill(null), turn: 'X', winner: null, lastMoveIdx: null };
-      el.tttChaosCaption.textContent = 'Board wiped clean. Try not to fumble.';
-      renderTicTacToe();
-      if (roomChannel && currentRoomCode) {
-        roomChannel.send({ type: 'broadcast', event: 'ttt_state', payload: { ttt: tttState } }).catch(() => {});
-      }
-    });
-
-    // =========================================================================
-    // 15. INITIALIZATION
+    // 14. INITIALIZATION
     // =========================================================================
     el.createRoomBtn.addEventListener('click', () => {
       ensureAudioContext();
       playGameSfx('ui_click');
-      const code = el.roomCodeInput.value.trim() || Math.random().toString(36).substring(2, 7).toUpperCase();
+      const typedDigits = el.roomCodeInput.value.trim().replace(/[^0-9]/g, '');
+      const code = typedDigits || generateMinimalNumericRoomCode();
       connectToRoom(code, true);
     });
 
@@ -3811,9 +3577,7 @@
     switchPage(VALID_PAGES.includes(initialHash) ? initialHash : 'squad', false, true);
 
     renderMainCharacterStrip();
-    renderStaticMembersRoster();
     renderDraftAndLobby();
-    renderTicTacToe();
     updateHudVisibilityAndStats();
   })();
   </script>

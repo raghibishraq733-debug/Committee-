@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>COMMITTEE — Squad Hub &amp; Arena</title>
+<title>COMMITTEE — Chaotic Squad Hub &amp; Arena</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -13,7 +13,14 @@
     --bg-surface: #111114;
     --bg-elevated: #18181b;
     --border-hairline: rgba(255, 255, 255, 0.09);
+    --page-accent: #fafafa;
   }
+
+  /* Subtle page-level personality tokens without heavy gradients or neon clutter */
+  body[data-page="squad"] { --page-accent: #fde68a; }
+  body[data-page="arena"] { --page-accent: #fda4af; }
+  body[data-page="tictactoe"] { --page-accent: #67e8f9; }
+  body[data-page="members"] { --page-accent: #c4b5fd; }
 
   * {
     box-sizing: border-box;
@@ -36,12 +43,58 @@
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     border-radius: 14px;
+    transition: border-color 0.18s ease, transform 0.18s ease;
   }
 
   .panel-elevated {
     background-color: var(--bg-elevated);
     border: 1px solid var(--border-hairline);
     border-radius: 12px;
+  }
+
+  .nav-pill.is-active {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  /* Playful chaotic micro-animations */
+  @keyframes bonkWiggle {
+    0%   { transform: rotate(0deg) scale(1); }
+    20%  { transform: rotate(-9deg) scale(1.07); }
+    45%  { transform: rotate(8deg) scale(1.09); }
+    70%  { transform: rotate(-5deg) scale(1.04); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  @keyframes arenaTremor {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-5px, 3px) rotate(-0.35deg); }
+    45% { transform: translate(5px, -3px) rotate(0.35deg); }
+    70% { transform: translate(-3px, -2px) rotate(-0.2deg); }
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes cellDrop {
+    0% { opacity: 0; transform: scale(0.55) rotate(-12deg); }
+    70% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  .is-bonked {
+    animation: bonkWiggle 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .arena-stage.is-shaking {
+    animation: arenaTremor 0.24s linear;
+  }
+
+  .ttt-mark-pop {
+    animation: cellDrop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Arena wrapper: adapts cleanly in normal flow and fills landscape fullscreen */
@@ -98,9 +151,8 @@
     width: 118px;
     height: 118px;
     border-radius: 9999px;
-    background: rgba(24, 24, 27, 0.68);
+    background: rgba(24, 24, 27, 0.72);
     border: 1.5px solid rgba(255, 255, 255, 0.22);
-    backdrop-filter: blur(8px);
     touch-action: none;
     z-index: 25;
   }
@@ -111,7 +163,7 @@
 
   .joystick-zone.right {
     right: max(26px, env(safe-area-inset-right, 26px));
-    border-color: rgba(244, 63, 94, 0.45);
+    border-color: rgba(244, 63, 94, 0.5);
   }
 
   .joystick-knob {
@@ -146,16 +198,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: rgba(24, 24, 27, 0.85);
-    border: 1.5px solid rgba(251, 191, 36, 0.55);
+    background: rgba(24, 24, 27, 0.88);
+    border: 1.5px solid rgba(251, 191, 36, 0.6);
     color: #fde68a;
-    backdrop-filter: blur(8px);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
     transition: transform 0.12s ease, opacity 0.15s ease;
   }
 
   .grenade-hud-btn:active:not(:disabled) {
-    transform: scale(0.92);
+    transform: scale(0.9);
     background: rgba(245, 158, 11, 0.25);
   }
 
@@ -169,20 +220,14 @@
   .champion-screen {
     position: absolute;
     inset: 0;
-    background: rgba(9, 9, 11, 0.94);
-    backdrop-filter: blur(12px);
+    background: rgba(9, 9, 11, 0.95);
     z-index: 45;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1.25rem;
     text-align: center;
-    animation: popIn 0.28s ease-out;
-  }
-
-  @keyframes popIn {
-    from { opacity: 0; transform: scale(0.96); }
-    to { opacity: 1; transform: scale(1); }
+    animation: popIn 0.26s ease-out;
   }
 
   ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -190,54 +235,91 @@
   ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 9999px; }
 </style>
 </head>
-<body class="antialiased selection:bg-white/20 selection:text-white">
-  <!-- Minimal Top Header -->
-  <header id="top-bar" class="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/85 backdrop-blur-md">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-      <div class="flex items-center gap-2.5">
-        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-black tracking-tight text-zinc-950">
+<body data-page="squad" class="antialiased selection:bg-white/20 selection:text-white">
+  <!-- Minimal Top Header with Dedicated Page Switcher -->
+  <header id="top-bar" class="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group cursor-pointer">
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-black tracking-tight text-zinc-950 transition group-hover:-rotate-6">
           CM
         </div>
-        <span class="text-sm font-black tracking-widest uppercase text-white">COMMITTEE</span>
-      </div>
+        <div>
+          <span class="block text-sm font-black tracking-widest uppercase text-white leading-none">COMMITTEE</span>
+          <span id="pageVibeTag" class="block text-[10px] font-semibold text-zinc-500 mt-0.5">zero adult supervision</span>
+        </div>
+      </button>
 
-      <nav class="flex items-center gap-1 sm:gap-2 text-xs font-semibold text-zinc-400">
-        <a href="#squad-strip" class="rounded-lg px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition">Squad</a>
-        <a href="#arena-section" class="rounded-lg bg-white/10 px-3 py-1.5 text-white hover:bg-white/15 transition">Arena</a>
-        <a href="#tictactoe-section" class="rounded-lg px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition">Tic-Tac-Toe</a>
-        <a href="#roster-section" class="rounded-lg px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition">Members</a>
+      <nav id="mainPageNav" aria-label="Pages" class="flex items-center gap-1 sm:gap-1.5 text-xs font-semibold text-zinc-400">
+        <button type="button" data-page-target="squad"
+          class="nav-pill is-active rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          Squad
+        </button>
+        <button type="button" data-page-target="arena"
+          class="nav-pill rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          Arena
+        </button>
+        <button type="button" data-page-target="tictactoe"
+          class="nav-pill rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          Tic-Tac-Toe
+        </button>
+        <button type="button" data-page-target="members"
+          class="nav-pill rounded-lg border border-transparent px-2.5 py-1.5 hover:bg-white/5 hover:text-white transition cursor-pointer">
+          Members
+        </button>
       </nav>
 
-      <div class="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-zinc-300">
+      <div class="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-zinc-300 shrink-0">
         <span id="rtStatusDot" class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>
         <span id="rtStatusText">Ready</span>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6">
-    <!-- MAIN PAGE CHARACTER STRIP: Touch any character to play their touch sound -->
-    <section id="squad-strip" class="panel p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">The Committee</h1>
-          <p class="text-xs text-zinc-400">Tap any member to trigger their touch sound.</p>
+  <main class="mx-auto max-w-6xl px-4 py-6">
+    <!-- PAGE 1: SQUAD / MAIN CHARACTER STRIP -->
+    <section id="squad-strip" data-page-panel="squad" class="space-y-4">
+      <div class="panel p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
+          <div>
+            <div class="inline-flex items-center gap-2 rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200 mb-1.5">
+              <span>Squad Soundboard</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">The Committee</h1>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Poke the boys to trigger their touch sound and summon unhinged commentary.</p>
+          </div>
+          <div class="flex flex-col items-start sm:items-end gap-1.5">
+            <span id="activeTouchCue" class="rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
+              Poke someone to start the nonsense
+            </span>
+            <button id="chaosPokeAllBtn" type="button"
+              class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1 text-[11px] font-bold text-zinc-300 transition active:scale-95 cursor-pointer">
+              Random Gremlin Poke
+            </button>
+          </div>
         </div>
-        <span id="activeTouchCue" class="rounded-md bg-zinc-900 border border-white/10 px-2.5 py-1 text-[11px] font-medium text-zinc-400">
-          Tap a character
-        </span>
-      </div>
 
-      <div id="mainCharacterStrip" class="grid grid-cols-5 sm:grid-cols-10 gap-2.5">
-        <!-- Populated by JS with assets/characters/{id}.png -->
+        <div id="mainCharacterStrip" class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-3">
+          <!-- Populated by JS with assets/characters/{id}.png -->
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-zinc-400">
+          <span id="squadChaosLog" class="italic text-zinc-400">Nobody has been poked yet. Suspiciously quiet.</span>
+          <button type="button" data-page-target="arena"
+            class="rounded-lg bg-white hover:bg-zinc-200 px-3.5 py-1.5 text-xs font-extrabold text-zinc-950 transition active:scale-95 cursor-pointer">
+            Take It to the Arena &rarr;
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- ROOM & MULTIPLAYER SHOOTER ARENA -->
-    <section id="arena-section" class="space-y-4">
+    <!-- PAGE 2: ARENA / SQUAD ROOM & SHOOTER -->
+    <section id="arena-section" data-page-panel="arena" class="hidden space-y-4">
       <!-- Room Bar -->
       <div class="panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
+          <div class="inline-flex items-center gap-1.5 rounded-md border border-rose-300/25 bg-rose-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-200 mb-1">
+            <span>Questionable Tactics Zone</span>
+          </div>
           <h2 class="text-lg sm:text-xl font-black tracking-tight text-white">Squad Room &amp; Arena Shooter</h2>
           <p class="text-xs text-zinc-400">10-member draft &bull; Team Battle &amp; Sudden-Death FFA &bull; 100 HP &bull; 3 DMG + Grenades</p>
         </div>
@@ -246,15 +328,15 @@
           <input id="roomCodeInput" type="text" maxlength="10" placeholder="CODE"
             class="w-24 sm:w-28 rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold uppercase tracking-widest text-white placeholder:text-zinc-600 focus:border-white/40 focus:outline-none" />
           <button id="createRoomBtn" type="button"
-            class="rounded-lg bg-white hover:bg-zinc-200 px-3.5 py-2 text-xs font-extrabold text-zinc-950 transition cursor-pointer">
+            class="rounded-lg bg-white hover:bg-zinc-200 px-3.5 py-2 text-xs font-extrabold text-zinc-950 transition active:scale-95 cursor-pointer">
             Create
           </button>
           <button id="joinRoomBtn" type="button"
-            class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer">
+            class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-white transition active:scale-95 cursor-pointer">
             Join
           </button>
           <button id="leaveRoomBtn" type="button" disabled
-            class="rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-35 transition cursor-pointer">
+            class="rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-35 transition active:scale-95 cursor-pointer">
             Leave
           </button>
         </div>
@@ -287,11 +369,11 @@
 
             <div class="flex items-center gap-2">
               <button id="togglePhoneHudBtn" type="button"
-                class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-300 transition cursor-pointer">
+                class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-300 transition active:scale-95 cursor-pointer">
                 HUD: <span id="phoneHudStateText" class="text-white">Auto</span>
               </button>
               <button id="launchArenaBtn" type="button" disabled
-                class="rounded-lg bg-amber-400 hover:bg-amber-300 disabled:bg-zinc-800 disabled:text-zinc-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 transition cursor-pointer">
+                class="rounded-lg bg-amber-300 hover:bg-amber-200 disabled:bg-zinc-800 disabled:text-zinc-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 transition active:scale-95 cursor-pointer">
                 Start Match
               </button>
             </div>
@@ -306,7 +388,7 @@
               <span id="roomBadgeCode" class="rounded bg-zinc-900 border border-white/10 px-2 py-0.5 text-[11px] font-mono font-bold text-zinc-300">NO ROOM</span>
             </div>
             <div id="roomRosterList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-              <p class="text-xs text-zinc-500 py-6 text-center">Create or join a room to draft.</p>
+              <p class="text-xs text-zinc-500 py-6 text-center">Create or join a room to start the nonsense.</p>
             </div>
           </div>
 
@@ -326,11 +408,14 @@
             <span id="arenaAliveCounter" class="text-xs font-semibold text-zinc-400">
               Alive: 0
             </span>
+            <span id="arenaBanterTicker" class="hidden md:inline text-[11px] italic text-zinc-500">
+              Safety regulations ignored by default.
+            </span>
           </div>
           <div class="flex items-center gap-3 text-[11px] text-zinc-400">
             <span class="hidden sm:inline">WASD/Arrows Move &bull; Mouse Aim/Fire &bull; G / Right-Click Grenade</span>
             <button id="fullscreenToggleBtn" type="button"
-              class="rounded-md border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition cursor-pointer">
+              class="rounded-md border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition active:scale-95 cursor-pointer">
               Landscape Fullscreen
             </button>
           </div>
@@ -341,7 +426,7 @@
 
           <!-- Inset In-Arena HUD -->
           <div id="arenaTopHud" class="hud-inset-top hidden">
-            <div class="flex items-center gap-2 rounded-lg bg-zinc-950/75 border border-white/15 px-3 py-1.5 backdrop-blur-md">
+            <div class="flex items-center gap-2 rounded-lg bg-zinc-950/80 border border-white/15 px-3 py-1.5">
               <img id="hudMyAvatar" src="" alt="" onerror="this.style.display='none'" class="h-6 w-6 rounded-full object-cover" />
               <div class="text-xs font-bold text-white">
                 <span id="hudMyHp">100</span> HP
@@ -349,11 +434,11 @@
             </div>
 
             <div class="flex items-center gap-2 hud-interactive">
-              <span id="hudRoundTag" class="rounded-lg bg-zinc-950/75 border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-zinc-200 backdrop-blur-md">
+              <span id="hudRoundTag" class="rounded-lg bg-zinc-950/80 border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-zinc-200">
                 PHASE 1
               </span>
               <button id="exitFullscreenBtn" type="button"
-                class="rounded-lg bg-zinc-950/75 border border-white/15 hover:bg-zinc-800 px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 backdrop-blur-md cursor-pointer">
+                class="rounded-lg bg-zinc-950/80 border border-white/15 hover:bg-zinc-800 px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 cursor-pointer">
                 Exit
               </button>
             </div>
@@ -381,31 +466,32 @@
 
           <!-- Game Over / Champion Screen: Big Winner PNG + Auto Sound -->
           <div id="championOverlay" class="champion-screen hidden">
-            <div class="max-w-sm w-full rounded-2xl border border-amber-400/40 bg-zinc-950/95 p-6 shadow-2xl space-y-4">
-              <div class="text-[11px] font-black uppercase tracking-[0.22em] text-amber-400">
-                Last Winner
+            <div class="max-w-sm w-full rounded-2xl border border-amber-300/40 bg-zinc-950 p-6 shadow-2xl space-y-4">
+              <div class="text-[11px] font-black uppercase tracking-[0.22em] text-amber-300">
+                Last Winner Standing
               </div>
 
               <img id="championAvatar" src="" alt="Winner"
-                onerror="this.src='https://placehold.co/240x240/18181b/fbbf24?text=WIN'"
-                class="mx-auto h-40 w-40 sm:h-48 sm:w-48 rounded-2xl object-cover border-2 border-amber-400 shadow-xl shadow-amber-500/20" />
+                onerror="this.src='https://placehold.co/240x240/18181b/fde68a?text=WIN'"
+                class="mx-auto h-40 w-40 sm:h-48 sm:w-48 rounded-2xl object-cover border-2 border-amber-300 shadow-xl" />
 
               <div>
                 <h3 id="championName" class="text-2xl sm:text-3xl font-black tracking-tight text-white">—</h3>
                 <p id="championRole" class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mt-0.5">—</p>
+                <p id="championQuip" class="text-xs italic text-amber-200/80 mt-2">—</p>
               </div>
 
               <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                 <button id="replayChampionAudioBtn" type="button"
-                  class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer">
+                  class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3.5 py-2 text-xs font-bold text-white transition active:scale-95 cursor-pointer">
                   Replay Sound
                 </button>
                 <button id="playAgainBtn" type="button"
-                  class="hidden rounded-lg bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 transition cursor-pointer">
+                  class="hidden rounded-lg bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-black uppercase tracking-wider text-zinc-950 transition active:scale-95 cursor-pointer">
                   Play Again
                 </button>
                 <span id="waitingHostReplayText" class="hidden text-xs text-zinc-400">
-                  Waiting for host...
+                  Waiting for host to stop stalling...
                 </span>
               </div>
             </div>
@@ -414,46 +500,68 @@
       </div>
     </section>
 
-    <!-- ROOM TIC-TAC-TOE WITH CHARACTER TOKENS -->
-    <section id="tictactoe-section" class="panel p-4 sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-white/10">
-        <div class="flex items-center gap-3">
-          <h2 class="text-base sm:text-lg font-extrabold text-white">Room Tic-Tac-Toe</h2>
-          <div class="flex items-center gap-2 text-xs text-zinc-400">
-            <span class="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 border border-white/10 px-2 py-1">
-              <img id="tttTokenXImg" src="assets/characters/ragib.png" alt="X" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
-              <strong class="text-cyan-300">X</strong>
+    <!-- PAGE 3: ROOM TIC-TAC-TOE WITH CHARACTER TOKENS -->
+    <section id="tictactoe-section" data-page-panel="tictactoe" class="hidden">
+      <div class="panel p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+          <div>
+            <div class="inline-flex items-center gap-1.5 rounded-md border border-cyan-300/25 bg-cyan-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200 mb-1">
+              <span>High-Stakes 3x3 Beef</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-white">Room Tic-Tac-Toe</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-2 text-xs text-zinc-300 mr-1">
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 border border-white/10 px-2.5 py-1">
+                <img id="tttTokenXImg" src="assets/characters/ragib.png" alt="X" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
+                <strong class="text-cyan-300">X</strong>
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 border border-white/10 px-2.5 py-1">
+                <img id="tttTokenOImg" src="assets/characters/ali.png" alt="O" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
+                <strong class="text-rose-400">O</strong>
+              </span>
+            </div>
+
+            <span id="tttStatusText" class="rounded-lg bg-zinc-900 border border-white/10 px-3 py-1.5 text-xs font-bold text-zinc-100">
+              X's Turn
             </span>
-            <span class="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 border border-white/10 px-2 py-1">
-              <img id="tttTokenOImg" src="assets/characters/ali.png" alt="O" onerror="this.style.display='none'" class="h-4 w-4 rounded-full object-cover" />
-              <strong class="text-rose-400">O</strong>
-            </span>
+            <button id="tttResetBtn" type="button"
+              class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95 cursor-pointer">
+              Reset
+            </button>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span id="tttStatusText" class="rounded-lg bg-zinc-900 border border-white/10 px-3 py-1 text-xs font-bold text-zinc-200">
-            X's Turn
-          </span>
-          <button id="tttResetBtn" type="button"
-            class="rounded-lg border border-white/15 bg-zinc-900 hover:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white transition cursor-pointer">
-            Reset
-          </button>
-        </div>
-      </div>
-
-      <div class="flex justify-center">
-        <div id="tttBoard" class="grid grid-cols-3 gap-2 w-60 h-60">
-          <!-- 9 cells generated by JS -->
+        <div class="flex flex-col items-center gap-3 py-2">
+          <div id="tttBoard" class="grid grid-cols-3 gap-2.5 w-64 h-64 sm:w-72 sm:h-72">
+            <!-- 9 cells generated by JS -->
+          </div>
+          <p id="tttChaosCaption" class="text-xs italic text-zinc-400 text-center max-w-md">
+            Three in a row or pure mutual embarrassment.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- MINIMAL MEMBERS ROSTER -->
-    <section id="roster-section" class="panel p-4 sm:p-5 space-y-3">
-      <h2 class="text-base sm:text-lg font-extrabold text-white">Members</h2>
-      <div id="membersRosterCards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-        <!-- Populated by JS -->
+    <!-- PAGE 4: MEMBERS ROSTER -->
+    <section id="roster-section" data-page-panel="members" class="hidden">
+      <div class="panel p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+          <div>
+            <div class="inline-flex items-center gap-1.5 rounded-md border border-violet-300/25 bg-violet-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-200 mb-1">
+              <span>Certified Menace Roster</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-white">Members</h2>
+          </div>
+          <span id="memberRosterQuip" class="text-xs italic text-zinc-400">
+            Click any card to test their vocal cord integrity.
+          </span>
+        </div>
+
+        <div id="membersRosterCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- Populated by JS -->
+        </div>
       </div>
     </section>
   </main>
@@ -478,11 +586,28 @@
     }
 
     // =========================================================================
-    // 2. THE 10 COMMITTEE MEMBERS & ASSET PATHS
+    // 2. THE 10 COMMITTEE MEMBERS & ASSET PATHS + CHAOTIC QUIPS
     // =========================================================================
-    // PNGs:   assets/characters/{id}.png
-    // Sounds: assets/sounds/{id}.mp3
-    // Touch:  assets/touch-sounds/{id}.mp3
+    const CHAOTIC_QUIPS = {
+      ragib:  ['issued an unasked decree', 'checked the group chat like a hawk', 'declared martial law over snacks'],
+      ali:    ['swung first and asked zero questions', 'brought pure striker gremlin energy', 'sprinted straight into trouble'],
+      bipu:   ['squinted from across the map', 'calculated an angle nobody asked for', 'claimed it was a warning shot'],
+      nafi:   ['appeared behind you out of thin air', 'flanked the vibes', 'moved with suspicious speed'],
+      vaste:  ['shook the floorboards just standing there', 'brought heavy-duty nonsense', 'absorbed the impact like a fridge'],
+      sayzid: ['spotted nothing and called it intel', 'pinged a ghost', 'acted like the tactical radar'],
+      jahid:  ['kicked the door open sideways', 'breached first, regretted second', 'brought chaotic entry energy'],
+      billal: ['planted feet like a brick wall', 'anchored the group’s last two braincells', 'refused to budge'],
+      anam:   ['drew a diagram on a napkin', 'overthought a three-step plan', 'called an emergency committee meeting'],
+      nafiz:  ['arrived at 200% volume', 'pressed every button at once', 'blitz mode: zero brakes']
+    };
+
+    const PAGE_META = {
+      squad:     { vibe: 'zero adult supervision', title: 'COMMITTEE — The Squad' },
+      arena:     { vibe: 'grenades & questionable tactics', title: 'COMMITTEE — Squad Room & Arena' },
+      tictactoe: { vibe: 'three squares of pure pettiness', title: 'COMMITTEE — Room Tic-Tac-Toe' },
+      members:   { vibe: 'ten certified menaces', title: 'COMMITTEE — Members' }
+    };
+
     const COMMITTEE_MEMBERS = [
       { id: 'ragib',  name: 'Ragib',  role: 'Commander',  color: '#22d3ee', freq: 440 },
       { id: 'ali',    name: 'Ali',    role: 'Striker',    color: '#f43f5e', freq: 523.25 },
@@ -502,6 +627,11 @@
     }));
 
     const MEMBER_MAP = Object.fromEntries(COMMITTEE_MEMBERS.map(m => [m.id, m]));
+
+    function pickQuip(memberId) {
+      const list = CHAOTIC_QUIPS[memberId] || ['caused mild chaos'];
+      return list[Math.floor(Math.random() * list.length)];
+    }
 
     // =========================================================================
     // 3. AUDIO ENGINE (ASSET FILES + WEB AUDIO FALLBACK)
@@ -575,9 +705,15 @@
     // 4. DOM REFERENCES
     // =========================================================================
     const el = {
+      brandHomeBtn: document.getElementById('brandHomeBtn'),
+      pageVibeTag: document.getElementById('pageVibeTag'),
+      mainPageNav: document.getElementById('mainPageNav'),
+      pagePanels: Array.from(document.querySelectorAll('[data-page-panel]')),
       rtStatusDot: document.getElementById('rtStatusDot'),
       rtStatusText: document.getElementById('rtStatusText'),
       activeTouchCue: document.getElementById('activeTouchCue'),
+      chaosPokeAllBtn: document.getElementById('chaosPokeAllBtn'),
+      squadChaosLog: document.getElementById('squadChaosLog'),
       mainCharacterStrip: document.getElementById('mainCharacterStrip'),
       roomCodeInput: document.getElementById('roomCodeInput'),
       createRoomBtn: document.getElementById('createRoomBtn'),
@@ -597,6 +733,7 @@
       bracketSummaryText: document.getElementById('bracketSummaryText'),
       arenaPhasePill: document.getElementById('arenaPhasePill'),
       arenaAliveCounter: document.getElementById('arenaAliveCounter'),
+      arenaBanterTicker: document.getElementById('arenaBanterTicker'),
       fullscreenToggleBtn: document.getElementById('fullscreenToggleBtn'),
       arenaStage: document.getElementById('arenaStage'),
       arenaCanvas: document.getElementById('arenaCanvas'),
@@ -615,6 +752,7 @@
       championAvatar: document.getElementById('championAvatar'),
       championName: document.getElementById('championName'),
       championRole: document.getElementById('championRole'),
+      championQuip: document.getElementById('championQuip'),
       replayChampionAudioBtn: document.getElementById('replayChampionAudioBtn'),
       playAgainBtn: document.getElementById('playAgainBtn'),
       waitingHostReplayText: document.getElementById('waitingHostReplayText'),
@@ -622,33 +760,67 @@
       tttTokenOImg: document.getElementById('tttTokenOImg'),
       tttBoard: document.getElementById('tttBoard'),
       tttStatusText: document.getElementById('tttStatusText'),
+      tttChaosCaption: document.getElementById('tttChaosCaption'),
       tttResetBtn: document.getElementById('tttResetBtn'),
+      memberRosterQuip: document.getElementById('memberRosterQuip'),
       membersRosterCards: document.getElementById('membersRosterCards')
     };
 
-    function showBanner(msg, tone = 'info') {
-      if (!el.mpBanner) return;
-      el.mpBanner.textContent = msg;
-      el.mpBanner.classList.remove('hidden');
-      el.mpBanner.className = 'rounded-xl border px-4 py-2.5 text-xs font-medium ' + (
-        tone === 'warn'
-          ? 'border-amber-400/35 bg-amber-950/35 text-amber-200'
-          : tone === 'error'
-            ? 'border-rose-500/35 bg-rose-950/35 text-rose-200'
-            : 'border-white/15 bg-zinc-900 text-zinc-200'
-      );
+    // =========================================================================
+    // 5. DEDICATED PAGE NAVIGATION SYSTEM
+    // =========================================================================
+    const VALID_PAGES = ['squad', 'arena', 'tictactoe', 'members'];
+    let currentPage = 'squad';
+
+    function switchPage(targetPage, updateHash = true) {
+      const next = VALID_PAGES.includes(targetPage) ? targetPage : 'squad';
+      currentPage = next;
+      document.body.setAttribute('data-page', next);
+
+      const meta = PAGE_META[next];
+      if (meta) {
+        el.pageVibeTag.textContent = meta.vibe;
+        document.title = meta.title;
+      }
+
+      for (const panel of el.pagePanels) {
+        const isMatch = panel.getAttribute('data-page-panel') === next;
+        panel.classList.toggle('hidden', !isMatch);
+      }
+
+      const navBtns = el.mainPageNav.querySelectorAll('[data-page-target]');
+      for (const btn of navBtns) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-page-target') === next);
+      }
+
+      if (updateHash) {
+        try {
+          history.replaceState(null, '', `#${next}`);
+        } catch (_) {}
+      }
+
+      if (next === 'arena') {
+        resizeArenaCanvas();
+      }
     }
 
-    function setRealtimeStatus(status, label) {
-      el.rtStatusText.textContent = label;
-      el.rtStatusDot.className = 'h-1.5 w-1.5 rounded-full ' + (
-        status === 'connected' ? 'bg-emerald-400' :
-        status === 'error' ? 'bg-rose-500' : 'bg-amber-400'
-      );
-    }
+    document.addEventListener('click', (e) => {
+      const targetBtn = e.target.closest('[data-page-target]');
+      if (targetBtn) {
+        e.preventDefault();
+        switchPage(targetBtn.getAttribute('data-page-target'));
+      }
+    });
+
+    el.brandHomeBtn.addEventListener('click', () => switchPage('squad'));
+
+    window.addEventListener('hashchange', () => {
+      const h = (location.hash || '').replace(/^#/, '').toLowerCase();
+      if (VALID_PAGES.includes(h)) switchPage(h, false);
+    });
 
     // =========================================================================
-    // 5. ROOM, PRESENCE & ARENA STATE
+    // 6. ROOM, PRESENCE & ARENA STATE
     // =========================================================================
     const localPeerId = 'peer_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
     const localDisplayName = 'OP-' + Math.floor(100 + Math.random() * 900);
@@ -658,6 +830,7 @@
     let presenceRoster = [];
     let isHost = false;
     let hostPeerId = null;
+    let isLocalOfflineRoom = false;
 
     const ARENA_W = 1000;
     const ARENA_H = 560;
@@ -681,16 +854,18 @@
       phase: 0,
       mode: 'NONE',    // 'TEAM' | 'FFA' | 'NONE'
       roundStartedAt: 0,
-      players: {},     // peerId -> { ..., lastGrenadeAt }
+      players: {},
       bullets: [],
-      grenades: [],    // { id, ownerId, team, memberId, x, y, vx, vy, thrownAt, explodeAt }
-      explosions: [],  // { id, x, y, radius, createdAt }
+      grenades: [],
+      explosions: [],
       champion: null
     };
 
     let lastChampionAnnouncedPeerId = null;
     let localGrenadeRequested = false;
     let localLastGrenadeSentAt = 0;
+    let floatingPopups = [];
+    let lastExplosionSeenCount = 0;
 
     // Input state
     const keysPressed = Object.create(null);
@@ -703,11 +878,50 @@
     let tttState = {
       board: Array(9).fill(null),
       turn: 'X',
-      winner: null
+      winner: null,
+      lastMoveIdx: null
     };
 
+    function showBanner(msg, tone = 'info') {
+      if (!el.mpBanner) return;
+      el.mpBanner.textContent = msg;
+      el.mpBanner.classList.remove('hidden');
+      el.mpBanner.className = 'rounded-xl border px-4 py-2.5 text-xs font-medium ' + (
+        tone === 'warn'
+          ? 'border-amber-400/35 bg-amber-950/35 text-amber-200'
+          : tone === 'error'
+            ? 'border-rose-500/35 bg-rose-950/35 text-rose-200'
+            : 'border-white/15 bg-zinc-900 text-zinc-200'
+      );
+    }
+
+    function setRealtimeStatus(status, label) {
+      el.rtStatusText.textContent = label;
+      el.rtStatusDot.className = 'h-1.5 w-1.5 rounded-full ' + (
+        status === 'connected' ? 'bg-emerald-400' :
+        status === 'error' ? 'bg-rose-500' : 'bg-amber-400'
+      );
+    }
+
+    function triggerArenaShake() {
+      if (!el.arenaStage) return;
+      el.arenaStage.classList.remove('is-shaking');
+      void el.arenaStage.offsetWidth;
+      el.arenaStage.classList.add('is-shaking');
+    }
+
+    function spawnFloatingPopup(x, y, text, color = '#fafafa') {
+      floatingPopups.push({
+        x,
+        y,
+        text,
+        color,
+        createdAt: Date.now()
+      });
+    }
+
     // =========================================================================
-    // 6. MAIN CHARACTER STRIP, DRAFT GRID, ROSTER & MEMBERS RENDER
+    // 7. MAIN CHARACTER STRIP, DRAFT GRID, ROSTER & MEMBERS RENDER
     // =========================================================================
     function getDraftedMap() {
       const map = {};
@@ -729,29 +943,46 @@
       return sorted[0].peerId;
     }
 
+    function pokeMemberCard(m, cardEl) {
+      playTouchSound(m.id);
+      const quip = pickQuip(m.id);
+      el.activeTouchCue.textContent = `${m.name} · ${m.role}`;
+      el.squadChaosLog.textContent = `${m.name} ${quip}.`;
+      if (cardEl) {
+        cardEl.classList.remove('is-bonked');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('is-bonked');
+      }
+    }
+
     function renderMainCharacterStrip() {
       el.mainCharacterStrip.innerHTML = '';
       for (const m of COMMITTEE_MEMBERS) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'group flex flex-col items-center rounded-xl border border-white/10 bg-zinc-900/80 hover:border-white/30 p-2 transition active:scale-95 cursor-pointer';
+        btn.dataset.memberId = m.id;
+        btn.className = 'group flex flex-col items-center rounded-xl border border-white/10 bg-zinc-900/80 hover:border-white/30 hover:bg-zinc-900 p-3 transition cursor-pointer';
         btn.innerHTML = `
           <img src="${m.avatar}" alt="${m.name}"
             onerror="this.src='https://placehold.co/96x96/18181b/ffffff?text=${m.name[0]}'"
-            class="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border border-white/10 mb-1.5" />
-          <span class="text-[11px] font-bold text-zinc-200 group-hover:text-white truncate w-full text-center">${m.name}</span>
+            class="h-14 w-14 sm:h-16 sm:w-16 rounded-xl object-cover border border-white/10 mb-2 transition group-hover:scale-105" />
+          <span class="text-xs font-extrabold text-zinc-100 group-hover:text-white truncate w-full text-center">${m.name}</span>
+          <span class="text-[10px] font-semibold text-zinc-500 group-hover:text-zinc-300 truncate w-full text-center mt-0.5">${m.role}</span>
         `;
 
-        const triggerTouch = (e) => {
+        btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
-          playTouchSound(m.id);
-          el.activeTouchCue.textContent = `${m.name} · touch sound`;
-        };
-
-        btn.addEventListener('pointerdown', triggerTouch);
+          pokeMemberCard(m, btn);
+        });
         el.mainCharacterStrip.appendChild(btn);
       }
     }
+
+    el.chaosPokeAllBtn.addEventListener('click', () => {
+      const pick = COMMITTEE_MEMBERS[Math.floor(Math.random() * COMMITTEE_MEMBERS.length)];
+      const cardEl = el.mainCharacterStrip.querySelector(`[data-member-id="${pick.id}"]`);
+      pokeMemberCard(pick, cardEl);
+    });
 
     function renderDraftAndLobby() {
       hostPeerId = computeHostPeerId();
@@ -768,12 +999,10 @@
       el.roomBadgeCode.textContent = currentRoomCode || 'NO ROOM';
       el.leaveRoomBtn.disabled = !currentRoomCode;
 
-      // Update Tic-Tac-Toe X/O character tokens if drafted
       const playersArr = Object.values(draftedMap);
       if (playersArr[0]) el.tttTokenXImg.src = MEMBER_MAP[playersArr[0].memberId].avatar;
       if (playersArr[1]) el.tttTokenOImg.src = MEMBER_MAP[playersArr[1].memberId].avatar;
 
-      // Draft Grid
       el.characterDraftGrid.innerHTML = '';
       for (const m of COMMITTEE_MEMBERS) {
         const owner = draftedMap[m.id];
@@ -810,9 +1039,8 @@
         el.characterDraftGrid.appendChild(btn);
       }
 
-      // Roster List
       if (!currentRoomCode) {
-        el.roomRosterList.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Create or join a room to draft.</p>`;
+        el.roomRosterList.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Create or join a room to start the nonsense.</p>`;
       } else if (!presenceRoster.length) {
         el.roomRosterList.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Syncing squad...</p>`;
       } else {
@@ -828,7 +1056,7 @@
                 onerror="this.style.display='none'"
                 class="h-6 w-6 rounded-md object-cover border border-white/10 shrink-0" />
               <span class="font-bold text-white truncate">${m ? m.name : p.name}</span>
-              ${p.peerId === hostPeerId ? '<span class="rounded bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">HOST</span>' : ''}
+              ${p.peerId === hostPeerId ? '<span class="rounded bg-amber-300/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">HOST</span>' : ''}
             </div>
             <span class="text-[11px] font-semibold text-zinc-400 shrink-0">
               ${aPlayer ? (aPlayer.alive ? `${aPlayer.team} · ${Math.ceil(aPlayer.hp)}HP` : 'OUT') : (m ? 'READY' : 'DRAFTING')}
@@ -877,25 +1105,29 @@
       for (const m of COMMITTEE_MEMBERS) {
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'flex items-center gap-2.5 rounded-xl border border-white/10 bg-zinc-900/70 hover:border-white/25 p-2.5 text-left transition cursor-pointer';
+        card.className = 'flex items-center gap-3 rounded-xl border border-white/10 bg-zinc-900/75 hover:border-white/25 hover:bg-zinc-900 p-3 text-left transition cursor-pointer';
         card.innerHTML = `
           <img src="${m.avatar}" alt="${m.name}"
             onerror="this.src='https://placehold.co/64x64/18181b/ffffff?text=${m.name[0]}'"
-            class="h-10 w-10 rounded-lg object-cover border border-white/10 shrink-0" />
+            class="h-11 w-11 rounded-lg object-cover border border-white/10 shrink-0" />
           <div class="min-w-0">
             <div class="text-xs font-extrabold text-white truncate">${m.name}</div>
-            <div class="text-[11px] text-zinc-400 truncate">${m.role}</div>
+            <div class="text-[11px] font-semibold text-zinc-400 truncate">${m.role}</div>
           </div>
         `;
         card.addEventListener('click', () => {
           playTouchSound(m.id);
+          el.memberRosterQuip.textContent = `${m.name} (${m.role}) ${pickQuip(m.id)}.`;
+          card.classList.remove('is-bonked');
+          void card.offsetWidth;
+          card.classList.add('is-bonked');
         });
         el.membersRosterCards.appendChild(card);
       }
     }
 
     // =========================================================================
-    // 7. SUPABASE REALTIME ROOM & BROADCAST SYNC
+    // 8. SUPABASE REALTIME ROOM & BROADCAST SYNC
     // =========================================================================
     function syncPresenceState() {
       if (!roomChannel) return;
@@ -930,23 +1162,23 @@
 
     async function selectMemberCharacter(memberId) {
       if (!currentRoomCode) {
-        showBanner('Create or join a room first.', 'warn');
+        showBanner('Create or join a room first before locking a menace.', 'warn');
         return;
       }
       if (arenaState.status === 'ACTIVE') {
-        showBanner('Cannot switch operative during an active match.', 'warn');
+        showBanner('Match is live—no mid-fight character swaps.', 'warn');
         return;
       }
 
       const draftedMap = getDraftedMap();
       const owner = draftedMap[memberId];
       if (owner && owner.peerId !== localPeerId) {
-        showBanner(`${MEMBER_MAP[memberId].name} is already locked by ${owner.name}.`, 'warn');
+        showBanner(`${MEMBER_MAP[memberId].name} is already claimed by ${owner.name}. Pick another.`, 'warn');
         return;
       }
 
       const me = getLocalPresenceEntry();
-      if (roomChannel) {
+      if (roomChannel && !isLocalOfflineRoom) {
         try {
           await roomChannel.track({
             peerId: localPeerId,
@@ -960,6 +1192,22 @@
       } else {
         const idx = presenceRoster.findIndex(p => p.peerId === localPeerId);
         if (idx >= 0) presenceRoster[idx].memberId = memberId;
+
+        // In Canvas / local offline fallback mode, auto-assign a rival bot if needed so user can test matches immediately
+        if (isLocalOfflineRoom) {
+          presenceRoster = presenceRoster.filter(p => !p.isLocalBot);
+          const availableBots = COMMITTEE_MEMBERS.filter(m => m.id !== memberId);
+          const botPick = availableBots[Math.floor(Math.random() * availableBots.length)];
+          if (botPick) {
+            presenceRoster.push({
+              peerId: 'local_bot_' + botPick.id,
+              name: `${botPick.name} (BOT)`,
+              memberId: botPick.id,
+              joinedAt: Date.now() + 50,
+              isLocalBot: true
+            });
+          }
+        }
         renderDraftAndLobby();
       }
     }
@@ -978,6 +1226,7 @@
       presenceRoster = [];
       isHost = false;
       hostPeerId = null;
+      isLocalOfflineRoom = false;
       arenaState = {
         status: 'LOBBY',
         phase: 0,
@@ -995,10 +1244,23 @@
       renderDraftAndLobby();
     }
 
+    function activateLocalFallbackRoom(code, reasonMsg) {
+      if (roomChannel && supabaseClient) {
+        try {
+          supabaseClient.removeChannel(roomChannel);
+        } catch (_) {}
+      }
+      roomChannel = null;
+      isLocalOfflineRoom = true;
+      setRealtimeStatus('ready', `${code} (Local)`);
+      showBanner(reasonMsg, 'warn');
+      renderDraftAndLobby();
+    }
+
     async function connectToRoom(rawCode, isCreating) {
       const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
       if (!code || code.length < 2) {
-        showBanner('Enter a room code (at least 2 chars).', 'warn');
+        showBanner('Type a room code (at least 2 chars) or hit Create.', 'warn');
         return;
       }
 
@@ -1013,98 +1275,140 @@
       renderDraftAndLobby();
 
       if (!supabaseClient) {
-        setRealtimeStatus('error', 'Offline');
-        showBanner('Supabase unavailable; running local preview.', 'error');
+        activateLocalFallbackRoom(code, `Room ${code} running in Local Sandbox mode.`);
         return;
       }
 
-      const channel = supabaseClient.channel(`committee-room-${code}`, {
-        config: {
-          presence: { key: localPeerId },
-          broadcast: { self: false }
-        }
-      });
+      try {
+        const channel = supabaseClient.channel(`committee-room-${code}`, {
+          config: {
+            presence: { key: localPeerId },
+            broadcast: { self: false }
+          }
+        });
 
-      channel.on('presence', { event: 'sync' }, syncPresenceState);
-      channel.on('presence', { event: 'join' }, ({ newPresences }) => {
-        syncPresenceState();
-        if (Array.isArray(newPresences)) {
-          for (const p of newPresences) {
-            if (p && p.memberId && MEMBER_MAP[p.memberId] && p.peerId !== localPeerId) {
-              playTouchSound(p.memberId);
+        channel.on('presence', { event: 'sync' }, syncPresenceState);
+        channel.on('presence', { event: 'join' }, ({ newPresences }) => {
+          syncPresenceState();
+          if (Array.isArray(newPresences)) {
+            for (const p of newPresences) {
+              if (p && p.memberId && MEMBER_MAP[p.memberId] && p.peerId !== localPeerId) {
+                playTouchSound(p.memberId);
+              }
             }
           }
-        }
-      });
-      channel.on('presence', { event: 'leave' }, syncPresenceState);
+        });
+        channel.on('presence', { event: 'leave' }, syncPresenceState);
 
-      channel.on('broadcast', { event: 'arena_state' }, ({ payload }) => {
-        if (!payload || !payload.state) return;
-        if (!isHost || payload.fromPeerId !== localPeerId) {
-          const prevStatus = arenaState.status;
-          const prevChampId = arenaState.champion ? arenaState.champion.peerId : null;
-          arenaState = payload.state;
-          if (prevStatus !== 'ACTIVE' && arenaState.status === 'ACTIVE') {
-            enterLandscapeFullscreen();
+        channel.on('broadcast', { event: 'arena_state' }, ({ payload }) => {
+          if (!payload || !payload.state) return;
+          if (!isHost || payload.fromPeerId !== localPeerId) {
+            const prevStatus = arenaState.status;
+            const prevChampId = arenaState.champion ? arenaState.champion.peerId : null;
+            const prevExLen = (arenaState.explosions || []).length;
+            arenaState = payload.state;
+            if ((arenaState.explosions || []).length > prevExLen || (arenaState.explosions || []).length !== lastExplosionSeenCount) {
+              if ((arenaState.explosions || []).length > 0) {
+                triggerArenaShake();
+                for (const ex of arenaState.explosions) {
+                  spawnFloatingPopup(ex.x, ex.y - 12, 'BOOM!', '#fbbf24');
+                }
+              }
+              lastExplosionSeenCount = (arenaState.explosions || []).length;
+            }
+            if (prevStatus !== 'ACTIVE' && arenaState.status === 'ACTIVE') {
+              enterLandscapeFullscreen();
+            }
+            handleArenaStateSideEffects(prevChampId);
+            renderDraftAndLobby();
           }
-          handleArenaStateSideEffects(prevChampId);
-          renderDraftAndLobby();
-        }
-      });
+        });
 
-      channel.on('broadcast', { event: 'player_input' }, ({ payload }) => {
-        if (!isHost || !payload || !payload.peerId) return;
-        const p = arenaState.players[payload.peerId];
-        if (!p || !p.alive || p.team === 'SPECTATOR') return;
-        const now = Date.now();
-        p.vx = Number(payload.vx) || 0;
-        p.vy = Number(payload.vy) || 0;
-        if (typeof payload.aimAngle === 'number' && Number.isFinite(payload.aimAngle)) {
-          p.aimAngle = payload.aimAngle;
-        }
-        if (payload.wantFire) {
-          trySpawnBulletForPlayer(p, now);
-        }
-        if (payload.wantGrenade) {
-          tryThrowGrenadeForPlayer(p, now);
-        }
-      });
+        channel.on('broadcast', { event: 'player_input' }, ({ payload }) => {
+          if (!isHost || !payload || !payload.peerId) return;
+          const p = arenaState.players[payload.peerId];
+          if (!p || !p.alive || p.team === 'SPECTATOR') return;
+          const now = Date.now();
+          p.vx = Number(payload.vx) || 0;
+          p.vy = Number(payload.vy) || 0;
+          if (typeof payload.aimAngle === 'number' && Number.isFinite(payload.aimAngle)) {
+            p.aimAngle = payload.aimAngle;
+          }
+          if (payload.wantFire) {
+            trySpawnBulletForPlayer(p, now);
+          }
+          if (payload.wantGrenade) {
+            tryThrowGrenadeForPlayer(p, now);
+          }
+        });
 
-      channel.on('broadcast', { event: 'ttt_state' }, ({ payload }) => {
-        if (payload && payload.ttt) {
-          tttState = payload.ttt;
-          renderTicTacToe();
-        }
-      });
+        channel.on('broadcast', { event: 'ttt_state' }, ({ payload }) => {
+          if (payload && payload.ttt) {
+            tttState = payload.ttt;
+            renderTicTacToe();
+          }
+        });
 
-      channel.subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          setRealtimeStatus('connected', code);
-          showBanner(
-            isCreating
-              ? `Room ${code} created. Pick your operative.`
-              : `Joined room ${code}. Pick an available operative.`,
-            'info'
-          );
-          try {
-            await channel.track({
-              peerId: localPeerId,
-              name: localDisplayName,
-              memberId: null,
-              joinedAt: myJoinedAt
-            });
-          } catch (_) {}
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setRealtimeStatus('error', 'Error');
-          showBanner(`Room ${code} connection failed (${status}).`, 'error');
-        }
-      });
+        roomChannel = channel;
 
-      roomChannel = channel;
+        const subResult = channel.subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            isLocalOfflineRoom = false;
+            setRealtimeStatus('connected', code);
+            showBanner(
+              isCreating
+                ? `Room ${code} opened. Lock in your operative.`
+                : `Slid into room ${code}. Claim an operative.`,
+              'info'
+            );
+            try {
+              await channel.track({
+                peerId: localPeerId,
+                name: localDisplayName,
+                memberId: null,
+                joinedAt: myJoinedAt
+              });
+            } catch (_) {}
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            activateLocalFallbackRoom(
+              code,
+              `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+            );
+          }
+        });
+
+        if (subResult && typeof subResult.catch === 'function') {
+          subResult.catch(() => {
+            activateLocalFallbackRoom(
+              code,
+              `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+            );
+          });
+        }
+      } catch (err) {
+        activateLocalFallbackRoom(
+          code,
+          `Realtime WebSocket blocked in this preview — Room ${code} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+        );
+      }
     }
 
+    // Catch any async WebSocket rejection thrown internally by Supabase Realtime inside sandboxed iframes
+    window.addEventListener('unhandledrejection', (event) => {
+      const msg = event && event.reason ? String(event.reason.message || event.reason) : '';
+      if (msg.includes('WebSocket not available') || msg.includes('realtime/v1/websocket')) {
+        event.preventDefault();
+        if (currentRoomCode && !isLocalOfflineRoom) {
+          activateLocalFallbackRoom(
+            currentRoomCode,
+            `Canvas blocks WebSockets — Room ${currentRoomCode} switched to Local Sandbox (pick a character to spawn a sparring bot).`
+          );
+        }
+      }
+    });
+
     function broadcastArenaState() {
-      if (!roomChannel || !isHost) return;
+      if (!roomChannel || !isHost || isLocalOfflineRoom) return;
       roomChannel.send({
         type: 'broadcast',
         event: 'arena_state',
@@ -1113,7 +1417,7 @@
     }
 
     function broadcastLocalInput(vx, vy, aimAngle, wantFire, wantGrenade) {
-      if (!roomChannel || !currentRoomCode || arenaState.status !== 'ACTIVE') return;
+      if (!roomChannel || !currentRoomCode || arenaState.status !== 'ACTIVE' || isLocalOfflineRoom) return;
       roomChannel.send({
         type: 'broadcast',
         event: 'player_input',
@@ -1122,7 +1426,7 @@
     }
 
     // =========================================================================
-    // 8. FULLSCREEN LANDSCAPE HELPER
+    // 9. FULLSCREEN LANDSCAPE HELPER
     // =========================================================================
     async function enterLandscapeFullscreen() {
       try {
@@ -1167,7 +1471,7 @@
     el.exitFullscreenBtn.addEventListener('click', exitLandscapeFullscreen);
 
     // =========================================================================
-    // 9. MULTI-PHASE ELIMINATION & GRENADE + BULLET SIMULATION
+    // 10. MULTI-PHASE ELIMINATION & GRENADE + BULLET SIMULATION
     // =========================================================================
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -1181,7 +1485,7 @@
     function startPhase1TeamBattle() {
       const draftedPlayers = presenceRoster.filter(p => p.memberId && MEMBER_MAP[p.memberId]);
       if (draftedPlayers.length < 2) {
-        showBanner('At least 2 players must lock a character to start.', 'warn');
+        showBanner('Need at least 2 locked-in menaces to start.', 'warn');
         return;
       }
 
@@ -1252,6 +1556,8 @@
         explosions: [],
         champion: null
       };
+      floatingPopups = [];
+      lastExplosionSeenCount = 0;
       lastChampionAnnouncedPeerId = null;
       el.championOverlay.classList.add('hidden');
 
@@ -1369,6 +1675,7 @@
         el.championAvatar.src = m.avatar;
         el.championName.textContent = m.name;
         el.championRole.textContent = m.role;
+        el.championQuip.textContent = `${m.name} ${pickQuip(m.id)} to take the dub.`;
         el.championOverlay.classList.remove('hidden');
 
         if (isHost) {
@@ -1443,6 +1750,7 @@
         thrownAt: nowMs,
         explodeAt: nowMs + GRENADE_FLIGHT_MS
       });
+      spawnFloatingPopup(p.x, p.y - 28, 'GRENADE!', '#fde68a');
     }
 
     function stepHostSimulation(nowMs) {
@@ -1460,9 +1768,26 @@
         if (inp.wantGrenade) tryThrowGrenadeForPlayer(hostEntity, nowMs);
       }
 
-      // Move players
+      // Move players (and steer local sandbox bot if present)
       for (const p of Object.values(arenaState.players)) {
         if (!p.alive || p.team === 'SPECTATOR') continue;
+        if (p.peerId && p.peerId.startsWith('local_bot_')) {
+          const target = Object.values(arenaState.players).find(
+            other => other.alive && other.peerId !== p.peerId && other.team !== 'SPECTATOR' && (arenaState.mode === 'FFA' || other.team !== p.team)
+          );
+          if (target) {
+            const dx = target.x - p.x;
+            const dy = target.y - p.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            p.aimAngle = Math.atan2(dy, dx);
+            const strafe = Math.sin(nowMs / 550) * 0.65;
+            const approach = dist > 230 ? 0.65 : dist < 130 ? -0.45 : 0;
+            p.vx = (dx / dist) * approach - (dy / dist) * strafe;
+            p.vy = (dy / dist) * approach + (dx / dist) * strafe;
+            if (dist < 440) trySpawnBulletForPlayer(p, nowMs);
+            if (dist < 320 && Math.random() < 0.02) tryThrowGrenadeForPlayer(p, nowMs);
+          }
+        }
         const mag = Math.hypot(p.vx || 0, p.vy || 0);
         const nx = mag > 1 ? (p.vx / mag) : (p.vx || 0);
         const ny = mag > 1 ? (p.vy / mag) : (p.vy || 0);
@@ -1488,8 +1813,13 @@
 
           if (Math.hypot(target.x - b.x, target.y - b.y) <= PLAYER_RADIUS + BULLET_RADIUS) {
             target.hp = Math.max(0, target.hp - BULLET_DAMAGE);
+            spawnFloatingPopup(target.x, target.y - 24, `-${BULLET_DAMAGE}`, '#fda4af');
             hit = true;
-            if (target.hp <= 0) target.alive = false;
+            if (target.hp <= 0) {
+              target.alive = false;
+              triggerArenaShake();
+              spawnFloatingPopup(target.x, target.y - 36, 'BONKED!', '#f43f5e');
+            }
             break;
           }
         }
@@ -1500,7 +1830,6 @@
       // Move & detonate grenades
       const activeGrenades = [];
       for (const g of arenaState.grenades) {
-        // Friction as grenade slides
         const damping = Math.pow(0.25, dt);
         g.vx *= damping;
         g.vy *= damping;
@@ -1515,6 +1844,8 @@
             radius: GRENADE_BLAST_RADIUS,
             createdAt: nowMs
           });
+          triggerArenaShake();
+          spawnFloatingPopup(g.x, g.y - 14, 'KABOOM!', '#fbbf24');
 
           for (const target of Object.values(arenaState.players)) {
             if (!target.alive || target.team === 'SPECTATOR') continue;
@@ -1527,7 +1858,11 @@
               const falloff = Math.max(0.35, 1 - (dist / (GRENADE_BLAST_RADIUS + PLAYER_RADIUS)));
               const dmg = Math.max(8, Math.round(GRENADE_MAX_DAMAGE * falloff));
               target.hp = Math.max(0, target.hp - dmg);
-              if (target.hp <= 0) target.alive = false;
+              spawnFloatingPopup(target.x, target.y - 26, `-${dmg} BLAST`, '#fbbf24');
+              if (target.hp <= 0) {
+                target.alive = false;
+                spawnFloatingPopup(target.x, target.y - 40, 'VAPORIZED!', '#f43f5e');
+              }
             }
           }
         } else {
@@ -1584,7 +1919,7 @@
     }
 
     // =========================================================================
-    // 10. CONTROLS (KEYBOARD, MOUSE, DUAL JOYSTICKS & GRENADE HUD)
+    // 11. CONTROLS (KEYBOARD, MOUSE, DUAL JOYSTICKS & GRENADE HUD)
     // =========================================================================
     function isTouchDevice() {
       return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -1798,7 +2133,7 @@
     }, 50);
 
     // =========================================================================
-    // 11. CANVAS RENDERER (USING assets/characters/{id}.png)
+    // 12. CANVAS RENDERER (USING assets/characters/{id}.png + POPUPS)
     // =========================================================================
     const ctx2d = el.arenaCanvas.getContext('2d');
     const avatarCache = new Map();
@@ -1843,13 +2178,13 @@
       }
 
       if (arenaState.status === 'LOBBY') {
-        ctx2d.fillStyle = 'rgba(250, 250, 250, 0.8)';
+        ctx2d.fillStyle = 'rgba(250, 250, 250, 0.85)';
         ctx2d.font = '800 20px Inter, sans-serif';
         ctx2d.textAlign = 'center';
         ctx2d.fillText('DRAFT OPERATIVES & START MATCH', ARENA_W / 2, ARENA_H / 2 - 6);
-        ctx2d.fillStyle = 'rgba(161, 161, 170, 0.8)';
+        ctx2d.fillStyle = 'rgba(161, 161, 170, 0.85)';
         ctx2d.font = '500 13px Inter, sans-serif';
-        ctx2d.fillText('100 HP · 3 DMG Rounds · Explosive Grenades', ARENA_W / 2, ARENA_H / 2 + 18);
+        ctx2d.fillText('100 HP · 3 DMG Rounds · Explosive Grenades · Zero Mercy', ARENA_W / 2, ARENA_H / 2 + 18);
       }
 
       // Draw grenades
@@ -1941,8 +2276,21 @@
         ctx2d.fillStyle = '#fafafa';
         ctx2d.font = '700 11px Inter, sans-serif';
         ctx2d.textAlign = 'center';
-        ctx2d.fillText(p.peerId === localPeerId ? `${m.name}` : m.name, 0, -PLAYER_RADIUS - 18);
+        ctx2d.fillText(p.peerId === localPeerId ? `${m.name} (YOU)` : m.name, 0, -PLAYER_RADIUS - 18);
 
+        ctx2d.restore();
+      }
+
+      // Draw playful floating popups
+      floatingPopups = floatingPopups.filter(pop => now - pop.createdAt < 750);
+      for (const pop of floatingPopups) {
+        const age = (now - pop.createdAt) / 750;
+        ctx2d.save();
+        ctx2d.globalAlpha = Math.max(0, 1 - age);
+        ctx2d.font = '900 12px Inter, sans-serif';
+        ctx2d.textAlign = 'center';
+        ctx2d.fillStyle = pop.color;
+        ctx2d.fillText(pop.text, pop.x, pop.y - age * 26);
         ctx2d.restore();
       }
 
@@ -1952,7 +2300,7 @@
     requestAnimationFrame(drawArenaFrame);
 
     // =========================================================================
-    // 12. TIC-TAC-TOE
+    // 13. TIC-TAC-TOE WITH CHARACTER TOKENS & CHAOTIC FEEDBACK
     // =========================================================================
     const TTT_WINS = [
       [0, 1, 2], [3, 4, 5], [6, 7, 8],
@@ -1972,18 +2320,36 @@
       el.tttBoard.innerHTML = '';
       for (let i = 0; i < 9; i++) {
         const val = tttState.board[i];
+        const isLastMove = tttState.lastMoveIdx === i;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `rounded-xl border border-white/10 bg-zinc-900 hover:bg-zinc-800 text-2xl font-black flex items-center justify-center transition cursor-pointer ${
+        btn.className = `rounded-xl border border-white/10 bg-zinc-900 hover:bg-zinc-800 text-2xl sm:text-3xl font-black flex items-center justify-center transition cursor-pointer ${
           val === 'X' ? 'text-cyan-300' : val === 'O' ? 'text-rose-400' : 'text-zinc-600'
-        }`;
-        btn.textContent = val || '';
+        } ${isLastMove ? 'ring-1 ring-white/30' : ''}`;
+
+        if (val) {
+          const span = document.createElement('span');
+          span.textContent = val;
+          if (isLastMove) span.className = 'ttt-mark-pop';
+          btn.appendChild(span);
+        }
+
         btn.addEventListener('click', () => {
+          ensureAudioContext();
           if (tttState.board[i] || tttState.winner) return;
           tttState.board[i] = tttState.turn;
+          tttState.lastMoveIdx = i;
+          playSynthTone(tttState.turn === 'X' ? 'ragib' : 'ali', tttState.turn === 'O');
           const res = evaluateTicTacToe(tttState.board);
-          if (res) tttState.winner = res;
-          else tttState.turn = tttState.turn === 'X' ? 'O' : 'X';
+          if (res) {
+            tttState.winner = res;
+            el.tttChaosCaption.textContent = res === 'DRAW'
+              ? 'Complete stalemate. Nobody’s getting bragging rights.'
+              : `${res} bullied the grid into submission.`;
+          } else {
+            tttState.turn = tttState.turn === 'X' ? 'O' : 'X';
+            el.tttChaosCaption.textContent = `Square #${i + 1} claimed. Your move, ${tttState.turn}.`;
+          }
           renderTicTacToe();
           if (roomChannel && currentRoomCode) {
             roomChannel.send({ type: 'broadcast', event: 'ttt_state', payload: { ttt: tttState } }).catch(() => {});
@@ -1998,7 +2364,8 @@
     }
 
     el.tttResetBtn.addEventListener('click', () => {
-      tttState = { board: Array(9).fill(null), turn: 'X', winner: null };
+      tttState = { board: Array(9).fill(null), turn: 'X', winner: null, lastMoveIdx: null };
+      el.tttChaosCaption.textContent = 'Board wiped clean. Try not to fumble.';
       renderTicTacToe();
       if (roomChannel && currentRoomCode) {
         roomChannel.send({ type: 'broadcast', event: 'ttt_state', payload: { ttt: tttState } }).catch(() => {});
@@ -2006,7 +2373,7 @@
     });
 
     // =========================================================================
-    // 13. INITIALIZATION
+    // 14. INITIALIZATION
     // =========================================================================
     el.createRoomBtn.addEventListener('click', () => {
       ensureAudioContext();
@@ -2039,6 +2406,9 @@
     el.playAgainBtn.addEventListener('click', () => {
       if (isHost) returnRoomToLobby();
     });
+
+    const initialHash = (location.hash || '').replace(/^#/, '').toLowerCase();
+    switchPage(VALID_PAGES.includes(initialHash) ? initialHash : 'squad', false);
 
     renderMainCharacterStrip();
     renderStaticMembersRoster();

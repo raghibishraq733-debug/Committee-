@@ -274,7 +274,7 @@ $('copy').onclick=()=>{try{navigator.clipboard.writeText(room)}catch(_){}banner(
 window.addEventListener('unhandledrejection',e=>{const m=String(e.reason&&e.reason.message||e.reason||'');if(/WebSocket|realtime/i.test(m)){e.preventDefault();room&&!offline&&goOffline('Realtime unavailable — Local mode.')}});
 
 /* ---------- ARENA WORLD ---------- */
-const PR=18,HP=100,SPD=235,BSP=640,BDMG=9,FCD=135,GCD=1000,GMAX=5,DCD=1600,PKMAX=4;
+const PR=18,HP=200,BSK=.8,SPD=235,BSP=640,BDMG=9,FCD=135,GCD=1000,GMAX=5,DCD=1600,PKMAX=4;
 const OBS_LIFE=4; // obstacle durability multiplier (400%)
 const PK={med:['+HP','#5c8374'],gren:['+2G','#4a6fa5'],rapid:['RAPID','#d97706'],shield:['SHLD','#6d72a8'],speed:['SPD','#8e6699']};
 function obstacles(){const h=260*OBS_LIFE,bh=60*OBS_LIFE,mk=(id,x,y,w,hh,k)=>({id,x,y,w,h:hh,hp:k==='barrel'?bh:h,max:k==='barrel'?bh:h,k});
@@ -307,7 +307,7 @@ function startLoop(){if(loop)return;lastT=Date.now();loop=setInterval(()=>step(D
 function stopLoop(){clearInterval(loop);loop=null}
 const alive=()=>Object.values(S.p).filter(p=>p.alive);
 function score(p,pts,t){if(!p)return;p.cb=t-p.lh<2400?Math.min(8,p.cb+1):1;p.lh=t;p.sc+=Math.round(pts*(1+(p.cb-1)*.25));if(p.id===me.id&&p.sc>best){best=p.sc;store.set('cm_best',best)}}
-function shoot(p,t){if(!p.alive||t-p.sh<(p.boost>t?FCD*.6:FCD))return;p.sh=t;const mx=p.x+Math.cos(p.aim)*(PR+10),my=p.y+Math.sin(p.aim)*(PR+10);
+function shoot(p,t){if(!p.alive||t-p.sh<(p.boost>t?FCD*.6:FCD)/(p.bot?BSK:1))return;p.sh=t;const mx=p.x+Math.cos(p.aim)*(PR+10),my=p.y+Math.sin(p.aim)*(PR+10);
   ev({t:'shot',x:mx,y:my,a:p.aim,o:p.id});S.b.push({o:p.id,tm:p.team,x:mx,y:my,vx:Math.cos(p.aim)*BSP,vy:Math.sin(p.aim)*BSP,at:t})}
 function toss(p,t){if(!p.alive||p.gr<=0||t-p.ga<GCD)return;p.ga=t;p.gr--;ev({t:'toss',o:p.id});
   S.g.push({o:p.id,tm:p.team,x:p.x+Math.cos(p.aim)*(PR+10),y:p.y+Math.sin(p.aim)*(PR+10),vx:Math.cos(p.aim)*450,vy:Math.sin(p.aim)*450,ex:t+650});ev({t:'pop',x:p.x,y:p.y-28,s:`GRENADE (${p.gr} LEFT)`,c:'#5c8374'})}
@@ -330,8 +330,8 @@ function step(t){if(!isHost&&!offline)return;
   const ps=Object.values(S.p);
   for(const p of ps){if(!p.alive)continue;
     if(p.bot){let tg=null,bd=1e9;for(const o of ps)if(o.alive&&o.team!==p.team){const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;tg=o}}
-      if(tg){const dx=tg.x-p.x,dy=tg.y-p.y,d=bd||1;p.aim=Math.atan2(dy+tg.vy*.12,dx+tg.vx*.12)+Math.sin(t/700+p.x)*.07;const sw=Math.sin(t/480+(p.id.charCodeAt(5)||1)*1.3)*.8,ap=d>270?.8:d<150?-.6:.1;
-        p.vx=dx/d*ap-dy/d*sw;p.vy=dy/d*ap+dx/d*sw;if(d<480)shoot(p,t);if(d<330&&p.gr>0&&Math.random()<.015)toss(p,t);if(d<200&&Math.random()<.01)dash(p,t)}
+      if(tg){const dx=tg.x-p.x,dy=tg.y-p.y,d=bd||1;p.aim=Math.atan2(dy+tg.vy*.12*BSK,dx+tg.vx*.12*BSK)+Math.sin(t/700+p.x)*.07/(BSK*BSK);const sw=Math.sin(t/480+(p.id.charCodeAt(5)||1)*1.3)*.8,ap=d>270?.8:d<150?-.6:.1;
+        p.vx=dx/d*ap-dy/d*sw;p.vy=dy/d*ap+dx/d*sw;if(d<480*BSK)shoot(p,t);if(d<330&&p.gr>0&&Math.random()<.015*BSK)toss(p,t);if(d<200&&Math.random()<.01*BSK)dash(p,t)}
       if(bd>220||p.hp<50){let q=null,qd=300;for(const k of S.k){if(k.k==='med'&&p.hp>=HP||k.k==='gren'&&p.gr>=GMAX)continue;const d=Math.hypot(k.x-p.x,k.y-p.y);if(d<qd){qd=d;q=k}}
         if(q){const d=Math.max(1,qd);p.vx=(q.x-p.x)/d;p.vy=(q.y-p.y)/d}}}
     else{if(p._f)shoot(p,t);if(p._g){toss(p,t);p._g=0}if(p._d){dash(p,t);p._d=0}}
@@ -367,7 +367,11 @@ function phaseEnd(team,t){const all=Object.values(S.p);
   if(!adv.length)return finish([...all].sort((x,y)=>y.sc-x.sc)[0],t);
   all.forEach(p=>{if(!adv.includes(p)){p.out=true;p.alive=false}});
   if(adv.length===1)return finish(adv[0],t);
-  S.phase=(S.phase||1)+1;ev({t:'msg',f:`Team ${team} wins! ${adv.length} advance to phase ${S.phase}`});
+  let bot=false;
+  if(adv.length%2===1){ // uneven winners: a bot joins so the next phase is fair
+    const used=new Set(all.map(p=>p.mid)),fr=M.filter(m=>!used.has(m.id)),pool=fr.length?fr:M,m=pool[Math.random()*pool.length|0];let id='bot_'+m.id;if(S.p[id])id+='_'+(S.phase||1);
+    const b=mkP({id,name:m.name+' (BOT)',mid:m.id,bot:1},'ALPHA',0,0,0,0);S.p[id]=b;adv.push(b);bot=true}
+  S.phase=(S.phase||1)+1;ev({t:'msg',f:`Team ${team} wins! Phase ${S.phase} next`+(bot?' · a bot joins to even the teams':'')});
   deploy(adv,`PHASE ${S.phase} · ${adv.length} SURVIVORS FIGHT`,5000);bcast();renderLobby()}
 function finish(champ,t){stopLoop();const all=Object.values(S.p).sort((x,y)=>y.sc-x.sc||y.kl-x.kl);
   const order=[champ,...all.filter(p=>p!==champ)];S.status='END';S.win={id:champ.id,mid:champ.mid,team:null,phases:S.phase||1};

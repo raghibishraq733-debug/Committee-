@@ -698,6 +698,7 @@ function barrel(o,att,t){
 
 function step(t){
   if(!isHost&&!offline)return;
+  if(S.status!=='LIVE')wantG=wantD=false;
   if(S.status==='READY'){readyCheck(t);if(t-rb>500){rb=t;bcast()}return}
   if(S.status==='COUNT'){if(t>=S.cdEnd){S.status='LIVE';S.lastPk=t;lastT=t;bgmSync();renderLobby()}bcast();return}
   if(S.status!=='LIVE')return;
@@ -709,7 +710,7 @@ function step(t){
     if(k==='rain'){for(let i=0;i<4;i++)spawnPk(t);ev({t:'ann',s:'🎁 SUPPLY RAIN!'})}
     else{S.chaos={k,ex:t+8000};ev({t:'ann',s:k==='frenzy'?'🔥 FRENZY · RAPID FIRE!':'💨 SPEED RUSH!'})}
   }
-  const my=S.p[me.id];if(my&&my.alive){const i=localInput();my.vx=i.vx;my.vy=i.vy;my.aim=i.a;if(i.f)shoot(my,t);if(i.g)toss(my,t);if(i.d)dash(my,t)}
+  const my=S.p[me.id];if(my&&my.alive){const i=localInput(true);my.vx=i.vx;my.vy=i.vy;my.aim=i.a;if(i.f)shoot(my,t);if(i.g)toss(my,t);if(i.d)dash(my,t)}
   const ps=Object.values(S.p);
   for(const p of ps){
     if(!p.alive)continue;
@@ -835,7 +836,7 @@ $('shr').onclick=()=>{const txt='COMMITTEE results\n'+S.stats.map(r=>`#${r.i+1} 
 $('rp').onclick=()=>{const m=MM[(S.win||{}).mid];m&&voice(m,false,true)};
 
 /* ---------- INPUT ---------- */
-function localInput(){
+function localInput(consume){
   let x=0,y=0;
   if(keys.KeyW||keys.ArrowUp)y--;if(keys.KeyS||keys.ArrowDown)y++;if(keys.KeyA||keys.ArrowLeft)x--;if(keys.KeyD||keys.ArrowRight)x++;
   if(mv.on&&(Math.abs(mv.x)>.08||Math.abs(mv.y)>.08)){x=mv.x;y=mv.y}
@@ -843,7 +844,7 @@ function localInput(){
   const p=S.p[me.id];let f=mouse.down;
   if(aimv.on&&Math.hypot(aimv.x,aimv.y)>.15){myAim=Math.atan2(aimv.y,aimv.x);f=true}
   else if(p&&!isTouch()&&mouse.on)myAim=Math.atan2(mouse.y-p.y,mouse.x-p.x);
-  const g=wantG||!!keys.KeyG,d=wantD||!!keys.Space||!!keys.ShiftLeft;wantG=wantD=false;
+  const g=wantG||!!keys.KeyG,d=wantD||!!keys.Space||!!keys.ShiftLeft;if(consume)wantG=wantD=false;
   return{vx:x,vy:y,a:myAim,f,g,d};
 }
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true});
@@ -878,11 +879,12 @@ $('gBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagatio
 $('dBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wantD=true});
 let lastInSent=0;
 function sendArenaIn(force){
-  if(isHost||offline||!chan||S.status!=='LIVE')return;
+  if(isHost||offline||!chan)return;
+  if(S.status!=='LIVE'){wantG=wantD=false;return}
   const now=performance.now();
   if(!force&&now-lastInSent<25)return;
   lastInSent=now;
-  const i=localInput();
+  const i=localInput(true);
   chan.send({type:'broadcast',event:'in',payload:{id:me.id,vx:i.vx,vy:i.vy,a:i.a,f:i.f,g:i.g,d:i.d}}).catch(()=>{});
 }
 setInterval(()=>sendArenaIn(false),33);
@@ -1375,7 +1377,7 @@ $('tmode').onclick=()=>{if(!tHost||tbusy())return;tmode=tmode==='teams'?'coop':'
 $('tteam').onclick=()=>{if(tbusy())return;tpref=tpref==='auto'?'A':tpref==='A'?'B':'auto';store.set('cm_tp',tpref);sfx('ui');tTrack();tRenderLobby()};
 $('tbots').onclick=()=>{if(!tHost||tbusy())return;tbots=(tbots+1)%6;sfx('ui');tRenderLobby()};
 $('tstart').onclick=tStart;$('trem').onclick=()=>{if(tHost||tOff)tStart()};
-$('tlob').onclick=()=>{if(!(tHost||tOff))return toast('Only the host can reset the room.');clearInterval(tloop);tloop=null;tS=tMk();tBcast(true);$('tres').classList.add('hid');exitFs();tRenderLobby()};
+$('tlob').onclick=()=>{if(!(tHost||tOff))return toast('Only the host can reset the room.');clearInterval(tloop);tloop=null;tS=tMk();tg=[];tBcast(true);$('tres').classList.add('hid');exitFs();tRenderLobby()};
 $('tfsb').onclick=()=>$('tstage').classList.contains('fs')?exitFs():enterFs($('tstage'));$('texit').onclick=()=>exitFs();
 let lastTurfIn=0;
 function sendTurfIn(){
